@@ -26,10 +26,61 @@ jobs:
         with:
           python-version: '3.11'
 
-      - name: Backfill and update
+      - name: Backfill and update with retry
         id: history
         continue-on-error: true
-        run: python -u update_history.py
+        run: |
+          python -u - <<'PY'
+          import json
+          import time
+          import ssl
+          import http.client
+          from urllib.error import HTTPError, URLError
+          from pathlib import Path
+          import update_history as engine
+
+          path = Path("data/v03/history.json")
+          if path.exists():
+              data = json.loads(path.read_text(encoding="utf-8"))
+              print("Existing trading days:", len(data.get("days", {})))
+
+          original_download = engine.download
+          deadline = time.monotonic() + 48 * 60
+
+          def retry_download(market, day):
+              for attempt in range(1, 5):
+                  if time.monotonic() + 90 > deadline:
+                      raise RuntimeError("Time limit: save progress and resume")
+
+                  try:
+                      return original_download(market, day)
+
+                  except Exception as e:
+                      if isinstance(e, HTTPError):
+                          retryable = e.code in (
+                              408, 500, 502, 503, 504,
+                              520, 522, 524, 525
+                          )
+                      elif isinstance(e, URLError):
+                          retryable = not isinstance(
+                              e.reason, ssl.SSLCertVerificationError
+                          )
+                      else:
+                          retryable = isinstance(e, (
+                              TimeoutError, ConnectionError,
+                              http.client.IncompleteRead
+                          ))
+
+                      if not retryable or attempt == 4:
+                          raise
+
+                      delay = [10, 25, 60][attempt - 1]
+                      print(f"Retry {attempt}/3: {market} {day}: {e}")
+                      time.sleep(delay)
+
+          engine.download = retry_download
+          engine.main()
+          PY
 
       - name: Save history
         if: always()
@@ -37,9 +88,10 @@ jobs:
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           if [ -f data/v03/history.json ]; then
+            python -c 'import json; x=json.load(open("data/v03/history.json")); print("Saved trading days:",len(x["days"]))'
             git add data/v03/history.json
             if ! git diff --cached --quiet; then
-              git commit -m "Update V03 stock history"
+              git commit -m "Save V03 stock history progress"
               git pull --rebase
               git push
             fi
