@@ -1,4 +1,4 @@
-name: Daily Taiwan Stock Update V03
+name: Daily Taiwan Stock Update V05
 
 on:
   schedule:
@@ -16,6 +16,7 @@ concurrency:
 
 jobs:
   update:
+    if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     timeout-minutes: 65
 
@@ -102,6 +103,21 @@ jobs:
           test "${{ steps.history.outcome }}" = success
           python -c 'import json; x=json.load(open("data/v03/history.json")); assert x["complete"] and len(x["days"])==100'
 
+      # Optional, dated context can fail independently of price deployment.
+      - uses: actions/checkout@v5
+        continue-on-error: true
+        with:
+          ref: v05-context-data
+          path: context-work
+          persist-credentials: false
+
+      - name: Verify latest official context (optional)
+        continue-on-error: true
+        timeout-minutes: 6
+        run: |
+          mkdir -p context-work/data/research/v05-context
+          python -u scripts/collect_v05_context.py --history data/v03/history.json --archive context-work/data/research/v05-context --output /tmp/v05-context.json --max-new-days 1
+
       - uses: actions/configure-pages@v5
 
       - name: Prepare website
@@ -109,6 +125,10 @@ jobs:
           mkdir -p _site/data/v03
           cp index.html sw.js manifest.webmanifest _site/
           cp data/v03/history.json _site/data/v03/
+          if [ -s /tmp/v05-context.json ]; then
+            mkdir -p _site/data/v05
+            cp /tmp/v05-context.json _site/data/v05/context.json
+          fi
           touch _site/.nojekyll
 
       - uses: actions/upload-pages-artifact@v3
@@ -116,6 +136,7 @@ jobs:
           path: _site
 
   deploy:
+    if: github.ref == 'refs/heads/main'
     needs: update
     runs-on: ubuntu-latest
     environment:

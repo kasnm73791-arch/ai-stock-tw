@@ -7,7 +7,12 @@ on:
       - index.html
       - scripts/backtest_v05.cjs
       - tests/v05-strategy.test.cjs
+      - scripts/v05_smoke.cjs
+      - scripts/collect_v05_context.py
+      - tests/test_v05_context.py
       - .github/workflows/v05-validation.yml
+      - .github/workflows/daily.yml
+      - sw.js
   workflow_dispatch:
 
 permissions:
@@ -16,7 +21,7 @@ permissions:
 jobs:
   validate:
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@v5
       - name: Check strategy logic
@@ -27,6 +32,11 @@ jobs:
         run: |
           node --max-old-space-size=4096 scripts/backtest_v05.cjs data/v03/history.json /tmp/v05-report.json > /tmp/v05-run.log
           node -e 'const r=require("/tmp/v05-report.json"); console.log("History",r.historyDays,"sessions",r.start,r.end); for(const [mode,m] of Object.entries(r.modes)){console.log(mode, JSON.stringify(m.all));}'
+      - name: Mobile viewport browser smoke test
+        run: |
+          npm install --no-save --prefix /tmp/v05-browser playwright@1.56.1
+          /tmp/v05-browser/node_modules/.bin/playwright install chromium
+          NODE_PATH=/tmp/v05-browser/node_modules node scripts/v05_smoke.cjs
       - uses: actions/upload-artifact@v4
         with:
           name: v05-research-report

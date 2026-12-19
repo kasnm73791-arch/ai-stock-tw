@@ -7,7 +7,7 @@ const path=require('node:path');
 const html=fs.readFileSync(path.join(__dirname,'../index.html'),'utf8');
 const script=html.match(/<script>([\s\S]*?)<\/script>/)[1];
 const ctx=vm.createContext({console,setTimeout});
-vm.runInContext(script+'\n;globalThis.engine={regime,adaptiveGate,gates,contextAt,sectorContext,prepare,compare,simulate,TYPES};',ctx);
+vm.runInContext(script+'\n;globalThis.engine={regime,adaptiveGate,gates,contextAt,sectorContext,trackingSignal,prepare,compare,simulate,TYPES};',ctx);
 const e=ctx.engine;
 const bull={count:900,breadth:.57,median20:.03};
 const mixed={count:900,breadth:.48,median20:.03};
@@ -74,6 +74,20 @@ test('adaptive checks intervening sessions after a flat day, without future sign
   assert.equal(r.trades,1);
   assert.equal(r.tradeLog[0].buy,'2');
  }
+});
+test('holding tracker uses pre-entry ATR, confirmed closes and moving high',()=>{
+ const id='上市:1234',n=20,dates=Array.from({length:n},(_,i)=>String(i));
+ const values=[...Array(16).fill(100),100,108,104,103];
+ const bars=values.map((v,i)=>[i,v,v+1,v-1,v,10000]);
+ const db={dates,book:new Map([[id,{bars}]])};
+ const r=e.trackingSignal(db,{id,date:'16',price:100,mode:'short'});
+ assert.equal(r.available,true);assert.equal(r.peak,108);assert.equal(r.stop,104);
+ assert.equal(r.alert,true);assert.match(r.reason,/ATR/);
+});
+test('holding tracker does not invent ATR or history when entry is outside data',()=>{
+ const id='上市:1234',db={dates:['0'],book:new Map([[id,{bars:[[0,100,101,99,100,50000]]}]])};
+ assert.equal(e.trackingSignal(db,{id,date:'0',price:100,mode:'short'}).available,false);
+ assert.equal(e.trackingSignal(db,{id,date:'not-in-history',price:100,mode:'short'}).available,false);
 });
 test('integrated prep and all comparisons produce finite values',async()=>{
  const fixture={version:3,complete:true,days:{}};
