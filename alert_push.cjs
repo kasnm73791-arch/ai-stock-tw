@@ -35,13 +35,14 @@ async function main(){
  const def=defense?defense(db,rawRisk,ctx):null;
  const reds=def?[...def.map.values()].filter(x=>x.level==="red").sort((a,b)=>b.score-a.score||a.code.localeCompare(b.code)):[];
  const blocked=db.alerts.filter(x=>x.isNew&&def?.map.get(x.id)?.level==="red").length;
- const list=db.alerts.filter(x=>x.isNew&&def?.map.get(x.id)?.level!=="red").sort((a,b)=>Number(ctx?.byId.get(b.id)?.sector?.strong===true&&ctx?.byId.get(b.id)?.chip?.[4]===1)-Number(ctx?.byId.get(a.id)?.sector?.strong===true&&ctx?.byId.get(a.id)?.chip?.[4]===1));
+ const grade=vm.runInContext("resonanceGrade",sandbox),order=vm.runInContext("resonanceOrder",sandbox);
+ const list=db.alerts.filter(x=>x.isNew&&grade(x,ctx,def)!=="X").sort((a,b)=>order(a,b,ctx,def));
  if(list.length||reds.length){
   const market=db.snapshots.at(-1).market;
   const marketOK=market.count>=500&&market.breadth>=.5&&market.median20>0;
   const plan=vm.runInContext("riskPlan",sandbox);
   const lines=list.slice(0,10).map((a,i)=>{
-   let line=a.code+" "+a.name+"｜"+(a.stage==="breakout"?"突破":"蓄勢")+" "+a.score+"/7｜收盤 "+a.p.toFixed(2)+"｜壓力 "+a.resistance.toFixed(2);
+   let line=grade(a,ctx,def)+"｜"+a.code+" "+a.name+"｜"+(a.stage==="breakout"?"突破":"蓄勢")+" "+a.score+"/7｜收盤 "+a.p.toFixed(2)+"｜壓力 "+a.resistance.toFixed(2);
    const info=ctx?.byId.get(a.id);if(info?.sector||info?.chip)line+="｜"+(info.sector?info.sector.name+(info.sector.strong?" 強勢":""):"產業未分類")+"｜法人 "+(info.chip?info.chip[4]===1?"偏多":info.chip[4]===-1?"偏空":"分歧":"未取得");
    if(i<5&&a.stage==="breakout"){const rs=["short","swing"].map(m=>{const p=plan(a,m);return p&&p.valid?(m==="short"?"短線":"波段")+" 假設停損 "+p.stop.toFixed(2)+"／停利 "+p.target.toFixed(2):"";}).filter(Boolean);if(rs.length)line+="\n"+rs.join("；");}
    return line;
