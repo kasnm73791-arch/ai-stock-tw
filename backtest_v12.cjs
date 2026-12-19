@@ -18,11 +18,14 @@ function addDay(book,rows,i){
 function save(name,obj){fs.mkdirSync("data/v12",{recursive:true});fs.writeFileSync("data/v12/"+name+".tmp",JSON.stringify(obj)+"\n");fs.renameSync("data/v12/"+name+".tmp","data/v12/"+name+".json")}
 async function live(){
  const raw=read("data/v03/history.json",{}),ctx=read("data/v07/context.json",{}),risk=read("data/v08/risk.json",null),old=read("data/v10/chips.json",{}),book=new Map();
- const dates=Object.keys(raw.days||{}).sort(),date=dates.at(-1);
- if(!raw.complete||dates.length<150||ctx.date!==date)throw Error("Long scan awaits recent daily history and profile");
- let q;
- for(let i=0;i<dates.length;i++)q=addDay(book,raw.days[dates[i]],i).map;
- const chips={...old.chips,...ctx.chips};
+ const date=Object.keys(raw.days||{}).sort().at(-1),annual=read("data/v11/history.json",{}),p=read("data/v12/progress.json",{});
+ if(!raw.complete||!date||ctx.date!==date)throw Error("Long scan awaits matching daily history and profile");
+ const source={...annual.days,...loadMonths("quotes"),...raw.days},closed=new Set([...(raw.closed||[]),...(annual.closed||[]),...(p.closed||[])]),dates=[];
+ const cursor=new Date(date+"T00:00:00Z");
+ for(let j=0;j<300&&dates.length<160;j++,cursor.setUTCDate(cursor.getUTCDate()-1)){if(cursor.getUTCDay()===0||cursor.getUTCDay()===6)continue;const ds=cursor.toISOString().slice(0,10);if(source[ds])dates.push(ds);else if(!closed.has(ds))break}
+ dates.reverse();if(dates.length<150)throw Error("Long scan awaits 150 contiguous quote days");
+ let q;for(let i=0;i<dates.length;i++)q=addDay(book,source[dates[i]],i).map;
+ const chips={...loadMonths("chips")};for(const layer of [old.chips||{},ctx.chips||{}])for(const [d,v] of Object.entries(layer))chips[d]={...chips[d],...v};
  const d=fn("v12LongUniverse")(dates.length-1,dates,book,ctx.profiles,chips);
  const latestFeatures=[...book.values()].filter(x=>x.bars.at(-1)?.[0]===dates.length-1).map(x=>fn("features")(x,dates.length-1,false)).filter(Boolean);
  const def=fn("buildDefense")({dates,quotes:[q],book},risk,fn("buildContext")({dates,latestFeatures},{...ctx,chips}));
