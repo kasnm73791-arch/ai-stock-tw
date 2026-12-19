@@ -1,0 +1,18 @@
+name: V0.5 official source probe (read only)
+on:
+  pull_request:
+    types: [opened, synchronize, reopened]
+    paths: ['scripts/probe_v05_sources.py', '.github/workflows/v05-source-probe.yml']
+permissions:
+  contents: read
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 6
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.11'
+      - name: Inspect official schemas
+        run: python -u scripts/probe_v05_sources.py 2026-12-18
