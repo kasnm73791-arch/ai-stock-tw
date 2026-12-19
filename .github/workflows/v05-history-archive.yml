@@ -1,10 +1,5 @@
 name: V0.5 three-year research archive (no deployment)
 on:
-  pull_request:
-    types: [opened, synchronize, reopened]
-    paths:
-      - .github/workflows/v05-history-archive.yml
-      - scripts/run_v05_archive.sh
   workflow_dispatch:
 permissions:
   contents: write

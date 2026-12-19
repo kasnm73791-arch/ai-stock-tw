@@ -2,8 +2,8 @@
 'use strict';
 // Offline comparison uses exactly the same research engine as index.html.
 const fs=require('node:fs'),path=require('node:path'),vm=require('node:vm');
-const input=process.argv[2],output=process.argv[3];
-if(!input){console.error('Usage: node --max-old-space-size=4096 scripts/backtest_v05.cjs <history.json|archive-directory> [report.json]');process.exit(2);}
+const input=process.argv[2],output=process.argv[3],contextInput=process.argv[4];
+if(!input){console.error('Usage: node --max-old-space-size=4096 scripts/backtest_v05.cjs <history.json|archive-directory> [report.json] [context.json|context-directory]');process.exit(2);}
 const html=fs.readFileSync(path.join(__dirname,'../index.html'),'utf8');
 const source=html.match(/<script>([\s\S]*?)<\/script>/)[1];
 const ctx=vm.createContext({console,setTimeout});
@@ -36,10 +36,19 @@ if(fs.statSync(input).isDirectory()){
   if(gaps)throw Error("Archive has "+gaps+" unverified weekdays. Resume backfill before comparing.");
  }
 }else raw=JSON.parse(fs.readFileSync(input,'utf8'));
+if(contextInput){
+ const files=fs.statSync(contextInput).isDirectory()?fs.readdirSync(contextInput).filter(x=>/^\d{4}-\d{2}\.json$/.test(x)).sort().map(x=>path.join(contextInput,x)):[contextInput];
+ raw.context=raw.context||{};
+ for(const file of files){
+  const ctx=JSON.parse(fs.readFileSync(file,'utf8'));
+  if(ctx.version!==1||!ctx.days)throw Error('Invalid context file '+file);
+  for(const [day,records] of Object.entries(ctx.days))if(day in raw.days)raw.context[day]={...(raw.context[day]||{}),...records};
+ }
+}
 (async()=>{
  const db=await ctx.engine.prepare(raw,(n,total)=>{if(n%100===0||n===total)console.error('Prepared',n,'/',total);},{maxDays:1100});
  const report={version:5,source:input,complete:raw.complete===true,
- unverifiedWeekdays:raw.unverifiedWeekdays??null,historyDays:db.dates.length,rows:db.rows,
+ unverifiedWeekdays:raw.unverifiedWeekdays??null,historyDays:db.dates.length,rows:db.rows,contextDays:Object.values(raw.context||{}).filter(x=>Object.keys(x).length>0).length,
  start:db.dates[0],end:db.dates.at(-1),limitations:['No verified independent test set; unadjusted prices, linear cost, assumed fills; not investment advice.'],
  modes:{}};
  for(const mode of ['short','swing']){

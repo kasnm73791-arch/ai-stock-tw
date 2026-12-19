@@ -1,8 +1,6 @@
 name: V0.5 official source probe (read only)
 on:
-  pull_request:
-    types: [opened, synchronize, reopened]
-    paths: ['scripts/probe_v05_sources.py', '.github/workflows/v05-source-probe.yml']
+  workflow_dispatch:
 permissions:
   contents: read
 jobs:

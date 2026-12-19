@@ -11,7 +11,7 @@
 
 ## 產業與籌碼
 
-尚未自動取得歷史產業分類與外資投信／融資融券資料。可匯入自己合法取得的點時資料，格式如下（**僅為格式示意，不是真實行情**）：
+已新增官方產業分類、三大法人及融資融券收集器（來源日期嚴格核對；實際資料覆蓋由回補工作逐批驗證）。無法取得的歷史產業分類不回填。可匯入自己合法取得的點時資料，格式如下（**僅為格式示意，不是真實行情**）：
 
 ```json
 {"version":1,"days":{"2026-01-05":{"上市:1234":{"sector":"示例產業","foreign":10000,"trust":-2000,"marginDelta":300,"shortDelta":-100}}}}
@@ -39,3 +39,17 @@ node scripts/backtest_v05.cjs data/v03/history.json report.json
 ```
 
 自動測試使用**人工合成**行情，只驗證邏輯，不證明獲利能力。現有真實100日行情以及三年歷史尚待實際執行。
+
+### 官方資料自動接入
+
+```sh
+python scripts/collect_v05_context.py --history data/v03/history.json --archive data/research/v05-context --output data/v05/context.json --max-new-days 1
+```
+
+TWSE T86 / MI_MARGN 與 TPEx dailyTrade / margin/balance 經官方逐日報表取得；外資不含外資自營商、投信、自營商及三大法人合計核對，融資券由各自前後餘額差換算（普通股標準每張1000股假設，特殊交易單位不適用）。產業依政府開放資料公司分類代碼，報表日期與採集日期獨立紀錄；歷史分類缺失不回填。官方參考：
+- https://data.gov.tw/dataset/18419、https://data.gov.tw/dataset/25036
+- https://www.twse.com.tw/zh/trading/foreign/t86.html
+- https://www.tpex.org.tw/zh-tw/mainboard/trading/major-institutional/detail/day.html
+- https://www.tpex.org.tw/zh-tw/mainboard/trading/margin-trading/transactions.html
+
+研究工作流只更新 `v05-history-archive` 和 `v05-context-data`，不部署 Pages。行情回補有界且保留每批進度；籌碼工作以當次已驗證價格交易日為準，若行情回補尚未結束，下一次需續跑。官方工作流狀態對照 `status.json`、`context-status.json`，不因工作開始即宣稱資料完整。

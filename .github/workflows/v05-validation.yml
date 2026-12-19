@@ -20,7 +20,9 @@ jobs:
     steps:
       - uses: actions/checkout@v5
       - name: Check strategy logic
-        run: node --test tests/v05-strategy.test.cjs
+        run: |
+          node --test tests/v05-strategy.test.cjs
+          python -m unittest discover -s tests -p 'test_v05_context.py' -v
       - name: Compare strategies on existing historical market data
         run: |
           node --max-old-space-size=4096 scripts/backtest_v05.cjs data/v03/history.json /tmp/v05-report.json > /tmp/v05-run.log
