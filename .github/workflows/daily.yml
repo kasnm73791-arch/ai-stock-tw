@@ -206,6 +206,12 @@ jobs:
             mkdir -p _site/data/v10
             cp data/v10/backtest.json _site/data/v10/
           fi
+          if [ -d data/v11 ]; then
+            mkdir -p _site/data/v11
+            for f in progress.json backtest.json; do
+              if [ -f "data/v11/$f" ]; then cp "data/v11/$f" _site/data/v11/; fi
+            done
+          fi
           touch _site/.nojekyll
 
       - uses: actions/upload-pages-artifact@v3
