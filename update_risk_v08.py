@@ -82,7 +82,10 @@ def parse_events(rows,kind,quote_day,asof):
             if (t and t[1]>=quote_day and t[0]<=asof) or (d and earliest<=d<=asof):
                 ev=[{"tag":"內部人轉讓事前申報","date":d or t[0],**({"until":t[1]} if t else {})}]
         if ev:out.setdefault(c,[]).extend(ev)
-    if rows and not valid:raise ValueError("unrecognized fields")
+    if rows and not valid:
+        # TWSE may return a documented no-record placeholder on non-trading days.
+        if kind=="notice" and all(isinstance(r,dict) and str(r.get("Number",""))=="0" and not ident(r) and not when(r,kind) for r in rows):return {}, "undated_or_stale", None, 0
+        raise ValueError("unrecognized fields")
     # Empty arrays carry no source date; do not claim confirmed absence.
     recent=latest and earliest<=latest<=asof
     return out,("ok" if recent else "undated_or_stale"),latest,valid
@@ -98,7 +101,7 @@ def parse_margin_tw(obj,day):
     for t in tables:
         f=[key(x) for x in t.get("fields",[])]
         try:
-            ci=next(i for i,n in enumerate(f) if n in ("股票代號","證券代號"))
+            ci=next(i for i,n in enumerate(f) if n in ("股票代號","證券代號","代號"))
             pi=f.index("融資前日餘額") if "融資前日餘額" in f else f.index("前日餘額")
             ti=f.index("融資今日餘額") if "融資今日餘額" in f else f.index("今日餘額")
             if len(f)<14 or pi>=ti:continue
@@ -145,7 +148,7 @@ def main():
                     if e not in a:a.append(e)
         try:
             if market=="上市":
-                url="https://www.twse.com.tw/rwd/zh/marginTrading/MI_MARGN?"+urlencode({"response":"json","date":day.replace("-",""),"selectType":"ALL"})
+                url="https://www.twse.com.tw/rwd/zh/marginTrading/MI_MARGN?"+urlencode({"response":"json","date":day.replace("-",""),"selectType":"STOCK"})
                 rows=parse_margin_tw(get(url),day)
             else:rows=parse_margin_ot(get(urls["margin"]),day)
             if len(rows)<100:raise ValueError("margin coverage/date insufficient")
