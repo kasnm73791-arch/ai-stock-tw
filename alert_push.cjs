@@ -37,8 +37,9 @@ async function main(){
  const blocked=db.alerts.filter(x=>x.isNew&&def?.map.get(x.id)?.level==="red").length;
  const grade=vm.runInContext("resonanceGrade",sandbox),order=vm.runInContext("resonanceOrder",sandbox);
  const list=db.alerts.filter(x=>x.isNew&&grade(x,ctx,def)!=="X").sort((a,b)=>order(a,b,ctx,def));
- if(list.length||reds.length){
-  const market=db.snapshots.at(-1).market;
+ const market=db.snapshots.at(-1).market;
+ const marketTurn=vm.runInContext("market13Transition",sandbox)(db.snapshots[db.dates.length-2]?.market,market);
+ if(list.length||reds.length||marketTurn){
   const marketOK=market.count>=500&&market.breadth>=.5&&market.median20>0;
   const plan=vm.runInContext("riskPlan",sandbox);
   const lines=list.slice(0,10).map((a,i)=>{
@@ -48,7 +49,7 @@ async function main(){
    return line;
   });
   const riskText=reds.length?"\n紅燈 "+reds.length+" 檔（新增技術訊號中暫停 "+blocked+" 檔）\n"+reds.slice(0,5).map(a=>a.code+" "+a.name+"："+a.reasons.slice(0,2).join("、")).join("\n")+"\n其餘請查看風險雷達":"";
-  await send(date+" 盤後新增／升級（排除紅燈） "+list.length+" 檔\n"+(marketOK?"大盤條件偏多":"大盤偏弱／不足，只作觀察")+"\n"+lines.join("\n")+(list.length>10?"\n其餘請查看網頁":"")+riskText+"\n條件符合度非上漲機率，非買進指令。");
+  await send(date+" 盤後新增／升級（排除紅燈） "+list.length+" 檔\n"+(marketOK?"大盤條件偏多":"大盤偏弱／不足，只作觀察")+(marketTurn?"\nV1.3 大盤由未達門檻轉為偏多：MA20廣度 "+(market.breadth*100).toFixed(1)+"%，20日報酬中位 "+(market.median20*100).toFixed(1)+"%。僅供觀察。":"")+"\n"+lines.join("\n")+(list.length>10?"\n其餘請查看網頁":"")+riskText+"\n條件符合度非上漲機率，非買進指令。");
  }
  fs.mkdirSync(path.dirname(statePath),{recursive:true});
  fs.writeFileSync(statePath,JSON.stringify({date},null,2)+"\n");

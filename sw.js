@@ -1,4 +1,4 @@
-const CACHE = "tw-ai-stock-v12";
+const CACHE = "tw-ai-stock-v13";
 
 self.addEventListener("install", event => {
   event.waitUntil(self.skipWaiting());

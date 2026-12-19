@@ -1,14 +1,14 @@
 <!doctype html>
 <html lang="zh-Hant"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#101827"><link rel="manifest" href="manifest.webmanifest">
-<title>台股 AI 智慧選股 V1.2｜長線趨勢與五年回測</title>
+<title>台股 AI 智慧選股 V1.3｜大盤多空診斷</title>
 <style>
 :root { color-scheme:dark;--bg:#0b1220;--panel:#142033;--line:#293a50;--muted:#a5b5c9;--text:#eef4fb;--blue:#76b5ff;--teal:#4dd5ac;--red:#ff8490;--amber:#ffd17a}
 *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font:15px -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;line-height:1.5}header{position:sticky;top:0;z-index:5;padding:13px max(15px,calc((100vw - 1100px)/2));background:#101827f5;border-bottom:1px solid var(--line);display:flex;justify-content:space-between;gap:8px;align-items:center;backdrop-filter:blur(8px)}header b{font-size:16px}small,.muted{color:var(--muted);font-size:12px}main{max-width:1100px;margin:auto;padding:16px}h1{font-size:25px;line-height:1.25;margin:5px 0}h2{font-size:18px;margin:0 0 12px}h3{font-size:15px;margin:10px 0}p{margin:8px 0;color:var(--muted)}.panel,.stat{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:14px}.panel{margin-top:14px}.stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin:16px 0}.stat{padding:12px}.stat strong{display:block;font-size:23px;overflow-wrap:anywhere;margin-top:6px}.teal{color:var(--teal)}.red{color:var(--red)}.amber{color:var(--amber)}.blue{color:var(--blue)}.banner{padding:12px 14px;border:1px solid var(--line);background:#182b41;border-radius:10px;line-height:1.6;margin:12px 0;font-size:13px}.banner.warn{background:#302c24;border-color:#655633;color:var(--amber)}button,input,select,.upload{font:inherit;border:1px solid #364c67;border-radius:10px;background:#1c2c42;color:var(--text);padding:10px 12px;min-height:42px}button,.upload{cursor:pointer}button:disabled{opacity:.45;cursor:default}.primary,button.active{background:#347de1;border-color:#347de1;color:#fff}.nav{display:flex;gap:6px;margin:15px 0}.nav button{flex:1}.tools{display:grid;grid-template-columns:1fr 1fr;gap:8px}.tools label{display:block;color:var(--muted);font-size:12px;min-width:0}.tools select,.tools input{display:block;width:100%;min-width:0;margin-top:4px}.controls{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:9px 0}.controls input[type=checkbox]{min-height:0;accent-color:var(--blue)}.scroll{overflow-x:auto}table{width:100%;border-collapse:collapse;font-size:12px;white-space:nowrap}th,td{text-align:right;padding:10px 8px;border-bottom:1px solid var(--line)}th:first-child,td:first-child{text-align:left}th{color:var(--muted);font-weight:500}canvas{display:block;width:100%;height:230px;background:#0e1928;border-radius:10px;margin:10px 0}.legend{display:flex;gap:10px;flex-wrap:wrap;font-size:12px}.dot{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:4px}.layout{display:grid;grid-template-columns:1fr 1fr;gap:12px}.stock{display:flex;width:100%;justify-content:space-between;align-items:center;text-align:left;gap:8px;margin-top:6px;background:#101c2d}.stock strong{color:var(--blue)}.stock .right{text-align:right;flex:none}.stock small{display:block}.stock .left{min-width:0;overflow-wrap:anywhere}.metrics{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px}.metric{background:#101b2b;border:1px solid var(--line);border-radius:9px;padding:9px}.metric b{display:block;font-size:15px;overflow-wrap:anywhere}.checks{padding:0;list-style:none;font-size:13px}.checks li{padding:5px 0;border-bottom:1px solid var(--line)}.pager{display:flex;justify-content:space-between;align-items:center;gap:6px;margin-top:10px}.hidden,[hidden]{display:none!important}.empty{padding:18px;text-align:center;color:var(--muted)}summary{cursor:pointer;font-weight:650;padding:5px 0}.detail-head{display:flex;justify-content:space-between;gap:8px;align-items:center}.detail-head h2{margin-bottom:0}.upload input{display:none}.sub{font-size:13px}.full{grid-column:1/-1}
 @media(max-width:720px){.stats{grid-template-columns:1fr 1fr}.layout{grid-template-columns:1fr}main{padding:12px}h1{font-size:23px}.panel{padding:12px}.metrics{grid-template-columns:repeat(2,minmax(0,1fr))}.stat strong{font-size:20px}canvas{height:210px}.tools{grid-template-columns:1fr 1fr}.nav button{padding:9px 3px;font-size:14px}}
 </style></head>
 <body>
-<header><div><b>台股 AI 智慧選股 V1.2</b><br><small>三訊號共振・長線趨勢・五年回測</small></div><button class="primary" id="refresh">更新</button></header>
+<header><div><b>台股 AI 智慧選股 V1.3</b><br><small>大盤多空・三訊號共振・五年回測</small></div><button class="primary" id="refresh">更新</button></header>
 <main>
 <h1>先驗證績效，再觀察進場</h1><p class="sub">回測與市場風險評估｜短線 / 波段</p>
 <div class="stats">
@@ -18,6 +18,18 @@
 <div class="stat"><small>市場20日報酬中位數</small><strong id="med">—</strong></div>
 </div>
 <div class="banner" id="status" role="status">載入資料中…</div>
+<section class="panel" id="market13Panel" aria-label="大盤診斷">
+<h2>大盤多空診斷 V1.3</h2>
+<div class="banner" id="market13Turn" role="status">等待盤後行情</div>
+<div class="metrics"><div class="metric"><small>多空評分（非勝率）</small><b id="market13Score">—</b></div><div class="metric"><small>原 S級＋大盤門檻</small><b id="market13Gate">—</b></div><div class="metric"><small>漲 / 跌 / 平（相同股票）</small><b id="market13AD">—</b></div></div>
+<p id="market13Why" class="sub"></p><p id="market13Long" class="sub"></p>
+<details><summary>查看多空評分、上市櫃與法人明細</summary>
+<div class="scroll"><table><thead><tr><th>檢查項目</th><th>觀測值</th><th>條件</th><th>結果</th></tr></thead><tbody id="market13Checks"></tbody></table></div>
+<div class="metrics" style="margin-top:10px"><div class="metric"><small>加權指數（官方）</small><b id="market13TW">—</b><small id="market13TWMA"></small></div><div class="metric"><small>櫃買指數（官方）</small><b id="market13OT">—</b><small id="market13OTMA"></small></div><div class="metric"><small>股票成交量 / 前20日均量</small><b id="market13Vol">—</b></div><div class="metric"><small>外資淨買／淨賣檔數</small><b id="market13Foreign">—</b></div><div class="metric"><small>投信淨買／淨賣檔數</small><b id="market13Trust">—</b></div></div>
+<p id="market13Coverage" class="sub"></p><p class="sub">評分為五項各20分：全市場廣度、20日報酬中位數、上市廣度、上櫃廣度、當日上漲比例；資料不足則不給分。評分不取代原 S級門檻。法人為個股方向檔數，不是全市場買賣超金額；成交量採涵蓋個股股數合計，非官方全市場成交量。官方指數資料不足不以代理值冒充。</p>
+<p class="sub">最近10個交易日</p><div class="scroll"><table><thead><tr><th>日期</th><th>廣度</th><th>20日中位</th><th>大盤門檻</th><th>轉多</th></tr></thead><tbody id="market13History"></tbody></table></div>
+<p class="sub">轉多：上一個資料足夠的相鄰交易日未通過大盤門檻，今日通過；缺資料不算轉多。提醒為盤後研究觀察，非下單。<a href="https://www.twse.com.tw/zh/trading/historical/fmtqik.html" target="_blank" rel="noopener">證交所指數</a> · <a href="https://www.tpex.org.tw/openapi/" target="_blank" rel="noopener">櫃買中心資料</a></p>
+</details></section>
 <div class="nav"><button id="short" class="active">短線（5日）</button><button id="swing">波段（15日）</button></div>
 <div class="nav"><button id="tabTest" class="active">策略回測</button><button id="tabScan">選股觀察</button><button id="tabAlert">起漲預警</button><button id="tabRisk">風險管理</button><button id="tabContext">產業籌碼</button></div>
 <div id="alertBanner" class="banner" hidden role="status"><strong id="alertSummary"></strong> <button id="openAlerts" style="margin-left:6px">查看預警</button></div>
@@ -30,7 +42,7 @@
 <div class="banner warn" id="alertMarket"></div>
 <div class="tools">
 <label>訊號等級<select id="alertFilter"><option value="all">全部預警</option><option value="early">蓄勢預警</option><option value="breakout">突破確認</option><option value="new">新增／升級訊號</option></select></label>
-<label>搜尋股票<input id="alertSearch" placeholder="代號或名稱"></label><label class="full">產業／籌碼篩選<select id="contextFilter"><option value="all">全部技術預警</option><option value="both">強勢產業＋法人偏多</option><option value="sector">強勢產業</option><option value="chip">法人偏多</option><option value="missing">產業或法人資料不足</option></select></label><label class="full">共振等級<select id="resFilter"><option value="all">全部等級（含紅燈觀察）</option><option value="SA">S／A 三訊號共振</option><option value="SM">S級＋大盤偏多（V1.1）</option><option value="S">S 三訊號突破</option><option value="A">A 三訊號蓄勢</option><option value="B">B 產業＋技術</option><option value="C">C 技術預警</option><option value="U">U 資料不足</option><option value="X">X 紅燈暫停</option></select></label>
+<label>搜尋股票<input id="alertSearch" placeholder="代號或名稱"></label><label class="full">產業／籌碼篩選<select id="contextFilter"><option value="all">全部技術預警</option><option value="both">強勢產業＋法人偏多</option><option value="sector">強勢產業</option><option value="chip">法人偏多</option><option value="missing">產業或法人資料不足</option></select></label><label class="full">共振等級<select id="resFilter"><option value="all">全部等級（含紅燈觀察）</option><option value="SA">S／A 三訊號共振</option><option value="SM">S級＋大盤偏多（原V1.1門檻）</option><option value="S">S 三訊號突破</option><option value="A">A 三訊號蓄勢</option><option value="B">B 產業＋技術</option><option value="C">C 技術預警</option><option value="U">U 資料不足</option><option value="X">X 紅燈暫停</option></select></label>
 </div><div class="controls"><label><input id="alertWatch" type="checkbox"> 僅自選股</label><button id="alertRead">標為已讀</button></div>
 <div class="banner" id="resSummary"></div><button id="resCompare">查看三訊號績效比較</button><p id="alertCount"></p><p class="sub">風險計畫依上方短線／波段切換；僅為研究參考，尚未回測。</p><div id="alertList"></div>
 <div class="pager"><button id="alertPrev">上一頁</button><small id="alertPageNo"></small><button id="alertNext">下一頁</button></div>
@@ -297,6 +309,40 @@ function gates(x,market,mode,type){
  const rank=(x.ret20-market.median20)/Math.max(.01,x.atr/x.p);
  return {pass:parts.every(v=>v[1]),score,parts,rank};
 }
+// V1.3: the existing V1.1 S+market gate is deliberately unchanged.
+function market13State(m){
+ if(!m||m.count<500||!Number.isFinite(m.breadth)||!Number.isFinite(m.median20))return "unknown";
+ return m.breadth>=.5&&m.median20>0?"bull":"weak";
+}
+function market13Transition(prev,now){
+ return market13State(prev)==="weak"&&market13State(now)==="bull";
+}
+function market13Metrics(healthy,dayMap,prevMap,quotes){
+ const breadth=key=>{const a=healthy.filter(x=>x.market===key);return {n:a.length,value:a.length>=100?a.filter(x=>x.p>x.m20).length/a.length:null}};
+ const tw=breadth("上市"),ot=breadth("上櫃");
+ let up=0,down=0,flat=0;
+ if(prevMap)for(const [id,q] of dayMap){const p=prevMap.get(id);if(!p||Math.abs(q[4]/p[4]-1)>.2)continue;if(q[4]>p[4])up++;else if(q[4]<p[4])down++;else flat++}
+ const total=up+down+flat,advance=total>=500?up/total:null;
+ const vols=quotes.slice(-21).map(m=>{if(m.size<500)return null;if(!Object.prototype.hasOwnProperty.call(m,"v13Volume")){let v=0;for(const q of m.values())v+=q[5];m.v13Volume=v}return m.v13Volume});
+ const volRatio=vols.length===21&&vols.every(v=>Number.isFinite(v)&&v>0)?last(vols)/avg(vols.slice(0,-1)):null;
+ return {tw,ot,up,down,flat,total,advance,volRatio};
+}
+function market13Score(m){
+ const d=m?.diagnosis;if(market13State(m)==="unknown"||!d)return null;
+ const v=[m.breadth,m.median20,d.tw.value,d.ot.value,d.advance];if(!v.every(Number.isFinite))return null;
+ return 20*[v[0]>=.5,v[1]>0,v[2]>=.5,v[3]>=.5,v[4]>=.5].filter(Boolean).length;
+}
+function market13Chips(db,raw){
+ const day=last(db.dates),data=raw?.date===day?raw.chips?.[day]:null;
+ let total=0,known=0,foreign=[0,0,0],trust=[0,0,0],markets=[];
+ for(const market of ["上市","上櫃"]){
+  const xs=db.latestFeatures.filter(x=>x.market===market);let n=0;
+  for(const x of xs){total++;const c=data?.[market]?.[x.code];if(!validChip(c))continue;known++;n++;foreign[c[0]+1]++;trust[c[1]+1]++}
+  markets.push(xs.length>=100&&n/xs.length>=.7);
+ }
+ return {total,known,foreign,trust,adequate:markets.every(Boolean)};
+}
+
 async function prepare(raw,onProgress=()=>{},onDay=null){
  const dates=checkRaw(raw),book=new Map(),snapshots=[],quotes=[],latestFeatures=[];let alerts=[],previousAlerts=[],alertEvents=[],caseHistory=[];
  let rows=0;
@@ -318,6 +364,8 @@ async function prepare(raw,onProgress=()=>{},onDay=null){
    const breadth=healthy.length?healthy.filter(x=>x.p>x.m20).length/healthy.length:NaN;
    const median20=median(healthy.map(x=>x.ret20));
    const market={breadth,median20,count:healthy.length};
+   // Extra price-only diagnostics use historical dates, not current-day context.
+   market.diagnosis=market13Metrics(healthy,dayMap,quotes[i-1],quotes);
    const candidates={};
    for(const mode of Object.keys(MODE)){
     const old=featuresToday.filter(x=>(mode==="short"?x.oldShort:x.oldSwing)===100&&(mode==="short"?x.oldSigShort:x.oldSigSwing)==="entry").sort((a,b)=>a.code.localeCompare(b.code)||a.market.localeCompare(b.market));
@@ -885,6 +933,40 @@ function detail(scroll=false){
  $("star").onclick=()=>{watch.has(x.id)?watch.delete(x.id):watch.add(x.id);try{localStorage.setItem("tw-v03-watch",JSON.stringify([...watch]))}catch{}scan()};candle($("candle"),item.bars);
  if(scroll&&innerWidth<=720)$("detail").scrollIntoView({behavior:"smooth",block:"start"});
 }
+function renderMarket13(){
+ if(!db)return;
+ const m=last(db.snapshots).market,d=m.diagnosis,state=market13State(m),age=(Date.now()-Date.parse(last(db.dates)+"T00:00:00+08:00"))/86400000,fresh=db.live&&db.complete&&age>=0&&age<4;
+ const prev=db.snapshots[db.dates.length-2]?.market,turn=market13Transition(prev,m),label=s=>s==="bull"?"偏多":s==="weak"?"未達偏多門檻":"資料不足";
+ const score=market13Score(m);
+ $("market13Score").textContent=score===null?"資料不足":score+"/100";
+ $("market13Gate").textContent=label(state);
+ $("market13Gate").className=state==="bull"?"teal":"amber";
+ $("market13AD").textContent=d.total>=500?d.up+" / "+d.down+" / "+d.flat:"資料不足";
+ $("market13Turn").className="banner "+(fresh&&state==="bull"?"":"warn");
+ $("market13Turn").textContent=last(db.dates)+"｜"+(!fresh?"歷史或未確認行情，僅回顧｜":"")+(turn?"由未達偏多門檻轉為偏多（轉多提醒）":state==="bull"?"大盤條件偏多，尚非買入指令":state==="weak"?"大盤未達偏多條件，僅觀察":"資料不足，不判定多空");
+ const failures=[m.count<500?"有效股票少於500檔":null,!Number.isFinite(m.breadth)||m.breadth<.5?"MA20廣度未達50%":null,!Number.isFinite(m.median20)||m.median20<=0?"20日報酬中位數未大於0":null].filter(Boolean);
+ $("market13Why").textContent=failures.length?"原 S級大盤門檻未通過原因："+failures.join("、"):"原 S級大盤門檻三項均通過；個股仍須符合S級條件。";
+ const lr=db.v12Live;
+ $("market13Long").textContent=lr?.date===last(db.dates)?"長線（V1.2）獨立門檻："+(lr.marketOK?"偏多":"未達偏多或資料不足")+"；使用60日中位報酬與MA120廣度，與短線S級門檻不同。":"長線獨立門檻：尚無同日資料。";
+ const checks=[["有效股票數",m.count+" 檔","≥500",m.count>=500],["全市場 MA20 廣度",pct(m.breadth),"≥50%",Number.isFinite(m.breadth)?m.breadth>=.5:null],["20日報酬中位數",signed(m.median20),">0%",Number.isFinite(m.median20)?m.median20>0:null],["上市 MA20 廣度",pct(d.tw.value)+"（"+d.tw.n+"檔）","≥50%",d.tw.value===null?null:d.tw.value>=.5],["上櫃 MA20 廣度",pct(d.ot.value)+"（"+d.ot.n+"檔）","≥50%",d.ot.value===null?null:d.ot.value>=.5],["當日上漲比例",pct(d.advance),"≥50%",d.advance===null?null:d.advance>=.5]];
+ $("market13Checks").innerHTML=checks.map(([n,v,rule,ok])=>'<tr><td>'+esc(n)+'</td><td>'+esc(v)+'</td><td>'+esc(rule)+'</td><td class="'+(ok===true?"teal":ok===false?"amber":"muted")+'">'+(ok===true?"通過":ok===false?"未達":"不足")+'</td></tr>').join("");
+ $("market13Vol").textContent=Number.isFinite(d.volRatio)?fmt(d.volRatio)+" 倍":"資料不足";
+ const c=market13Chips(db,db.market13Raw);
+ $("market13Foreign").textContent=c.adequate?c.foreign[2]+" / "+c.foreign[0]:"資料不足";
+ $("market13Trust").textContent=c.adequate?c.trust[2]+" / "+c.trust[0]:"資料不足";
+ $("market13Coverage").textContent="同日法人方向覆蓋 "+c.known+"/"+c.total+" 檔（兩市場各至少70%才顯示）。";
+ const official=db.market13Raw?.market13;
+ for(const [key,id] of [["tw","market13TW"],["ot","market13OT"]]){
+  const prices=official?.[key]||{},dates=db.dates;
+  const close=prices[last(dates)],values=n=>dates.slice(-n).map(t=>prices[t]);
+  const mean=n=>{const a=values(n);return a.length===n&&a.every(v=>Number.isFinite(v)&&v>0)?avg(a):null};
+  const m5=mean(5),m20=mean(20),m60=mean(60);
+  $(id).textContent=Number.isFinite(close)&&close>0?fmt(close):"資料不足";
+  $(id+"MA").textContent=Number.isFinite(m5)&&Number.isFinite(m20)?"MA5 "+fmt(m5)+"／MA20 "+fmt(m20)+"／MA60 "+fmt(m60)+(Number.isFinite(m60)?(close>m5&&m5>m20&&m20>m60?"｜多頭排列":"｜非完整多頭排列"):""):"均線資料累積中";
+ }
+ $("market13History").innerHTML=db.dates.slice(-10).map((date,j)=>{const i=db.dates.length-Math.min(10,db.dates.length)+j,z=db.snapshots[i]?.market,p=db.snapshots[i-1]?.market;return '<tr><td>'+date+'</td><td>'+pct(z?.breadth)+'</td><td>'+signed(z?.median20)+'</td><td>'+label(market13State(z))+'</td><td>'+(market13Transition(p,z)?"轉多":"—")+'</td></tr>'}).join("");
+}
+
 async function load(raw){
  if(busy)return;busy=true;$("refresh").disabled=true;$("file").disabled=true;
  $("status").className="banner";$("status").textContent="讀取歷史行情…";
@@ -895,7 +977,7 @@ async function load(raw){
   db.live=live;
   let contextRaw=null;
   if(live){const abort=new AbortController(),timer=setTimeout(()=>abort.abort(),12000);try{const res=await fetch("./data/v07/context.json?ts="+Date.now(),{cache:"no-store",signal:abort.signal});if(res.ok)contextRaw=await res.json()}catch{}finally{clearTimeout(timer)}}
-  db.context=buildContext(db,contextRaw);
+  db.context=buildContext(db,contextRaw);db.market13Raw=contextRaw?.date===last(db.dates)?contextRaw:null;
   let rawRisk=null;if(live){const abort=new AbortController(),timer=setTimeout(()=>abort.abort(),12000);try{const res=await fetch("./data/v08/risk.json?ts="+Date.now(),{cache:"no-store",signal:abort.signal});if(res.ok)rawRisk=await res.json()}catch{}finally{clearTimeout(timer)}}
   db.defense=buildDefense(db,rawRisk,db.context);db.resArchive=null;if(live){const abort=new AbortController(),timer=setTimeout(()=>abort.abort(),12000);try{const res=await fetch("./data/v09/resonance.json?ts="+Date.now(),{cache:"no-store",signal:abort.signal});if(res.ok){const a=await res.json();if(a.version===9)db.resArchive=a}}catch{}finally{clearTimeout(timer)}}
   db.v10Report=null;if(live){const abort=new AbortController(),timer=setTimeout(()=>abort.abort(),12000);try{const res=await fetch("./data/v10/backtest.json?ts="+Date.now(),{cache:"no-store",signal:abort.signal});if(res.ok){const r=await res.json();if(r.version===10)db.v10Report=r}}catch{}finally{clearTimeout(timer)}}
@@ -903,7 +985,7 @@ async function load(raw){
   db.v12Progress=null;db.v12Report=null;db.v12Live=null;if(live){await Promise.all([["progress","v12Progress"],["backtest","v12Report"],["live","v12Live"]].map(async ([file,key])=>{const abort=new AbortController(),timer=setTimeout(()=>abort.abort(),15000);try{const res=await fetch("./data/v12/"+file+".json?ts="+Date.now(),{cache:"no-store",signal:abort.signal});if(res.ok){const r=await res.json();if(r.version===12)db[key]=r}}catch{}finally{clearTimeout(timer)}}))}
   const market=last(db.snapshots).market;$("date").textContent=last(db.dates);$("days").textContent=db.dates.length;$("breadth").textContent=pct(market.breadth);$("med").textContent=signed(market.median20);
   $("status").className="banner "+(!db.complete?"warn":"");$("status").textContent=db.rows.toLocaleString()+" 筆有效日K · 最新 "+db.latestFeatures.length.toLocaleString()+" 檔可分析 · "+(db.complete?"來源標示完整":"來源標示未補齊，僅供研究");
-  pg=0;alertPg=0;selected=null;renderTest();scan();renderAlerts();renderRisk();renderContext();renderDefense();
+  pg=0;alertPg=0;selected=null;renderMarket13();renderTest();scan();renderAlerts();renderRisk();renderContext();renderDefense();
  }catch(e){$("status").className="banner warn";$("status").textContent="讀取失敗："+e.message+"。請確認 GitHub 已部署行情，或匯入正確的 history.json。"+(db?" 畫面保留上次成功資料。":"")}
  finally{busy=false;$("refresh").disabled=false;$("file").disabled=false}
 }

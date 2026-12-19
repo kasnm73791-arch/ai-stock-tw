@@ -79,6 +79,60 @@ def parse_tpex(rows,day):
         if code(c) and v is not None:out[c]=v
     return out
 
+
+def v13_number(x):
+    try:
+        import math
+        n=float(str(x).replace(",","").strip())
+        return n if math.isfinite(n) and n>0 else None
+    except (TypeError,ValueError):return None
+
+def v13_twse(obj,month,allowed):
+    if not isinstance(obj,dict) or obj.get("stat")!="OK":return {}
+    fields=[clean(x) for x in obj.get("fields",[])]
+    try: di=fields.index("日期");pi=fields.index("發行量加權股價指數")
+    except ValueError:return {}
+    out={}
+    for r in obj.get("data",[]):
+        if not isinstance(r,list) or len(r)<=max(di,pi):continue
+        d=iso(r[di]);v=v13_number(r[pi])
+        if d in allowed and d.startswith(month) and v is not None:out[d]=v
+    return out
+
+def v13_tpex(rows,allowed):
+    if not isinstance(rows,list):return {}
+    out={}
+    for r in rows:
+        if not isinstance(r,dict):continue
+        f={re.sub(r"[^a-z0-9]","",str(k).lower()):v for k,v in r.items()}
+        d=iso(f.get("date") or f.get("tradedate") or r.get("日期"))
+        # Accept only explicit closing-index fields, never open/return index.
+        v=next((v13_number(f[k]) for k in ("close","closingindex","closeindex","closing","closingprice","indexclose","closeprice","closingstockindex","closeindexvalue","tpexindex") if k in f and v13_number(f[k]) is not None),None)
+        if d in allowed and v is not None:out[d]=v
+    return out
+
+def v13_indices(old,days):
+    allowed=set(days[-65:]);base=old.get("market13",{})
+    result={k:{d:v for d,v in base.get(k,{}).items() if d in allowed and v13_number(v) is not None} for k in ("tw","ot")}
+    # Smaller timeouts ensure optional index data cannot hold up context deployment.
+    def fetch_index(url):
+        time.sleep(1)
+        req=Request(url,headers={"User-Agent":"Mozilla/5.0","Accept":"application/json"})
+        with urlopen(req,timeout=8) as f:return json.loads(f.read().decode("utf-8-sig"))
+    months=sorted({d[:7] for d in allowed},reverse=True)
+    for month in months:
+        if all(d in result["tw"] for d in allowed if d.startswith(month)):continue
+        try:
+            url="https://www.twse.com.tw/rwd/zh/afterTrading/FMTQIK?"+urlencode({"date":month.replace("-","")+"01","response":"json"})
+            result["tw"].update(v13_twse(fetch_index(url),month,allowed))
+        except Exception as exc:print("V13 TWSE index unavailable:",type(exc).__name__)
+    try:
+        rows=fetch_index("https://www.tpex.org.tw/openapi/v1/tpex_index")
+        result["ot"].update(v13_tpex(rows,allowed))
+    except Exception as exc:print("V13 TPEx index unavailable:",type(exc).__name__)
+    print("V13 official index dates:",len(result["tw"]),len(result["ot"]))
+    return result
+
 def main():
     history=json.loads(HISTORY.read_text(encoding="utf-8"))
     if history.get("complete") is not True:raise RuntimeError("history incomplete")
@@ -114,7 +168,7 @@ def main():
         st["profile_count"]=len(profiles.get(market,{}).get("rows",{}).keys() & symbols[market])
         st["chip_count"]=len(today.get(market,{}).keys() & symbols[market])
         st["quote_count"]=len(symbols[market])
-    result={"version":7,"date":day,"profiles":profiles,"chips":archive,"status":status}
+    result={"version":7,"date":day,"profiles":profiles,"chips":archive,"status":status,"market13":v13_indices(old,days)}
     OUTPUT.parent.mkdir(parents=True,exist_ok=True)
     tmp=OUTPUT.with_suffix(".tmp")
     tmp.write_text(json.dumps(result,ensure_ascii=False,separators=(",",":")),encoding="utf-8")
