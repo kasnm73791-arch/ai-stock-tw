@@ -1,14 +1,14 @@
 <!doctype html>
 <html lang="zh-Hant"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#101827"><link rel="manifest" href="manifest.webmanifest">
-<title>台股 AI 智慧選股 V0.4｜策略驗證</title>
+<title>台股 AI 智慧選股 V0.5｜策略驗證</title>
 <style>
 :root { color-scheme:dark;--bg:#0b1220;--panel:#142033;--line:#293a50;--muted:#a5b5c9;--text:#eef4fb;--blue:#76b5ff;--teal:#4dd5ac;--red:#ff8490;--amber:#ffd17a}
 *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font:15px -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;line-height:1.5}header{position:sticky;top:0;z-index:5;padding:13px max(15px,calc((100vw - 1100px)/2));background:#101827f5;border-bottom:1px solid var(--line);display:flex;justify-content:space-between;gap:8px;align-items:center;backdrop-filter:blur(8px)}header b{font-size:16px}small,.muted{color:var(--muted);font-size:12px}main{max-width:1100px;margin:auto;padding:16px}h1{font-size:25px;line-height:1.25;margin:5px 0}h2{font-size:18px;margin:0 0 12px}h3{font-size:15px;margin:10px 0}p{margin:8px 0;color:var(--muted)}.panel,.stat{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:14px}.panel{margin-top:14px}.stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin:16px 0}.stat{padding:12px}.stat strong{display:block;font-size:23px;overflow-wrap:anywhere;margin-top:6px}.teal{color:var(--teal)}.red{color:var(--red)}.amber{color:var(--amber)}.blue{color:var(--blue)}.banner{padding:12px 14px;border:1px solid var(--line);background:#182b41;border-radius:10px;line-height:1.6;margin:12px 0;font-size:13px}.banner.warn{background:#302c24;border-color:#655633;color:var(--amber)}button,input,select,.upload{font:inherit;border:1px solid #364c67;border-radius:10px;background:#1c2c42;color:var(--text);padding:10px 12px;min-height:42px}button,.upload{cursor:pointer}button:disabled{opacity:.45;cursor:default}.primary,button.active{background:#347de1;border-color:#347de1;color:#fff}.nav{display:flex;gap:6px;margin:15px 0}.nav button{flex:1}.tools{display:grid;grid-template-columns:1fr 1fr;gap:8px}.tools label{display:block;color:var(--muted);font-size:12px;min-width:0}.tools select,.tools input{display:block;width:100%;min-width:0;margin-top:4px}.controls{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:9px 0}.controls input[type=checkbox]{min-height:0;accent-color:var(--blue)}.scroll{overflow-x:auto}table{width:100%;border-collapse:collapse;font-size:12px;white-space:nowrap}th,td{text-align:right;padding:10px 8px;border-bottom:1px solid var(--line)}th:first-child,td:first-child{text-align:left}th{color:var(--muted);font-weight:500}canvas{display:block;width:100%;height:230px;background:#0e1928;border-radius:10px;margin:10px 0}.legend{display:flex;gap:10px;flex-wrap:wrap;font-size:12px}.dot{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:4px}.layout{display:grid;grid-template-columns:1fr 1fr;gap:12px}.stock{display:flex;width:100%;justify-content:space-between;align-items:center;text-align:left;gap:8px;margin-top:6px;background:#101c2d}.stock strong{color:var(--blue)}.stock .right{text-align:right;flex:none}.stock small{display:block}.stock .left{min-width:0;overflow-wrap:anywhere}.metrics{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px}.metric{background:#101b2b;border:1px solid var(--line);border-radius:9px;padding:9px}.metric b{display:block;font-size:15px;overflow-wrap:anywhere}.checks{padding:0;list-style:none;font-size:13px}.checks li{padding:5px 0;border-bottom:1px solid var(--line)}.pager{display:flex;justify-content:space-between;align-items:center;gap:6px;margin-top:10px}.hidden,[hidden]{display:none!important}.empty{padding:18px;text-align:center;color:var(--muted)}summary{cursor:pointer;font-weight:650;padding:5px 0}.detail-head{display:flex;justify-content:space-between;gap:8px;align-items:center}.detail-head h2{margin-bottom:0}.upload input{display:none}.sub{font-size:13px}.full{grid-column:1/-1}
 @media(max-width:720px){.stats{grid-template-columns:1fr 1fr}.layout{grid-template-columns:1fr}main{padding:12px}h1{font-size:23px}.panel{padding:12px}.metrics{grid-template-columns:repeat(2,minmax(0,1fr))}.stat strong{font-size:20px}canvas{height:210px}.tools{grid-template-columns:1fr 1fr}.nav button{padding:9px 3px;font-size:14px}}
 </style></head>
 <body>
-<header><div><b>台股 AI 智慧選股 V0.4</b><br><small>策略驗證・盤後行情</small></div><button class="primary" id="refresh">更新</button></header>
+<header><div><b>台股 AI 智慧選股 V0.5</b><br><small>策略驗證・盤後行情</small></div><button class="primary" id="refresh">更新</button></header>
 <main>
 <h1>先驗證績效，再觀察進場</h1><p class="sub">回測與市場風險評估｜短線 / 波段</p>
 <div class="stats">
@@ -36,21 +36,21 @@
 </details>
 <p id="period"></p><div class="banner warn" id="quality">資料不足時，不判定勝率或最佳策略。</div>
 <canvas id="equity" aria-label="模擬資金曲線"></canvas><div class="legend" id="legend"></div>
-<div class="scroll"><table><thead><tr><th>策略</th><th>資金報酬</th><th>勝率</th><th>交易數</th><th>最大回撤</th><th>有持倉天數</th></tr></thead><tbody id="compareRows"></tbody></table></div>
+<div class="scroll"><table><thead><tr><th>策略</th><th>資金報酬</th><th>勝率</th><th>交易數</th><th>最大回撤</th><th>平均單筆</th><th>有持倉天數</th></tr></thead><tbody id="compareRows"></tbody></table></div>
 <p class="sub">未成交／未平倉另列於下方。市場代理為全市場當日有連續行情股票等權收盤報酬，未扣成本，並非加權指數。</p>
-<details><summary>交易紀錄與實際執行假設</summary><p id="ruleText"></p><div class="tools"><label>查看策略<select id="logType"><option value="old">V0.3 原100分</option><option value="trend">V0.4 相對強勢</option><option value="pull">V0.4 趨勢回檔</option><option value="relative">無大盤門檻（對照）</option></select></label></div><p id="logInfo"></p><div class="scroll"><table><thead><tr><th>股票</th><th>進場</th><th>退出</th><th>淨報酬</th><th>原因</th></tr></thead><tbody id="logRows"></tbody></table></div></details>
+<details><summary>交易紀錄與實際執行假設</summary><p id="ruleText"></p><div class="tools"><label>查看策略<select id="logType"><option value="old">V0.3 原100分</option><option value="trend">V0.4 相對強勢</option><option value="pull">V0.4 趨勢回檔</option><option value="relative">無大盤門檻（對照）</option><option value="atr">V0.5 ATR移動停利</option></select></label></div><p id="logInfo"></p><div class="scroll"><table><thead><tr><th>股票</th><th>進場</th><th>退出</th><th>淨報酬</th><th>原因</th></tr></thead><tbody id="logRows"></tbody></table></div></details>
 </div></section>
 <section id="scanPage" hidden>
 <div class="banner" id="regime"></div>
 <div class="layout"><div class="panel"><h2>選股研究清單</h2>
-<div class="tools"><label class="full">策略<select id="strategy"><option value="trend">相對強勢（大盤篩選）</option><option value="pull">趨勢回檔（大盤篩選）</option><option value="relative">相對強勢（無大盤門檻，研究對照）</option><option value="old">原版100分（對照）</option></select></label>
+<div class="tools"><label class="full">策略<select id="strategy"><option value="trend">相對強勢（大盤篩選）</option><option value="pull">趨勢回檔（大盤篩選）</option><option value="relative">相對強勢（無大盤門檻，研究對照）</option><option value="atr">V0.5 相對強勢＋ATR退出</option><option value="old">原版100分（對照）</option></select></label>
 <label class="full">搜尋股票代號或名稱<input id="search" placeholder="例如 2330 或 台積電"></label>
 <label>市場<select id="market"><option value="">全部市場</option><option>上市</option><option>上櫃</option></select></label><label>篩選<select id="filter"><option value="pass">符合策略</option><option value="all">所有股票</option></select></label></div>
 <div class="controls"><label><input type="checkbox" id="watchOnly"> 僅顯示自選</label></div>
 <small id="count"></small><div id="stocks"></div><div class="pager"><button id="prev">上一頁</button><small id="page"></small><button id="next">下一頁</button></div>
 </div><div class="panel" id="detail"><h2>個股分析</h2><p>選取股票查看 K 線、原版指標與策略條件。</p></div></div></section>
 <div class="panel"><h2>資料與驗證限制</h2>
-<p class="sub">本版為研究、回測輔助，沒有已證明的獲利策略。至少60筆有效日 K 才計算原指標；新策略另檢查近期行情連續性、成交金額、相對強弱及波動。100日僅能產生約40日回測；尚無獨立未見樣本或完整還原權息，可能受停牌、下市、除權息及成交限制影響。前段／最近20日分開呈現但不是機器學習的獨立驗證。沒有自動下單、即時報價或手機背景推播。</p>
+<p class="sub">本版為研究、回測輔助，沒有已證明的獲利策略。至少60筆有效日 K 才計算原指標；新策略另檢查近期行情連續性、成交金額、相對強弱及波動。100日僅能產生約40日回測；尚無獨立未見樣本或完整還原權息，可能受停牌、下市、除權息及成交限制影響。前段／最近20日分開呈現但不是機器學習的獨立驗證。V0.5 ATR退出是待驗證的比較策略，不代表已提升勝率；目前未加入產業分類或法人籌碼資料。沒有自動下單、即時報價或手機背景推播。</p>
 <p class="sub">歷史來源：既有 TWSE / TPEx 盤後歷史檔。可匯入同格式 60–365 日的資料檔；不會自動補抓舊資料或修改您的 GitHub。</p>
 <label class="upload">匯入歷史 JSON<input type="file" id="file" accept=".json,application/json"></label>
 </div>
@@ -166,7 +166,7 @@ swing:decision(swingRules,p<m60||m20<m60||r<40,2.5)
 };
 }
 
-const TYPES={old:"V0.3 原100分",trend:"V0.4 相對強勢",pull:"V0.4 趨勢回檔",relative:"V0.4 強勢（無大盤門檻）"};
+const TYPES={old:"V0.3 原100分",trend:"V0.4 相對強勢",pull:"V0.4 趨勢回檔",relative:"V0.4 強勢（無大盤門檻）",atr:"V0.5 ATR移動停利"};
 const MODE={short:{hold:5,stop:.06,target:.12},swing:{hold:15,stop:.09,target:.18}};
 const DEFAULTS={slots:5,fee:.001425,tax:.003,slip:.001};
 function checkRaw(raw){
@@ -227,11 +227,11 @@ async function prepare(raw,onProgress=()=>{}){
    for(const mode of Object.keys(MODE)){
     const old=featuresToday.filter(x=>(mode==="short"?x.oldShort:x.oldSwing)===100&&(mode==="short"?x.oldSigShort:x.oldSigSwing)==="entry").sort((a,b)=>a.code.localeCompare(b.code)||a.market.localeCompare(b.market));
     candidates[mode]={old:old.map(x=>x.id)};
-    for(const type of ["trend","pull","relative"]){
+    for(const type of ["trend","pull","relative","atr"]){
       candidates[mode][type]=featuresToday.map(x=>({x,...gates(x,market,mode,type)})).filter(z=>z.pass).sort((a,b)=>b.rank-a.rank||b.x.turnover-a.x.turnover||a.x.id.localeCompare(b.x.id)).map(z=>z.x.id);
     }
    }
-   snapshots[i]={market,candidates};
+   snapshots[i]={market,candidates,atrById:Object.fromEntries(featuresToday.map(x=>[x.id,x.atr]))};
    if(i===dates.length-1)latestFeatures.push(...featuresToday);
   }
   if(i%5===0||i===dates.length-1){onProgress(i+1,dates.length);await new Promise(r=>setTimeout(r,0));}
@@ -256,7 +256,11 @@ function simulate(db,mode,type,from,to,cfg=DEFAULTS){
    if(!q)continue;
    const prev=prevBars.get(p.id);
    if(prev&&p.exitReason===null){
-     if(prev[4]<=p.entry*(1-stop))p.exitReason="停損條件";
+     if(type==="atr"){
+       p.peak=Math.max(p.peak,prev[4]);
+       const distance=p.distance;
+       if(prev[4]<=Math.max(p.entry-distance,p.peak-distance))p.exitReason="ATR移動停損／停利";
+     }else if(prev[4]<=p.entry*(1-stop))p.exitReason="停損條件";
      else if(prev[4]>=p.entry*(1+target))p.exitReason="停利條件";
    }
    if(day-p.day>=hold&&p.exitReason===null)p.exitReason="持有期滿";
@@ -275,8 +279,11 @@ function simulate(db,mode,type,from,to,cfg=DEFAULTS){
      const q=bars.get(id),prev=prevBars.get(id);
      // Missing open or opening gap near limit-up: no invented fill; slot remains cash.
      if(!q||!prev||q[1]>=prev[4]*1.095){blocked++;continue;}
+     const atr=snap.atrById?.[id];
+     if(type==="atr"&&(!Number.isFinite(atr)||atr<=0)){blocked++;continue;}
+     const distance=type==="atr"?clamp(atr*(mode==="short"?2:3),q[1]*.02,q[1]*stop):0;
      const costPer=q[1]*(1+cfg.slip)*(1+cfg.fee);
-     positions.push({id,day,entry:q[1],qty:budget/costPer,cost:budget,mark:q[4],exitReason:null});
+     positions.push({id,day,entry:q[1],peak:q[1],distance,qty:budget/costPer,cost:budget,mark:q[4],exitReason:null});
      cash-=budget;
     }
   }
@@ -317,7 +324,7 @@ const fmt=n=>Number.isFinite(n)?n.toFixed(2):"—";
 const pct=n=>Number.isFinite(n)?(n*100).toFixed(2)+"%":"—";
 const signed=n=>Number.isFinite(n)?(n>0?"+":"")+pct(n):"—";
 const cls=n=>n<0?"red":n>0?"teal":"muted";
-const COLOR={old:"#76b5ff",trend:"#4dd5ac",pull:"#ffd17a",relative:"#be9afe",proxy:"#8d9db2"};
+const COLOR={old:"#76b5ff",trend:"#4dd5ac",pull:"#ffd17a",relative:"#be9afe",atr:"#f08dbd",proxy:"#8d9db2"};
 let db=null,mode="short",scope="all",result=null,pg=0,selected=null,busy=false,watch=new Set(),activeTab="test";
 try{watch=new Set(JSON.parse(localStorage.getItem("tw-v03-watch")||"[]"))}catch{}
 function cfg(){const v=(id,def,max)=>{const n=Number($(id).value);return $(id).value!==""&&Number.isFinite(n)&&n>=0&&n<=max?n/100:def};return {slots:Number($("slots").value),fee:v("fee",DEFAULTS.fee,2),tax:v("tax",DEFAULTS.tax,2),slip:v("slip",DEFAULTS.slip,3)}}
@@ -341,11 +348,11 @@ function renderTest(){
  $("period").textContent=db.dates[result.from]+" ～ "+db.dates[result.to]+" · "+(result.to-result.from+1)+" 個交易日（前60日暖機）";
  $("quality").textContent=(db.dates.length<250?"樣本太短：不能選定最佳策略或保證勝率。":"仍需獨立樣本及模擬交易驗證。")+" 0 筆交易是持有現金，不是100%勝率。";
  const series={};let html="";
- for(const [type,z] of Object.entries(result.strategies)){series[type]=z.equity;html+='<tr><td>'+esc(TYPES[type])+'</td><td class="'+cls(z.ret)+'">'+signed(z.ret)+'</td><td>'+pct(z.win)+'</td><td>'+z.trades+'</td><td class="red">'+pct(z.dd)+'</td><td>'+pct(z.exposure)+'</td></tr>'}
- html+='<tr><td>市場等權代理</td><td class="'+cls(result.proxy.ret)+'">'+signed(result.proxy.ret)+'</td><td colspan="4">僅作市場背景（毛報酬）</td></tr>';series.proxy=result.proxy.equity;
+ for(const [type,z] of Object.entries(result.strategies)){series[type]=z.equity;html+='<tr><td>'+esc(TYPES[type])+'</td><td class="'+cls(z.ret)+'">'+signed(z.ret)+'</td><td>'+pct(z.win)+'</td><td>'+z.trades+'</td><td class="red">'+pct(z.dd)+'</td><td>'+signed(z.avg)+'</td><td>'+pct(z.exposure)+'</td></tr>'}
+ html+='<tr><td>市場等權代理</td><td class="'+cls(result.proxy.ret)+'">'+signed(result.proxy.ret)+'</td><td colspan="5">僅作市場背景（毛報酬）</td></tr>';series.proxy=result.proxy.equity;
  $("compareRows").innerHTML=html;$("legend").innerHTML=Object.keys(series).map(k=>'<span><i class="dot" style="background:'+COLOR[k]+'"></i>'+esc(TYPES[k]||"市場等權代理")+'</span>').join("");
  draw($("equity"),series,result.dates,true);
- $("ruleText").textContent="所有策略使用同一模擬規則：每 "+MODE[mode].hold+" 個市場交易日檢查一次，前日收盤選股、隔日開盤成交，依平均分配本金；收盤相對買入價觸及 "+pct(MODE[mode].stop)+" 停損或 "+pct(MODE[mode].target)+" 停利時，下一交易日開盤嘗試退出。持倉到期後退出。開盤接近漲跌停（±9.5%）保守視為方向不利的委託未成交。缺價不臆造；停牌暫以最後有效價估值，未平倉不能算勝率。模擬可買碎股，未考慮檔位及成交深度。";
+ $("ruleText").textContent="各策略使用相同進場與成本假設（V0.5 ATR版例外：退出使用訊號日ATR，短線2倍／波段3倍，距離限制為進場價2%至原停損比例，依最高已知收盤價上移；隔日開盤嘗試退出，跳空可能超過停損）。其他策略：每 "+MODE[mode].hold+" 個市場交易日檢查一次，前日收盤選股、隔日開盤成交，依平均分配本金；收盤相對買入價觸及 "+pct(MODE[mode].stop)+" 停損或 "+pct(MODE[mode].target)+" 停利時，下一交易日開盤嘗試退出。持倉到期後退出。開盤接近漲跌停（±9.5%）保守視為方向不利的委託未成交。缺價不臆造；停牌暫以最後有效價估值，未平倉不能算勝率。模擬可買碎股，未考慮檔位及成交深度。";
  renderLog();
 }
 function renderLog(){if(!result)return;const z=result.strategies[$("logType").value];$("logInfo").textContent="已平倉 "+z.trades+" 筆｜未平倉 "+z.open+" 筆｜未成交或延後 "+z.blocked+" 次｜平均單筆 "+signed(z.avg);$("logRows").innerHTML=z.tradeLog.slice().reverse().map(t=>'<tr><td>'+esc(t.id)+'</td><td>'+t.buy+'</td><td>'+t.sell+'</td><td class="'+cls(t.ret)+'">'+signed(t.ret)+'</td><td>'+esc(t.reason)+'</td></tr>').join("")||'<tr><td colspan="5">無已平倉交易</td></tr>'}
