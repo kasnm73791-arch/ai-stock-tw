@@ -1,14 +1,14 @@
 <!doctype html>
 <html lang="zh-Hant"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#101827"><link rel="manifest" href="manifest.webmanifest">
-<title>台股 AI 智慧選股 V0.4｜策略驗證</title>
+<title>台股 AI 智慧選股 V0.5｜起漲預警</title>
 <style>
 :root { color-scheme:dark;--bg:#0b1220;--panel:#142033;--line:#293a50;--muted:#a5b5c9;--text:#eef4fb;--blue:#76b5ff;--teal:#4dd5ac;--red:#ff8490;--amber:#ffd17a}
 *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font:15px -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;line-height:1.5}header{position:sticky;top:0;z-index:5;padding:13px max(15px,calc((100vw - 1100px)/2));background:#101827f5;border-bottom:1px solid var(--line);display:flex;justify-content:space-between;gap:8px;align-items:center;backdrop-filter:blur(8px)}header b{font-size:16px}small,.muted{color:var(--muted);font-size:12px}main{max-width:1100px;margin:auto;padding:16px}h1{font-size:25px;line-height:1.25;margin:5px 0}h2{font-size:18px;margin:0 0 12px}h3{font-size:15px;margin:10px 0}p{margin:8px 0;color:var(--muted)}.panel,.stat{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:14px}.panel{margin-top:14px}.stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin:16px 0}.stat{padding:12px}.stat strong{display:block;font-size:23px;overflow-wrap:anywhere;margin-top:6px}.teal{color:var(--teal)}.red{color:var(--red)}.amber{color:var(--amber)}.blue{color:var(--blue)}.banner{padding:12px 14px;border:1px solid var(--line);background:#182b41;border-radius:10px;line-height:1.6;margin:12px 0;font-size:13px}.banner.warn{background:#302c24;border-color:#655633;color:var(--amber)}button,input,select,.upload{font:inherit;border:1px solid #364c67;border-radius:10px;background:#1c2c42;color:var(--text);padding:10px 12px;min-height:42px}button,.upload{cursor:pointer}button:disabled{opacity:.45;cursor:default}.primary,button.active{background:#347de1;border-color:#347de1;color:#fff}.nav{display:flex;gap:6px;margin:15px 0}.nav button{flex:1}.tools{display:grid;grid-template-columns:1fr 1fr;gap:8px}.tools label{display:block;color:var(--muted);font-size:12px;min-width:0}.tools select,.tools input{display:block;width:100%;min-width:0;margin-top:4px}.controls{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:9px 0}.controls input[type=checkbox]{min-height:0;accent-color:var(--blue)}.scroll{overflow-x:auto}table{width:100%;border-collapse:collapse;font-size:12px;white-space:nowrap}th,td{text-align:right;padding:10px 8px;border-bottom:1px solid var(--line)}th:first-child,td:first-child{text-align:left}th{color:var(--muted);font-weight:500}canvas{display:block;width:100%;height:230px;background:#0e1928;border-radius:10px;margin:10px 0}.legend{display:flex;gap:10px;flex-wrap:wrap;font-size:12px}.dot{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:4px}.layout{display:grid;grid-template-columns:1fr 1fr;gap:12px}.stock{display:flex;width:100%;justify-content:space-between;align-items:center;text-align:left;gap:8px;margin-top:6px;background:#101c2d}.stock strong{color:var(--blue)}.stock .right{text-align:right;flex:none}.stock small{display:block}.stock .left{min-width:0;overflow-wrap:anywhere}.metrics{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px}.metric{background:#101b2b;border:1px solid var(--line);border-radius:9px;padding:9px}.metric b{display:block;font-size:15px;overflow-wrap:anywhere}.checks{padding:0;list-style:none;font-size:13px}.checks li{padding:5px 0;border-bottom:1px solid var(--line)}.pager{display:flex;justify-content:space-between;align-items:center;gap:6px;margin-top:10px}.hidden,[hidden]{display:none!important}.empty{padding:18px;text-align:center;color:var(--muted)}summary{cursor:pointer;font-weight:650;padding:5px 0}.detail-head{display:flex;justify-content:space-between;gap:8px;align-items:center}.detail-head h2{margin-bottom:0}.upload input{display:none}.sub{font-size:13px}.full{grid-column:1/-1}
 @media(max-width:720px){.stats{grid-template-columns:1fr 1fr}.layout{grid-template-columns:1fr}main{padding:12px}h1{font-size:23px}.panel{padding:12px}.metrics{grid-template-columns:repeat(2,minmax(0,1fr))}.stat strong{font-size:20px}canvas{height:210px}.tools{grid-template-columns:1fr 1fr}.nav button{padding:9px 3px;font-size:14px}}
 </style></head>
 <body>
-<header><div><b>台股 AI 智慧選股 V0.4</b><br><small>策略驗證・盤後行情</small></div><button class="primary" id="refresh">更新</button></header>
+<header><div><b>台股 AI 智慧選股 V0.5</b><br><small>起漲預警・盤後行情</small></div><button class="primary" id="refresh">更新</button></header>
 <main>
 <h1>先驗證績效，再觀察進場</h1><p class="sub">回測與市場風險評估｜短線 / 波段</p>
 <div class="stats">
@@ -19,7 +19,19 @@
 </div>
 <div class="banner" id="status" role="status">載入資料中…</div>
 <div class="nav"><button id="short" class="active">短線（5日）</button><button id="swing">波段（15日）</button></div>
-<div class="nav"><button id="tabTest" class="active">策略回測</button><button id="tabScan">選股觀察</button></div>
+<div class="nav"><button id="tabTest" class="active">策略回測</button><button id="tabScan">選股觀察</button><button id="tabAlert">起漲預警</button></div>
+<div id="alertBanner" class="banner" hidden role="status"><strong id="alertSummary"></strong> <button id="openAlerts" style="margin-left:6px">查看預警</button></div>
+<section id="alertPage" hidden>
+<div class="panel"><h2>起漲預警雷達</h2><p id="alertDate">等待盤後行情</p>
+<div class="banner warn" id="alertMarket"></div>
+<div class="tools">
+<label>訊號等級<select id="alertFilter"><option value="all">全部預警</option><option value="early">蓄勢預警</option><option value="breakout">突破確認</option><option value="new">新增／升級訊號</option></select></label>
+<label>搜尋股票<input id="alertSearch" placeholder="代號或名稱"></label>
+</div><div class="controls"><label><input id="alertWatch" type="checkbox"> 僅自選股</label><button id="alertRead">標為已讀</button></div>
+<p id="alertCount"></p><div id="alertList"></div>
+<div class="pager"><button id="alertPrev">上一頁</button><small id="alertPageNo"></small><button id="alertNext">下一頁</button></div>
+<details><summary>預警判定與手機提醒</summary><p>篩選成交金額、連續行情、整理區間、均線、RSI、MACD、量能及接近壓力價格，避免已大漲股票。新進雷達或由蓄勢升級至突破才標為新訊號。分數是條件符合度，不是上漲機率；尚未回測獲利。</p><p>網頁開啟或按更新時讀取最新已部署盤後資料。背景推播需另設定 ntfy；非盤中即時通知。</p></details>
+</div></section>
 <section id="testPage">
 <div class="panel">
 <h2>真實歷史績效比較</h2>
@@ -50,7 +62,7 @@
 <small id="count"></small><div id="stocks"></div><div class="pager"><button id="prev">上一頁</button><small id="page"></small><button id="next">下一頁</button></div>
 </div><div class="panel" id="detail"><h2>個股分析</h2><p>選取股票查看 K 線、原版指標與策略條件。</p></div></div></section>
 <div class="panel"><h2>資料與驗證限制</h2>
-<p class="sub">本版為研究、回測輔助，沒有已證明的獲利策略。至少60筆有效日 K 才計算原指標；新策略另檢查近期行情連續性、成交金額、相對強弱及波動。100日僅能產生約40日回測；尚無獨立未見樣本或完整還原權息，可能受停牌、下市、除權息及成交限制影響。前段／最近20日分開呈現但不是機器學習的獨立驗證。沒有自動下單、即時報價或手機背景推播。</p>
+<p class="sub">本版為研究、回測輔助，沒有已證明的獲利策略。至少60筆有效日 K 才計算原指標；新策略另檢查近期行情連續性、成交金額、相對強弱及波動。100日僅能產生約40日回測；尚無獨立未見樣本或完整還原權息，可能受停牌、下市、除權息及成交限制影響。前段／最近20日分開呈現但不是機器學習的獨立驗證。沒有自動下單或即時報價。起漲預警依盤後日K，手機背景提醒需另外設定。</p>
 <p class="sub">歷史來源：既有 TWSE / TPEx 盤後歷史檔。可匯入同格式 60–365 日的資料檔；不會自動補抓舊資料或修改您的 GitHub。</p>
 <label class="upload">匯入歷史 JSON<input type="file" id="file" accept=".json,application/json"></label>
 </div>
@@ -176,7 +188,7 @@ function checkRaw(raw){
  return dates;
 }
 function validRow(r){return Array.isArray(r)&&r.length===8&&typeof r[0]==="string"&&/^[1-9]\d{3}$/.test(r[0])&&typeof r[1]==="string"&&["上市","上櫃"].includes(r[2])&&r.slice(3).every(Number.isFinite)&&r[7]>0&&r[5]>0&&r[5]<=Math.min(r[3],r[6])&&r[4]>=Math.max(r[3],r[6]);}
-function features(item,idx){
+function features(item,idx,includeAlert=false){
  const b=item.bars.slice(-100);
  if(b.length<60)return null;
  const z=analyze({code:item.code,name:item.name,market:item.market,bars:b});
@@ -187,7 +199,36 @@ function features(item,idx){
  // Obvious large discontinuity flags are not a substitute for corporate-action adjustment.
  const jumps=b.slice(-20).some((q,i,a)=>i>0&&Math.abs(q[4]/a[i-1][4]-1)>.20);
  const s={id:idOf(item.market,item.code),code:item.code,name:item.name,market:item.market,p,ret20,ret5,turnover,contiguous,jumps,rise,atr:z.atr,m5:z.m5,m10:z.m10,m20:z.m20,m60:z.m60,r:z.r,vr:z.vr,dayret:z.ret,oldShort:z.short.score,oldSwing:z.swing.score,oldSigShort:z.short.signal,oldSigSwing:z.swing.signal};
+ if(includeAlert)s.earlyAlert=earlySignal(b,z);
  return s;
+}
+function earlySignal(b,z){
+ const n=b.length,p=z.p,prior=b.slice(-11,-1),older=b.slice(-21,-11);
+ const resistance=Math.max(...prior.map(q=>q[2])),floor=Math.min(...prior.map(q=>q[3]));
+ const range=(resistance-floor)/floor,olderRange=(Math.max(...older.map(q=>q[2]))-Math.min(...older.map(q=>q[3])))/Math.min(...older.map(q=>q[3]));
+ const prev=b[n-2][4],ret5=p/b[n-6][4]-1,ret20=p/b[n-21][4]-1;
+ const c=b.map(q=>q[4]),v=b.map(q=>q[5]),avgVol=ma(v.slice(0,-1),20),turnover=ma(b.slice(-21,-1).map(q=>q[4]*q[5]),20);
+ const prevHist=(()=>{const a=c.slice(0,-1),e=ema(a,12),f=ema(a,26),d=e.map((x,i)=>x-f[i]);return last(d)-last(ema(d,9))})();
+ if(![p,resistance,floor,range,olderRange,z.atr,z.vr,z.r,z.hist,prevHist,turnover,avgVol].every(Number.isFinite)||p<10||turnover<1e7||avgVol<=0||b[n-21][0]!==b[n-1][0]-20||b.slice(-21).some((q,i,a)=>i>0&&Math.abs(q[4]/a[i-1][4]-1)>.20)||z.atr/p>.06||ret5>.10||ret20>.20||p/z.m20>1.08||p/z.m20<.97||Math.abs(p/prev-1)>.055||p<resistance*.96||p>resistance*1.035)return null;
+ const rules=[
+ [range<=.12&&range<=Math.max(.055,olderRange*.95),"近10日整理、波幅收斂"],
+ [p>=z.m5&&z.m5>=ma(c.slice(0,-3),5)&&z.m5>=z.m10*.995,"短均線轉強"],
+ [p>=z.m20&&z.m20>=ma(c.slice(0,-3),20)*.995,"守住20日均線"],
+ [z.r>=48&&z.r<=68,"RSI動能適中"],
+ [z.hist>prevHist&&z.hist>=-p*.004,"MACD柱改善"],
+ [z.vr>=.85&&z.vr<=2.8&&p>=prev,"溫和價量改善"],
+ [p>=resistance*.97,"接近整理區壓力"]
+ ];
+ const score=rules.filter(q=>q[0]).length;
+ if(score<5||!rules[0][0]||!rules[6][0]||!rules[3][0])return null;
+ const breakout=p>resistance&&z.vr>=1.5&&z.hist>0&&p>prev;
+ if(p>resistance&&!breakout)return null;
+ return {stage:breakout?"breakout":"early",score,resistance,floor,vr:z.vr,range,reasons:rules.filter(q=>q[0]).map(q=>q[1])};
+}
+function summarizeAlerts(features,previous){
+ const old=new Map((previous||[]).map(x=>[x.id,x.stage]));
+ return features.filter(x=>x.earlyAlert).map(x=>({id:x.id,code:x.code,name:x.name,market:x.market,p:x.p,...x.earlyAlert,isNew:!old.has(x.id)||(old.get(x.id)==="early"&&x.earlyAlert.stage==="breakout")}))
+ .sort((a,b)=>Number(b.isNew)-Number(a.isNew)||Number(b.stage==="breakout")-Number(a.stage==="breakout")||b.score-a.score||a.code.localeCompare(b.code));
 }
 function gates(x,market,mode,type){
  const marketOK=market.count>=500&&market.breadth>=.50&&market.median20>0;
@@ -204,7 +245,7 @@ function gates(x,market,mode,type){
  return {pass:parts.every(v=>v[1]),score,parts,rank};
 }
 async function prepare(raw,onProgress=()=>{}){
- const dates=checkRaw(raw),book=new Map(),snapshots=[],quotes=[],latestFeatures=[];
+ const dates=checkRaw(raw),book=new Map(),snapshots=[],quotes=[],latestFeatures=[];let alerts=[],previousAlerts=[];
  let rows=0;
  for(let i=0;i<dates.length;i++){
   const dayMap=new Map(),changed=[];
@@ -218,7 +259,7 @@ async function prepare(raw,onProgress=()=>{}){
   }
   quotes.push(dayMap);
   if(i>=59){
-   const featuresToday=changed.map(x=>features(x,i)).filter(Boolean);
+   const featuresToday=changed.map(x=>features(x,i,i>=dates.length-2)).filter(Boolean);
    const healthy=featuresToday.filter(x=>x.contiguous&&Number.isFinite(x.ret20));
    const breadth=healthy.length?healthy.filter(x=>x.p>x.m20).length/healthy.length:NaN;
    const median20=median(healthy.map(x=>x.ret20));
@@ -232,11 +273,12 @@ async function prepare(raw,onProgress=()=>{}){
     }
    }
    snapshots[i]={market,candidates};
+   if(i>=dates.length-2){alerts=summarizeAlerts(featuresToday,previousAlerts);previousAlerts=alerts;}
    if(i===dates.length-1)latestFeatures.push(...featuresToday);
   }
   if(i%5===0||i===dates.length-1){onProgress(i+1,dates.length);await new Promise(r=>setTimeout(r,0));}
  }
- return {dates,quotes,snapshots,book,latestFeatures,rows,complete:raw.complete===true};
+ return {dates,quotes,snapshots,book,latestFeatures,alerts,rows,complete:raw.complete===true};
 }
 function stats(trades,equity,open,blocked,exposure){
  const a=trades.map(t=>t.ret),w=a.filter(r=>r>0),loss=a.filter(r=>r<0),grossGain=w.reduce((s,v)=>s+v,0),grossLoss=-loss.reduce((s,v)=>s+v,0);
@@ -318,6 +360,7 @@ const pct=n=>Number.isFinite(n)?(n*100).toFixed(2)+"%":"—";
 const signed=n=>Number.isFinite(n)?(n>0?"+":"")+pct(n):"—";
 const cls=n=>n<0?"red":n>0?"teal":"muted";
 const COLOR={old:"#76b5ff",trend:"#4dd5ac",pull:"#ffd17a",relative:"#be9afe",proxy:"#8d9db2"};
+let alertPg=0;let readAlertDate="";try{readAlertDate=localStorage.getItem("tw-v05-alert-read")||""}catch{}
 let db=null,mode="short",scope="all",result=null,pg=0,selected=null,busy=false,watch=new Set(),activeTab="test";
 try{watch=new Set(JSON.parse(localStorage.getItem("tw-v03-watch")||"[]"))}catch{}
 function cfg(){const v=(id,def,max)=>{const n=Number($(id).value);return $(id).value!==""&&Number.isFinite(n)&&n>=0&&n<=max?n/100:def};return {slots:Number($("slots").value),fee:v("fee",DEFAULTS.fee,2),tax:v("tax",DEFAULTS.tax,2),slip:v("slip",DEFAULTS.slip,3)}}
@@ -363,6 +406,23 @@ function scan(){
  $("prev").disabled=pg===0;$("next").disabled=pg>=max;$("page").textContent=(pg+1)+" / "+(max+1);
  if(selected)detail();
 }
+function renderAlerts(){
+ if(!db)return;
+ const date=last(db.dates),age=(Date.now()-Date.parse(date+"T00:00:00+08:00"))/86400000,market=last(db.snapshots).market;
+ const fresh=db.complete&&age>=0&&age<4;
+ const all=db.alerts||[],newCount=all.filter(x=>x.isNew).length,mOK=market.count>=500&&market.breadth>=.5&&market.median20>0;
+ $("alertBanner").hidden=false;
+ $("alertSummary").textContent=(fresh?"":"歷史／未確認資料 · ")+"起漲預警 "+all.length+" 檔｜"+(readAlertDate===date?"已讀":newCount+" 檔新增／升級");
+ $("alertDate").textContent=date+" 盤後資料 · 兩種交易週期共用型態雷達";
+ $("alertMarket").textContent=(!fresh?"資料不完整或可能過舊，請勿視為最新提醒。 ":"")+(mOK?"大盤條件偏多；仍需驗證。":"大盤條件偏弱或不足，僅作觀察，不代表進場訊號。");
+ const f=$("alertFilter").value,q=$("alertSearch").value.trim().toLowerCase();
+ const list=all.filter(a=>(f==="all"||(f==="new"?a.isNew:a.stage===f))&&(!q||(a.code+" "+a.name).toLowerCase().includes(q))&&(!$("alertWatch").checked||watch.has(a.id)));
+ const max=Math.max(0,Math.ceil(list.length/12)-1);alertPg=clamp(alertPg,0,max);
+ $("alertCount").textContent=list.length+" 檔｜蓄勢：接近壓力｜突破：收盤越過壓力且量比≥1.5";
+ $("alertList").innerHTML=list.slice(alertPg*12,alertPg*12+12).map(a=>'<div class="metric" style="margin:8px 0;padding:12px"><div class="detail-head"><strong>'+esc(a.code+" "+a.name)+'</strong><span class="'+(a.stage==="breakout"?"teal":"amber")+'">'+(a.isNew&&readAlertDate!==date?"● 新訊號 · ":"")+(a.stage==="breakout"?"突破確認":"蓄勢預警")+'</span></div><small>'+esc(a.market)+' · 收盤 '+fmt(a.p)+' 元 · '+a.score+'/7 條件</small><div class="metrics" style="margin-top:8px"><div><small>整理壓力</small><b>'+fmt(a.resistance)+'</b></div><div><small>整理下緣</small><b>'+fmt(a.floor)+'</b></div><div><small>量比</small><b>'+fmt(a.vr)+'</b></div></div><p class="sub">'+esc(a.reasons.join("、"))+'</p><button data-alert-id="'+esc(a.id)+'">查看個股分析</button></div>').join("")||'<div class="empty">目前沒有符合此篩選條件的預警。</div>';
+ document.querySelectorAll("[data-alert-id]").forEach(el=>el.onclick=()=>{selected=el.dataset.alertId;$("search").value="";$("filter").value="all";$("market").value="";$("watchOnly").checked=false;tab("scan");detail(true)});
+ $("alertPrev").disabled=alertPg===0;$("alertNext").disabled=alertPg>=max;$("alertPageNo").textContent=(alertPg+1)+" / "+(max+1);
+}
 function candle(cv,bars){
  if(!cv||!cv.clientWidth)return;let b=bars.slice(-60),w=cv.clientWidth,h=cv.clientHeight,r=Math.min(devicePixelRatio||1,3);cv.width=w*r;cv.height=h*r;
  const c=cv.getContext("2d");c.scale(r,r);const hi=Math.max(...b.map(q=>q[2])),lo=Math.min(...b.map(q=>q[3])),step=(w-20)/b.length,y=p=>h-24-(p-lo)/(hi-lo||1)*(h-36);
@@ -384,12 +444,15 @@ async function load(raw){
   db=await prepare(raw,(n,total)=>{$("status").textContent="建立歷史掃描 "+n+" / "+total+" 日…"});
   const market=last(db.snapshots).market;$("date").textContent=last(db.dates);$("days").textContent=db.dates.length;$("breadth").textContent=pct(market.breadth);$("med").textContent=signed(market.median20);
   $("status").className="banner "+(!db.complete?"warn":"");$("status").textContent=db.rows.toLocaleString()+" 筆有效日K · 最新 "+db.latestFeatures.length.toLocaleString()+" 檔可分析 · "+(db.complete?"來源標示完整":"來源標示未補齊，僅供研究");
-  pg=0;selected=null;renderTest();scan();
+  pg=0;alertPg=0;selected=null;renderTest();scan();renderAlerts();
  }catch(e){$("status").className="banner warn";$("status").textContent="讀取失敗："+e.message+"。請確認 GitHub 已部署行情，或匯入正確的 history.json。"+(db?" 畫面保留上次成功資料。":"")}
  finally{busy=false;$("refresh").disabled=false;$("file").disabled=false}
 }
-function tab(t){activeTab=t;$("testPage").hidden=t!=="test";$("scanPage").hidden=t!=="scan";$("tabTest").classList.toggle("active",t==="test");$("tabScan").classList.toggle("active",t==="scan");if(t==="test")renderTest();else scan()}
-$("tabTest").onclick=()=>tab("test");$("tabScan").onclick=()=>tab("scan");
+function tab(t){activeTab=t;$("testPage").hidden=t!=="test";$("scanPage").hidden=t!=="scan";$("alertPage").hidden=t!=="alert";$("tabTest").classList.toggle("active",t==="test");$("tabScan").classList.toggle("active",t==="scan");$("tabAlert").classList.toggle("active",t==="alert");if(t==="test")renderTest();else if(t==="scan")scan();else renderAlerts()}
+$("tabTest").onclick=()=>tab("test");$("tabScan").onclick=()=>tab("scan");$("tabAlert").onclick=()=>tab("alert");$("openAlerts").onclick=()=>tab("alert");
+for(const k of ["alertFilter","alertSearch","alertWatch"])$(k).addEventListener(k==="alertSearch"?"input":"change",()=>{alertPg=0;renderAlerts()});
+$("alertPrev").onclick=()=>{alertPg--;renderAlerts()};$("alertNext").onclick=()=>{alertPg++;renderAlerts()};
+$("alertRead").onclick=()=>{if(!db)return;readAlertDate=last(db.dates);try{localStorage.setItem("tw-v05-alert-read",readAlertDate)}catch{}renderAlerts()};
 for(const m of ["short","swing"])$(m).onclick=()=>{mode=m;pg=0;for(const k of ["short","swing"])$(k).classList.toggle("active",k===m);renderTest();scan()};
 for(const k of ["scope","slots","fee","tax","slip"])$(k).onchange=renderTest;
 $("logType").onchange=renderLog;
