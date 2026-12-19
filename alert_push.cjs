@@ -30,8 +30,13 @@ async function main(){
  let rawContext=null;try{rawContext=JSON.parse(fs.readFileSync("data/v07/context.json","utf8"))}catch{}
  const context=vm.runInContext("typeof buildContext==='function'?buildContext:null",sandbox);
  const ctx=context?context(db,rawContext):null;
- const list=db.alerts.filter(x=>x.isNew).sort((a,b)=>Number(ctx?.byId.get(b.id)?.sector?.strong===true&&ctx?.byId.get(b.id)?.chip?.[4]===1)-Number(ctx?.byId.get(a.id)?.sector?.strong===true&&ctx?.byId.get(a.id)?.chip?.[4]===1));
- if(list.length){
+ let rawRisk=null;try{rawRisk=JSON.parse(fs.readFileSync("data/v08/risk.json","utf8"))}catch{}
+ const defense=vm.runInContext("typeof buildDefense==='function'?buildDefense:null",sandbox);
+ const def=defense?defense(db,rawRisk,ctx):null;
+ const reds=def?[...def.map.values()].filter(x=>x.level==="red").sort((a,b)=>b.score-a.score||a.code.localeCompare(b.code)):[];
+ const blocked=db.alerts.filter(x=>x.isNew&&def?.map.get(x.id)?.level==="red").length;
+ const list=db.alerts.filter(x=>x.isNew&&def?.map.get(x.id)?.level!=="red").sort((a,b)=>Number(ctx?.byId.get(b.id)?.sector?.strong===true&&ctx?.byId.get(b.id)?.chip?.[4]===1)-Number(ctx?.byId.get(a.id)?.sector?.strong===true&&ctx?.byId.get(a.id)?.chip?.[4]===1));
+ if(list.length||reds.length){
   const market=db.snapshots.at(-1).market;
   const marketOK=market.count>=500&&market.breadth>=.5&&market.median20>0;
   const plan=vm.runInContext("riskPlan",sandbox);
@@ -41,7 +46,8 @@ async function main(){
    if(i<5&&a.stage==="breakout"){const rs=["short","swing"].map(m=>{const p=plan(a,m);return p&&p.valid?(m==="short"?"短線":"波段")+" 假設停損 "+p.stop.toFixed(2)+"／停利 "+p.target.toFixed(2):"";}).filter(Boolean);if(rs.length)line+="\n"+rs.join("；");}
    return line;
   });
-  await send(date+" 盤後新增／升級 "+list.length+" 檔\n"+(marketOK?"大盤條件偏多":"大盤偏弱／不足，只作觀察")+"\n"+lines.join("\n")+(list.length>10?"\n其餘請查看網頁":"")+"\n條件符合度非上漲機率，非買進指令。");
+  const riskText=reds.length?"\n紅燈 "+reds.length+" 檔（新增技術訊號中暫停 "+blocked+" 檔）\n"+reds.slice(0,5).map(a=>a.code+" "+a.name+"："+a.reasons.slice(0,2).join("、")).join("\n")+"\n其餘請查看風險雷達":"";
+  await send(date+" 盤後新增／升級（排除紅燈） "+list.length+" 檔\n"+(marketOK?"大盤條件偏多":"大盤偏弱／不足，只作觀察")+"\n"+lines.join("\n")+(list.length>10?"\n其餘請查看網頁":"")+riskText+"\n條件符合度非上漲機率，非買進指令。");
  }
  fs.mkdirSync(path.dirname(statePath),{recursive:true});
  fs.writeFileSync(statePath,JSON.stringify({date},null,2)+"\n");
