@@ -10,48 +10,40 @@
 </head>
 <body>
 <header>
-  <div class="brand"><span class="logo">AI</span><div><strong>台股智慧選股</strong><small>短線・波段・多指標分析</small></div></div>
-  <span id="connection" class="pill amber">示範模式</span>
+  <div class="brand"><span class="logo">AI</span><div><strong>台股智慧選股</strong><small>上市＋上櫃・每日收盤・短線波段</small></div></div>
+  <span id="connection" class="pill amber">等待行情</span>
 </header>
 <main>
   <section class="hero">
     <p class="eyebrow">MARKET SCANNER</p>
     <h1>讓訊號幫你找機會</h1>
-    <p>整合技術指標、量價與風險管理。匯入行情 CSV 即可計算；目前不含即時行情連線。</p>
+    <p>每日自動整理證交所上市與櫃買中心上櫃收盤行情，累積交易日資料後計算多項技術指標。非盤中即時報價。</p>
     <div class="actions">
-      <label class="primary" for="csvFile">匯入行情 CSV</label>
+      <button id="refreshBtn" class="primary">更新行情</button>
+      <label class="secondary" for="csvFile">匯入行情 CSV</label>
       <input id="csvFile" type="file" accept=".csv,text/csv" hidden>
-      <button id="demoBtn" class="secondary">載入示範資料</button>
     </div>
-    <small id="fileStatus">支援欄位：date, symbol, name, open, high, low, close, volume</small>
+    <small id="fileStatus">資料來源：TWSE、TPEx 官方 OpenAPI；每日收盤後由 GitHub Actions 更新。</small>
   </section>
-
   <section class="stats">
     <article><span>已分析股票</span><b id="count">0</b></article>
     <article><span>偏多觀察</span><b id="bullCount">0</b></article>
-    <article><span>資料狀態</span><b id="dataStatus">尚未匯入</b></article>
+    <article><span>資料日期</span><b id="dataStatus">尚未載入</b></article>
   </section>
-
   <section class="section-head"><div><p class="eyebrow">AI RANKING</p><h2>潛力股觀察清單</h2></div><span class="muted">分數 0–100</span></section>
-  <div id="stocks" class="stock-list"><div class="empty">請先匯入自己的行情 CSV，或載入示範資料。</div></div>
-
+  <div id="stocks" class="stock-list"><div class="empty">正在準備行情資料…</div></div>
+  <section class="panel"><h2>個股分析</h2><div id="detail" class="empty">選擇上方股票查看指標、觀察訊號與風險提示。</div></section>
   <section class="panel">
-    <h2>個股分析</h2>
-    <div id="detail" class="empty">選擇上方股票查看指標、觀察訊號與風險提示。</div>
-  </section>
-
-  <section class="panel">
-    <h2>使用說明</h2>
+    <h2>資料與風險說明</h2>
     <ol>
-      <li>從合法行情來源下載台股日 K CSV。</li>
-      <li>CSV 每檔股票至少需要 60 筆交易日資料。</li>
-      <li>匯入後會計算 MA、RSI、MACD、KD、量能及趨勢分數。</li>
-      <li>目前為本機分析工具；不會自動下單，也不會連線取得即時報價。</li>
+      <li>行情為官方每日收盤資料，非盤中即時報價。</li>
+      <li>首次累積資料需要多個交易日；每檔至少 60 筆才會列入完整分析。</li>
+      <li>GitHub Actions 排程可能延遲；休市日不會產生新交易日資料。</li>
+      <li>目前只做分析與排序，不會自動下單；分數不是買進指令或獲利保證。</li>
     </ol>
-    <p class="notice">投資風險提示：分數是規則模型的觀察排序，不是獲利保證或個人化投資建議。請自行確認行情時間、交易成本與停損風險。</p>
+    <p class="notice">請核對資料日期、成交量與公司行動。模型未完整調整除權息及所有特殊商品，請勿單憑分數交易。</p>
   </section>
 </main>
-<footer>AI 台股智慧選股 · Prototype 0.1</footer>
+<footer>AI 台股智慧選股 · Free daily close test 0.2</footer>
 <script src="app.js"></script>
-</body>
-</html>
+</body></html>
