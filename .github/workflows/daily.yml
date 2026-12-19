@@ -107,6 +107,24 @@ jobs:
           test "${{ steps.history.outcome }}" = success
           python -c 'import json; x=json.load(open("data/v03/history.json")); assert x["complete"] and len(x["days"])==100'
 
+      - name: Update official sector and derived chip signals (optional)
+        continue-on-error: true
+        timeout-minutes: 5
+        run: python -u update_context_v07.py
+
+      - name: Save context archive
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          if [ -f data/v07/context.json ]; then
+            git add data/v07/context.json
+            if ! git diff --cached --quiet; then
+              git commit -m "Save V07 derived sector and chip context"
+              git pull --rebase
+              git push
+            fi
+          fi
+
       - uses: actions/configure-pages@v5
 
       - name: Prepare website
@@ -114,6 +132,10 @@ jobs:
           mkdir -p _site/data/v03
           cp index.html sw.js manifest.webmanifest _site/
           cp data/v03/history.json _site/data/v03/
+          if [ -f data/v07/context.json ]; then
+            mkdir -p _site/data/v07
+            cp data/v07/context.json _site/data/v07/
+          fi
           touch _site/.nojekyll
 
       - uses: actions/upload-pages-artifact@v3
