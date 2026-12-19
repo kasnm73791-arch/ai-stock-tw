@@ -10,7 +10,7 @@ from urllib.request import Request, urlopen
 from urllib.parse import urlencode
 
 PATH = Path("data/v03/history.json")
-TARGET = 110
+TARGET = 160
 
 URLS = {
     "上市": "https://www.twse.com.tw/rwd/zh/afterTrading/MI_INDEX",
@@ -244,6 +244,22 @@ def main():
 
     days = old.get("days", {})
     closed = set(old.get("closed", []))
+    # Reuse already verified annual and five-year archive rows if available.
+    from datetime import timedelta as _td
+    cutoff=(datetime.now(ZoneInfo("Asia/Taipei")).date()-_td(days=270)).isoformat()
+    annual=Path("data/v11/history.json")
+    if annual.exists():
+        cached=json.loads(annual.read_text(encoding="utf-8"))
+        for ds,rows in cached.get("days",{}).items():
+            if ds>=cutoff:days.setdefault(ds,rows)
+        closed.update(d for d in cached.get("closed",[]) if d>=cutoff)
+    archived=Path("data/v12/quotes")
+    if archived.exists():
+        for f in archived.glob("*.json"):
+            if f.stem>=cutoff[:7]:
+                for ds,rows in json.loads(f.read_text(encoding="utf-8")).items():
+                    if ds>=cutoff:days.setdefault(ds,rows)
+
     now = datetime.now(ZoneInfo("Asia/Taipei"))
 
     day = now.date()
@@ -262,7 +278,7 @@ def main():
     modified = False
 
     try:
-        for _ in range(210):
+        for _ in range(280):
             ds = day.isoformat()
 
             if day.weekday() < 5:
@@ -309,7 +325,7 @@ def main():
 
         if len(selected) != TARGET:
             raise RuntimeError(
-                "歷史交易日不足 110 日"
+                "歷史交易日不足 160 日"
             )
 
         final = {d: days[d] for d in selected}
