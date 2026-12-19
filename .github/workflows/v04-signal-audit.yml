@@ -1,0 +1,23 @@
+name: V0.4 historical signal audit (read only)
+on:
+  pull_request:
+    types: [synchronize, opened, reopened]
+    paths:
+      - scripts/v04_signal_audit.cjs
+      - .github/workflows/v04-signal-audit.yml
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  audit:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/checkout@v5
+        with:
+          ref: 7e2f791553fc71025d0f17d73b2d37b2a35fbff1
+          path: v04-source
+          persist-credentials: false
+      - name: Replay original V0.4 conditions for 6590
+        run: node scripts/v04_signal_audit.cjs v04-source/index.html v04-source/data/v03/history.json 6590

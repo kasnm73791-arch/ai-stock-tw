@@ -1,0 +1,24 @@
+name: V0.5 three-year research archive (no deployment)
+on:
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: v05-history-archive
+  cancel-in-progress: false
+jobs:
+  archive:
+    if: github.event_name == 'workflow_dispatch' || (github.event.pull_request.head.repo.full_name == github.repository && github.head_ref == 'v05-risk-validation')
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/checkout@v5
+        with:
+          ref: v05-history-archive
+          path: archive-work
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.11'
+      - name: Backfill and save progress
+        run: bash scripts/run_v05_archive.sh

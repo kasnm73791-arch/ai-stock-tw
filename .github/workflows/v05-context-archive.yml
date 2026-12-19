@@ -1,0 +1,29 @@
+name: V0.5 official context archive (no deployment)
+on:
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: v05-context-archive
+  cancel-in-progress: false
+jobs:
+  collect:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/checkout@v5
+        with:
+          ref: v05-history-archive
+          path: price-work
+      - uses: actions/checkout@v5
+        with:
+          ref: v05-context-data
+          path: context-work
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.11'
+      - name: Check context parsers
+        run: python -m unittest discover -s tests -p 'test_v05_context.py' -v
+      - name: Collect dated official context and save checkpoints
+        run: bash scripts/run_v05_context.sh
