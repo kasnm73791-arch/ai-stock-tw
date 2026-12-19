@@ -1,0 +1,112 @@
+name: V1.1 Annual Taiwan Stock Backtest
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/annual.yml']
+  workflow_dispatch:
+  schedule:
+    - cron: '47 */3 * * *'
+permissions:
+  contents: write
+  pages: write
+  id-token: write
+concurrency:
+  group: tw-stock-v03
+  cancel-in-progress: false
+jobs:
+  annual:
+    runs-on: ubuntu-latest
+    timeout-minutes: 65
+    outputs:
+      deploy: ${{ steps.check.outputs.work }}
+    steps:
+      - uses: actions/checkout@v5
+      - name: Skip finished archive on scheduled runs
+        id: check
+        env:
+          EVENT: ${{ github.event_name }}
+        run: |
+          if [ "$EVENT" = schedule ] && [ -f data/v11/progress.json ] && python -c 'import json,os; p=json.load(open("data/v11/progress.json")); assert (p["complete"] and os.path.exists("data/v11/backtest.json")) or p.get("attempts",0)>=8'; then
+            echo "work=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "work=true" >> "$GITHUB_OUTPUT"
+          fi
+      - uses: actions/setup-python@v6
+        if: steps.check.outputs.work == 'true'
+        with:
+          python-version: '3.11'
+      - uses: actions/setup-node@v4
+        if: steps.check.outputs.work == 'true'
+        with:
+          node-version: '22'
+      - name: Backfill annual quotes and official derived chips
+        if: steps.check.outputs.work == 'true'
+        continue-on-error: true
+        timeout-minutes: 51
+        run: python -u backfill_annual_v11.py
+      - name: Calculate annual strategies
+        if: steps.check.outputs.work == 'true'
+        continue-on-error: true
+        timeout-minutes: 7
+        run: node backtest_v11.cjs
+      - name: Save annual checkpoint and report
+        if: steps.check.outputs.work == 'true'
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          if [ -d data/v11 ]; then
+            git add data/v11/*.json
+            if ! git diff --cached --quiet; then
+              git commit -m "Save V11 annual backtest progress"
+              git pull --rebase
+              git push
+            fi
+          fi
+      - uses: actions/configure-pages@v5
+        if: steps.check.outputs.work == 'true'
+      - name: Prepare website
+        if: steps.check.outputs.work == 'true'
+        run: |
+          mkdir -p _site/data/v03
+          cp index.html sw.js manifest.webmanifest _site/
+          cp data/v03/history.json _site/data/v03/
+          if [ -f data/v07/context.json ]; then
+            mkdir -p _site/data/v07
+            cp data/v07/context.json _site/data/v07/
+          fi
+          if [ -f data/v08/risk.json ]; then
+            mkdir -p _site/data/v08
+            cp data/v08/risk.json _site/data/v08/
+          fi
+          if [ -f data/v09/resonance.json ]; then
+            mkdir -p _site/data/v09
+            cp data/v09/resonance.json _site/data/v09/
+          fi
+          if [ -f data/v10/backtest.json ]; then
+            mkdir -p _site/data/v10
+            cp data/v10/backtest.json _site/data/v10/
+          fi
+          if [ -d data/v11 ]; then
+            mkdir -p _site/data/v11
+            for f in progress.json backtest.json; do
+              if [ -f "data/v11/$f" ]; then cp "data/v11/$f" _site/data/v11/; fi
+            done
+          fi
+          touch _site/.nojekyll
+
+      - uses: actions/upload-pages-artifact@v3
+        if: steps.check.outputs.work == 'true'
+        with:
+          path: _site
+
+  deploy:
+    needs: annual
+    if: needs.annual.outputs.deploy == 'true'
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.publish.outputs.page_url }}
+    steps:
+      - name: Deploy
+        id: publish
+        uses: actions/deploy-pages@v4
