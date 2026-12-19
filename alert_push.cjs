@@ -15,7 +15,7 @@ async function main(){
  }
  if(test){await send("台股 AI 起漲預警：手機推播測試成功。");console.log("Test push sent.");return;}
  const raw=JSON.parse(fs.readFileSync("data/v03/history.json","utf8"));
- if(raw.complete!==true||Object.keys(raw.days||{}).length!==110)throw Error("History incomplete");
+ if(raw.complete!==true||Object.keys(raw.days||{}).length!==160)throw Error("History incomplete");
  const html=fs.readFileSync("index.html","utf8");
  const first=html.match(/<script>([\s\S]*?)<\/script>/);
  if(!first)throw Error("Scanner missing");
