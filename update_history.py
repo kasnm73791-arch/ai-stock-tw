@@ -10,7 +10,7 @@ from urllib.request import Request, urlopen
 from urllib.parse import urlencode
 
 PATH = Path("data/v03/history.json")
-TARGET = 100
+TARGET = 110
 
 URLS = {
     "上市": "https://www.twse.com.tw/rwd/zh/afterTrading/MI_INDEX",
@@ -309,7 +309,7 @@ def main():
 
         if len(selected) != TARGET:
             raise RuntimeError(
-                "歷史交易日不足 100 日"
+                "歷史交易日不足 110 日"
             )
 
         final = {d: days[d] for d in selected}
