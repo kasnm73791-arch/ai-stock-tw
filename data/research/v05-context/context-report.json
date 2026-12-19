@@ -1,0 +1,626 @@
+{
+  "version": 5,
+  "source": "/home/runner/work/ai-stock-tw/ai-stock-tw/data/v03/history.json",
+  "complete": true,
+  "unverifiedWeekdays": null,
+  "historyDays": 100,
+  "rows": 195458,
+  "contextDays": 100,
+  "start": "2026-07-27",
+  "end": "2026-12-18",
+  "limitations": [
+    "No verified independent test set; unadjusted prices, linear cost, assumed fills; not investment advice."
+  ],
+  "modes": {
+    "short": {
+      "all": {
+        "from": "2026-10-22",
+        "to": "2026-12-18",
+        "strategies": {
+          "old": {
+            "ret": 0.021695595022657388,
+            "win": 0.32142857142857145,
+            "trades": 28,
+            "avg": 0.0050627647071874605,
+            "dd": -0.09269965388345047,
+            "profitFactor": 1.175605027517962,
+            "open": 0,
+            "blocked": 0,
+            "exposure": 0.775,
+            "avgAllocation": 0.5691754339848095
+          },
+          "trend": {
+            "ret": 0,
+            "win": null,
+            "trades": 0,
+            "avg": null,
+            "dd": 0,
+            "profitFactor": null,
+            "open": 0,
+            "blocked": 0,
+            "exposure": 0,
+            "avgAllocation": 0
+          },
+          "pull": {
+            "ret": 0,
+            "win": null,
+            "trades": 0,
+            "avg": null,
+            "dd": 0,
+            "profitFactor": null,
+            "open": 0,
+            "blocked": 0,
+            "exposure": 0,
+            "avgAllocation": 0
+          },
+          "relative": {
+            "ret": -0.1539341015145227,
+            "win": 0.26666666666666666,
+            "trades": 30,
+            "avg": -0.02600809861565627,
+            "dd": -0.18475046876494083,
+            "profitFactor": 0.3845462103455779,
+            "open": 0,
+            "blocked": 0,
+            "exposure": 0.75,
+            "avgAllocation": 0.7194811390513097
+          },
+          "atr": {
+            "ret": 0,
+            "win": null,
+            "trades": 0,
+            "avg": null,
+            "dd": 0,
+            "profitFactor": null,
+            "open": 0,
+            "blocked": 0,
+            "exposure": 0,
+            "avgAllocation": 0
+          },
+          "adaptiveFixed": {
+            "ret": 0,
+            "win": null,
+            "trades": 0,
+            "avg": null,
+            "dd": 0,
+            "profitFactor": null,
+            "open": 0,
+            "blocked": 0,
+            "exposure": 0,
+            "avgAllocation": 0
+          },
+          "adaptive": {
+            "ret": 0,
+            "win": null,
+            "trades": 0,
+            "avg": null,
+            "dd": 0,
+            "profitFactor": null,
+            "open": 0,
+            "blocked": 0,
+            "exposure": 0,
+            "avgAllocation": 0
+          }
+        },
+        "marketProxy": -0.1514201218760527,
+        "diagnostics": {
+          "regimes": {
+            "bull": 0,
+            "mixed": 1,
+            "bear": 39
+          },
+          "candidateDays": 1,
+          "candidates": 7,
+          "eligibleEntryDays": 0
+        }
+      },
+      "early": {
+        "from": "2026-10-22",
+        "to": "2026-11-20",
+        "strategies": {
+          "old": {
+            "ret": -0.050881787025641834,
+            "win": 0.26666666666666666,
+            "trades": 15,
+            "avg": -0.016816240934678556,
+            "dd": -0.06444782573117769,
+            "profitFactor": 0.4703600875708197,
+            "open": 0,
+            "blocked": 0,
+            "exposure": 0.75,
+            "avgAllocation": 0.6433035259044771
+          },
+          "trend": {
+            "ret": 0,
+            "win": null,
+            "trades": 0,
+            "avg": null,
+            "dd": 0,
+            "profitFactor": null,
+            "open": 0,
+            "blocked": 0,
+            "exposure": 0,
+            "avgAllocation": 0
+          },
+          "pull": {
+            "ret": 0,
+            "win": null,
+            "trades": 0,
+            "avg": null,
+            "dd": 0,
+            "profitFactor": null,
+            "open": 0,
+            "blocked": 0,
+            "exposure": 0,
+            "avgAllocation": 0
+          },
+          "relative": {
+            "ret": -0.06993740512419255,
+            "win": 0.26666666666666666,
+            "trades": 15,
+            "avg": -0.022405735904725426,
+            "dd": -0.11823203119720027,
+            "profitFactor": 0.4563697759542562,
+            "open": 0,
+            "blocked": 0,
+            "exposure": 0.75,
+            "avgAllocation": 0.7211776890539627
+          },
+          "atr": {
+            "ret": 0,
+            "win": null,
+            "trades": 0,
+            "avg": null,
+            "dd": 0,
+            "profitFactor": null,
+            "open": 0,
+            "blocked": 0,
+            "exposure": 0,
+            "avgAllocation": 0
+          },
+          "adaptiveFixed": {
+            "ret": 0,
+            "win": null,
+            "trades": 0,
+            "avg": null,
+            "dd": 0,
+            "profitFactor": null,
+            "open": 0,
+            "blocked": 0,
+            "exposure": 0,
+            "avgAllocation": 0
+          },
+          "adaptive": {
+            "ret": 0,
+            "win": null,
+            "trades": 0,
+            "avg": null,
+            "dd": 0,
+            "profitFactor": null,
+            "open": 0,
+            "blocked": 0,
+            "exposure": 0,
+            "avgAllocation": 0
+          }
+        },
+        "marketProxy": -0.21580281810091306,
+        "diagnostics": {
+          "regimes": {
+            "bull": 0,
+            "mixed": 0,
+            "bear": 20
+          },
+          "candidateDays": 0,
+          "candidates": 0,
+          "eligibleEntryDays": 0
+        }
+      },
+      "recent": {
+        "from": "2026-11-23",
+        "to": "2026-12-18",
+        "strategies": {
+          "old": {
+            "ret": 0.13034925985202994,
+            "win": 0.5,
+            "trades": 8,
+            "avg": 0.07904237913871094,
+            "dd": -0.0030968599630798455,
+            "profitFactor": 7.913319350927572,
+            "open": 0,
+            "blocked": 0,
+            "exposure": 0.55,
+            "avgAllocation": 0.30213961580382975
+          },
+          "trend": {
+            "ret": 0,
+            "win": null,
+            "trades": 0,
+            "avg": null,
+            "dd": 0,
+            "profitFactor": null,
+            "open": 0,
+            "blocked": 0,
+            "exposure": 0,
+            "avgAllocation": 0
+          },
+          "pull": {
+            "ret": 0,
+            "win": null,
+            "trades": 0,
+            "avg": null,
+            "dd": 0,
+            "profitFactor": null,
+            "open": 0,
+            "blocked": 0,
+            "exposure": 0,
+            "avgAllocation": 0
+          },
+          "relative": {
+            "ret": 0.0140872409073598,
+            "win": 0.4,
+            "trades": 10,
+            "avg": 0.007059263241054358,
+            "dd": -0.04139556008988188,
+            "profitFactor": 1.5237724113488602,
+            "open": 0,
+            "blocked": 0,
+            "exposure": 0.5,
+            "avgAllocation": 0.4777831622275054
+          },
+          "atr": {
+            "ret": 0,
+            "win": null,
+            "trades": 0,
+            "avg": null,
+            "dd": 0,
+            "profitFactor": null,
+            "open": 0,
+            "blocked": 0,
+            "exposure": 0,
+            "avgAllocation": 0
+          },
+          "adaptiveFixed": {
+            "ret": 0,
+            "win": null,
+            "trades": 0,
+            "avg": null,
+            "dd": 0,
+            "profitFactor": null,
+            "open": 0,
+            "blocked": 0,
+            "exposure": 0,
+            "avgAllocation": 0
+          },
+          "adaptive": {
+            "ret": 0,
+            "win": null,
+            "trades": 0,
+            "avg": null,
+            "dd": 0,
+            "profitFactor": null,
+            "open": 0,
+            "blocked": 0,
+            "exposure": 0,
+            "avgAllocation": 0
+          }
+        },
+        "marketProxy": 0.08210013719884168,
+        "diagnostics": {
+          "regimes": {
+            "bull": 0,
+            "mixed": 1,
+            "bear": 19
+          },
+          "candidateDays": 1,
+          "candidates": 7,
+          "eligibleEntryDays": 0
+        }
+      }
+    },
+    "swing": {
+      "all": {
+        "from": "2026-10-22",
+        "to": "2026-12-18",
+        "strategies": {
+          "old": {
+            "ret": -0.06643814087461286,
+            "win": 0.1,
+            "trades": 10,
+            "avg": -0.03378088265050796,
+            "dd": -0.09839755506891745,
+            "profitFactor": 0.052133042456374165,
+            "open": 0,
+            "blocked": 0,
+            "exposure": 0.75,
+            "avgAllocation": 0.6945665973297616
+          },
+          "trend": {
+            "ret": 0,
+            "win": null,
+            "trades": 0,
+            "avg": null,
+            "dd": 0,
+            "profitFactor": null,
+            "open": 0,
+            "blocked": 0,
+            "exposure": 0,
+            "avgAllocation": 0
+          },
+          "pull": {
+            "ret": 0,
+            "win": null,
+            "trades": 0,
+            "avg": null,
+            "dd": 0,
+            "profitFactor": null,
+            "open": 0,
+            "blocked": 0,
+            "exposure": 0,
+            "avgAllocation": 0
+          },
+          "relative": {
+            "ret": -0.20459885319207183,
+            "win": 0,
+            "trades": 10,
+            "avg": -0.10804537683937179,
+            "dd": -0.22142219675311048,
+            "profitFactor": 0,
+            "open": 0,
+            "blocked": 0,
+            "exposure": 0.75,
+            "avgAllocation": 0.41588813867783603
+          },
+          "atr": {
+            "ret": 0,
+            "win": null,
+            "trades": 0,
+            "avg": null,
+            "dd": 0,
+            "profitFactor": null,
+            "open": 0,
+            "blocked": 0,
+            "exposure": 0,
+            "avgAllocation": 0
+          },
+          "adaptiveFixed": {
+            "ret": 0,
+            "win": null,
+            "trades": 0,
+            "avg": null,
+            "dd": 0,
+            "profitFactor": null,
+            "open": 0,
+            "blocked": 0,
+            "exposure": 0,
+            "avgAllocation": 0
+          },
+          "adaptive": {
+            "ret": 0,
+            "win": null,
+            "trades": 0,
+            "avg": null,
+            "dd": 0,
+            "profitFactor": null,
+            "open": 0,
+            "blocked": 0,
+            "exposure": 0,
+            "avgAllocation": 0
+          }
+        },
+        "marketProxy": -0.1514201218760527,
+        "diagnostics": {
+          "regimes": {
+            "bull": 0,
+            "mixed": 1,
+            "bear": 39
+          },
+          "candidateDays": 1,
+          "candidates": 13,
+          "eligibleEntryDays": 0
+        }
+      },
+      "early": {
+        "from": "2026-10-22",
+        "to": "2026-11-20",
+        "strategies": {
+          "old": {
+            "ret": -0.03796700331816716,
+            "win": 0.2,
+            "trades": 5,
+            "avg": -0.03796700331816718,
+            "dd": -0.04888622097963613,
+            "profitFactor": 0.08914735812386682,
+            "open": 0,
+            "blocked": 0,
+            "exposure": 0.75,
+            "avgAllocation": 0.7235934836070349
+          },
+          "trend": {
+            "ret": 0,
+            "win": null,
+            "trades": 0,
+            "avg": null,
+            "dd": 0,
+            "profitFactor": null,
+            "open": 0,
+            "blocked": 0,
+            "exposure": 0,
+            "avgAllocation": 0
+          },
+          "pull": {
+            "ret": 0,
+            "win": null,
+            "trades": 0,
+            "avg": null,
+            "dd": 0,
+            "profitFactor": null,
+            "open": 0,
+            "blocked": 0,
+            "exposure": 0,
+            "avgAllocation": 0
+          },
+          "relative": {
+            "ret": -0.1215325177406239,
+            "win": 0,
+            "trades": 5,
+            "avg": -0.12153251774062405,
+            "dd": -0.12179361563380009,
+            "profitFactor": 0,
+            "open": 0,
+            "blocked": 0,
+            "exposure": 0.75,
+            "avgAllocation": 0.362820920019719
+          },
+          "atr": {
+            "ret": 0,
+            "win": null,
+            "trades": 0,
+            "avg": null,
+            "dd": 0,
+            "profitFactor": null,
+            "open": 0,
+            "blocked": 0,
+            "exposure": 0,
+            "avgAllocation": 0
+          },
+          "adaptiveFixed": {
+            "ret": 0,
+            "win": null,
+            "trades": 0,
+            "avg": null,
+            "dd": 0,
+            "profitFactor": null,
+            "open": 0,
+            "blocked": 0,
+            "exposure": 0,
+            "avgAllocation": 0
+          },
+          "adaptive": {
+            "ret": 0,
+            "win": null,
+            "trades": 0,
+            "avg": null,
+            "dd": 0,
+            "profitFactor": null,
+            "open": 0,
+            "blocked": 0,
+            "exposure": 0,
+            "avgAllocation": 0
+          }
+        },
+        "marketProxy": -0.21580281810091306,
+        "diagnostics": {
+          "regimes": {
+            "bull": 0,
+            "mixed": 0,
+            "bear": 20
+          },
+          "candidateDays": 0,
+          "candidates": 0,
+          "eligibleEntryDays": 0
+        }
+      },
+      "recent": {
+        "from": "2026-11-23",
+        "to": "2026-12-18",
+        "strategies": {
+          "old": {
+            "ret": 0.12882175912046612,
+            "win": 1,
+            "trades": 5,
+            "avg": 0.1288217591204659,
+            "dd": -0.023489415722614537,
+            "profitFactor": null,
+            "open": 0,
+            "blocked": 0,
+            "exposure": 0.75,
+            "avgAllocation": 0.5999995141204628
+          },
+          "trend": {
+            "ret": 0,
+            "win": null,
+            "trades": 0,
+            "avg": null,
+            "dd": 0,
+            "profitFactor": null,
+            "open": 0,
+            "blocked": 0,
+            "exposure": 0,
+            "avgAllocation": 0
+          },
+          "pull": {
+            "ret": 0,
+            "win": null,
+            "trades": 0,
+            "avg": null,
+            "dd": 0,
+            "profitFactor": null,
+            "open": 0,
+            "blocked": 0,
+            "exposure": 0,
+            "avgAllocation": 0
+          },
+          "relative": {
+            "ret": 0,
+            "win": null,
+            "trades": 0,
+            "avg": null,
+            "dd": 0,
+            "profitFactor": null,
+            "open": 0,
+            "blocked": 0,
+            "exposure": 0,
+            "avgAllocation": 0
+          },
+          "atr": {
+            "ret": 0,
+            "win": null,
+            "trades": 0,
+            "avg": null,
+            "dd": 0,
+            "profitFactor": null,
+            "open": 0,
+            "blocked": 0,
+            "exposure": 0,
+            "avgAllocation": 0
+          },
+          "adaptiveFixed": {
+            "ret": 0,
+            "win": null,
+            "trades": 0,
+            "avg": null,
+            "dd": 0,
+            "profitFactor": null,
+            "open": 0,
+            "blocked": 0,
+            "exposure": 0,
+            "avgAllocation": 0
+          },
+          "adaptive": {
+            "ret": 0,
+            "win": null,
+            "trades": 0,
+            "avg": null,
+            "dd": 0,
+            "profitFactor": null,
+            "open": 0,
+            "blocked": 0,
+            "exposure": 0,
+            "avgAllocation": 0
+          }
+        },
+        "marketProxy": 0.08210013719884168,
+        "diagnostics": {
+          "regimes": {
+            "bull": 0,
+            "mixed": 1,
+            "bear": 19
+          },
+          "candidateDays": 1,
+          "candidates": 13,
+          "eligibleEntryDays": 0
+        }
+      }
+    }
+  }
+}
