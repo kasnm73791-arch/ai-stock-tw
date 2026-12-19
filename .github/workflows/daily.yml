@@ -125,6 +125,24 @@ jobs:
             fi
           fi
 
+      - name: Update official risk inputs (optional)
+        continue-on-error: true
+        timeout-minutes: 7
+        run: python -u update_risk_v08.py
+
+      - name: Save risk snapshot
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          if [ -f data/v08/risk.json ]; then
+            git add data/v08/risk.json
+            if ! git diff --cached --quiet; then
+              git commit -m "Save V08 risk snapshot"
+              git pull --rebase
+              git push
+            fi
+          fi
+
       - uses: actions/configure-pages@v5
 
       - name: Prepare website
@@ -135,6 +153,10 @@ jobs:
           if [ -f data/v07/context.json ]; then
             mkdir -p _site/data/v07
             cp data/v07/context.json _site/data/v07/
+          fi
+          if [ -f data/v08/risk.json ]; then
+            mkdir -p _site/data/v08
+            cp data/v08/risk.json _site/data/v08/
           fi
           touch _site/.nojekyll
 
