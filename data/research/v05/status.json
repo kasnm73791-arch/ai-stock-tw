@@ -4,7 +4,7 @@
   "trading_days": 166,
   "verified_closed": 8,
   "unverified_weekdays": 687,
-  "last_batch_status": 0,
-  "updated_at": "2026-12-19T16:30:45.911352+00:00",
+  "last_batch_status": 1,
+  "updated_at": "2026-12-19T16:33:07.378505+00:00",
   "state": "backfilling"
 }
