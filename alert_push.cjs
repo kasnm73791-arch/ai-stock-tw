@@ -31,7 +31,12 @@ async function main(){
  if(list.length){
   const market=db.snapshots.at(-1).market;
   const marketOK=market.count>=500&&market.breadth>=.5&&market.median20>0;
-  const lines=list.slice(0,10).map(a=>a.code+" "+a.name+"｜"+(a.stage==="breakout"?"突破":"蓄勢")+" "+a.score+"/7｜收盤 "+a.p.toFixed(2)+"｜壓力 "+a.resistance.toFixed(2));
+  const plan=vm.runInContext("riskPlan",sandbox);
+  const lines=list.slice(0,10).map((a,i)=>{
+   let line=a.code+" "+a.name+"｜"+(a.stage==="breakout"?"突破":"蓄勢")+" "+a.score+"/7｜收盤 "+a.p.toFixed(2)+"｜壓力 "+a.resistance.toFixed(2);
+   if(i<5&&a.stage==="breakout"){const rs=["short","swing"].map(m=>{const p=plan(a,m);return p&&p.valid?(m==="short"?"短線":"波段")+" 假設停損 "+p.stop.toFixed(2)+"／停利 "+p.target.toFixed(2):"";}).filter(Boolean);if(rs.length)line+="\n"+rs.join("；");}
+   return line;
+  });
   await send(date+" 盤後新增／升級 "+list.length+" 檔\n"+(marketOK?"大盤條件偏多":"大盤偏弱／不足，只作觀察")+"\n"+lines.join("\n")+(list.length>10?"\n其餘請查看網頁":"")+"\n條件符合度非上漲機率，非買進指令。");
  }
  fs.mkdirSync(path.dirname(statePath),{recursive:true});
