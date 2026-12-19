@@ -1,0 +1,41 @@
+// Uses the same scanner as the browser; no third-party packages.
+const fs=require("node:fs"),vm=require("node:vm");
+const path=require("node:path");
+const statePath="data/v03/alert-push-state.json";
+async function main(){
+ const topic=process.env.NTFY_TOPIC||"";
+ if(!topic){console.log("Phone push not configured (NTFY_TOPIC).");return;}
+ if(!/^[a-zA-Z0-9_-]{24,64}$/.test(topic))throw Error("NTFY_TOPIC must be 24–64 random letters/numbers/_/-");
+ const test=process.env.ALERT_TEST==="true";
+ const headers={"Content-Type":"text/plain; charset=utf-8","Title":"Taiwan stock early alert","Click":"https://kasnm73791-arch.github.io/ai-stock-tw/"};
+ if(process.env.NTFY_TOKEN)headers.Authorization="Bearer "+process.env.NTFY_TOKEN;
+ async function send(body){
+  const res=await fetch("https://ntfy.sh/"+topic,{method:"POST",headers,body,signal:AbortSignal.timeout(20000)});
+  if(!res.ok)throw Error("Push service returned HTTP "+res.status);
+ }
+ if(test){await send("台股 AI 起漲預警：手機推播測試成功。");console.log("Test push sent.");return;}
+ const raw=JSON.parse(fs.readFileSync("data/v03/history.json","utf8"));
+ if(raw.complete!==true||Object.keys(raw.days||{}).length!==100)throw Error("History incomplete");
+ const html=fs.readFileSync("index.html","utf8");
+ const first=html.match(/<script>([\s\S]*?)<\/script>/);
+ if(!first)throw Error("Scanner missing");
+ const sandbox={setTimeout,console};
+ vm.createContext(sandbox);vm.runInContext(first[1],sandbox);
+ sandbox.raw=raw;
+ const db=await vm.runInContext("prepare(raw)",sandbox);
+ const date=db.dates.at(-1),age=(Date.now()-Date.parse(date+"T00:00:00+08:00"))/86400000;
+ if(age<0||age>=4){console.log("Stale quote date; skip.");return;}
+ const state=fs.existsSync(statePath)?JSON.parse(fs.readFileSync(statePath,"utf8")):{};
+ if(state.date>=date){console.log("Already processed "+date);return;}
+ const list=db.alerts.filter(x=>x.isNew);
+ if(list.length){
+  const market=db.snapshots.at(-1).market;
+  const marketOK=market.count>=500&&market.breadth>=.5&&market.median20>0;
+  const lines=list.slice(0,10).map(a=>a.code+" "+a.name+"｜"+(a.stage==="breakout"?"突破":"蓄勢")+" "+a.score+"/7｜收盤 "+a.p.toFixed(2)+"｜壓力 "+a.resistance.toFixed(2));
+  await send(date+" 盤後新增／升級 "+list.length+" 檔\n"+(marketOK?"大盤條件偏多":"大盤偏弱／不足，只作觀察")+"\n"+lines.join("\n")+(list.length>10?"\n其餘請查看網頁":"")+"\n條件符合度非上漲機率，非買進指令。");
+ }
+ fs.mkdirSync(path.dirname(statePath),{recursive:true});
+ fs.writeFileSync(statePath,JSON.stringify({date},null,2)+"\n");
+ console.log("Processed "+date+"; new alerts: "+list.length);
+}
+main().catch(e=>{console.error(e.message);process.exitCode=1;});
