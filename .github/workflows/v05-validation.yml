@@ -1,0 +1,31 @@
+name: V0.5 research validation (no deployment)
+
+on:
+  pull_request:
+    types: [opened, synchronize, reopened]
+    paths:
+      - index.html
+      - scripts/backtest_v05.cjs
+      - tests/v05-strategy.test.cjs
+      - .github/workflows/v05-validation.yml
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v5
+      - name: Check strategy logic
+        run: node --test tests/v05-strategy.test.cjs
+      - name: Compare strategies on existing historical market data
+        run: |
+          node --max-old-space-size=4096 scripts/backtest_v05.cjs data/v03/history.json /tmp/v05-report.json > /tmp/v05-run.log
+          node -e 'const r=require("/tmp/v05-report.json"); console.log("History",r.historyDays,"sessions",r.start,r.end); for(const [mode,m] of Object.entries(r.modes)){console.log(mode, JSON.stringify(m.all));}'
+      - uses: actions/upload-artifact@v4
+        with:
+          name: v05-research-report
+          path: /tmp/v05-report.json
