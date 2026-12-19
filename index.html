@@ -2,48 +2,506 @@
 <html lang="zh-Hant">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" content="#101827">
 <link rel="manifest" href="manifest.webmanifest">
-<link rel="stylesheet" href="style.css">
-<title>台股 AI 智慧選股</title>
+<title>台股 AI 智慧選股 V0.3</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#0b1220;color:#edf4fb;font:15px -apple-system,BlinkMacSystemFont,sans-serif}
+header{position:sticky;top:0;z-index:10;background:#101827;padding:16px;display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid #26384d}
+main{max-width:1000px;margin:auto;padding:15px}
+h1{font-size:25px;margin:8px 0}
+h2{font-size:18px}
+small,p{color:#a1b2c8;line-height:1.6}
+button,input,select{font:inherit;padding:11px;border-radius:10px;background:#1a2a40;color:#edf4fb;border:1px solid #31445f}
+button{cursor:pointer}
+button.active,.primary{background:#347de1;color:white}
+button:disabled{opacity:.5}
+.stats,.metrics{display:grid;grid-template-columns:repeat(2,1fr);gap:8px}
+.stat,.metric,.panel{padding:13px;background:#152133;border:1px solid #26384d;border-radius:13px}
+.stat b,.metric b{display:block;margin-top:5px;font-size:19px}
+.panel{margin-top:13px}
+.status{padding:12px;background:#172c43;border-radius:10px;margin:12px 0;line-height:1.6}
+.modes{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:10px}
+.filters{display:grid;grid-template-columns:1fr 1fr;gap:7px}
+.filters input{grid-column:1/-1;width:100%}
+.stock{display:flex;justify-content:space-between;align-items:center;text-align:left;width:100%;margin:7px 0;background:#152133;padding:12px}
+.ticker{color:#76b5ff;font-weight:800}
+.score{font-size:23px;font-weight:700}
+.green{color:#4dd5ac}
+.red{color:#ff8490}
+.yellow{color:#ffd17a}
+.pager{display:flex;justify-content:space-between;align-items:center}
+canvas{width:100%;height:170px;background:#0e1928;border-radius:10px;margin:10px 0}
+.signal{background:#101b2b;padding:12px;border-radius:10px;line-height:1.8;margin-top:10px}
+.scoregrid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+footer{padding:20px;text-align:center;color:#a1b2c8;font-size:12px}
+@media(min-width:700px){.stats{grid-template-columns:repeat(4,1fr)}.metrics{grid-template-columns:repeat(3,1fr)}}
+</style>
 </head>
 <body>
 <header>
-  <div class="brand"><span class="logo">AI</span><div><strong>台股智慧選股</strong><small>上市＋上櫃・每日收盤・短線波段</small></div></div>
-  <span id="connection" class="pill amber">等待行情</span>
+<div>
+<b>台股 AI 智慧選股 V0.3</b><br>
+<small>上市・上櫃｜每日盤後分析</small>
+</div>
+<button class="primary" id="refresh">更新</button>
 </header>
+
 <main>
-  <section class="hero">
-    <p class="eyebrow">MARKET SCANNER</p>
-    <h1>讓訊號幫你找機會</h1>
-    <p>每日自動整理證交所上市與櫃買中心上櫃收盤行情，累積交易日資料後計算多項技術指標。非盤中即時報價。</p>
-    <div class="actions">
-      <button id="refreshBtn" class="primary">更新行情</button>
-      <label class="secondary" for="csvFile">匯入行情 CSV</label>
-      <input id="csvFile" type="file" accept=".csv,text/csv" hidden>
-    </div>
-    <small id="fileStatus">資料來源：TWSE、TPEx 官方 OpenAPI；每日收盤後由 GitHub Actions 更新。</small>
-  </section>
-  <section class="stats">
-    <article><span>已分析股票</span><b id="count">0</b></article>
-    <article><span>偏多觀察</span><b id="bullCount">0</b></article>
-    <article><span>資料日期</span><b id="dataStatus">尚未載入</b></article>
-  </section>
-  <section class="section-head"><div><p class="eyebrow">AI RANKING</p><h2>潛力股觀察清單</h2></div><span class="muted">分數 0–100</span></section>
-  <div id="stocks" class="stock-list"><div class="empty">正在準備行情資料…</div></div>
-  <section class="panel"><h2>個股分析</h2><div id="detail" class="empty">選擇上方股票查看指標、觀察訊號與風險提示。</div></section>
-  <section class="panel">
-    <h2>資料與風險說明</h2>
-    <ol>
-      <li>行情為官方每日收盤資料，非盤中即時報價。</li>
-      <li>首次累積資料需要多個交易日；每檔至少 60 筆才會列入完整分析。</li>
-      <li>GitHub Actions 排程可能延遲；休市日不會產生新交易日資料。</li>
-      <li>目前只做分析與排序，不會自動下單；分數不是買進指令或獲利保證。</li>
-    </ol>
-    <p class="notice">請核對資料日期、成交量與公司行動。模型未完整調整除權息及所有特殊商品，請勿單憑分數交易。</p>
-  </section>
+<h1>全市場智慧掃描</h1>
+<p>100 個交易日歷史行情・短線＋波段</p>
+
+<div class="stats">
+<div class="stat"><small>歷史資料</small><b id="days">--</b></div>
+<div class="stat"><small>已分析股票</small><b id="count">--</b></div>
+<div class="stat"><small>行情日期</small><b id="date">--</b></div>
+<div class="stat"><small>進場觀察</small><b id="bull">--</b></div>
+</div>
+
+<div class="status" id="status">正在讀取行情...</div>
+
+<section class="panel">
+<h2>自動選股排行</h2>
+
+<div class="modes">
+<button id="short" class="active">短線選股</button>
+<button id="swing">波段選股</button>
+</div>
+
+<div class="filters">
+<input id="query" placeholder="搜尋股票代號或名稱">
+<select id="market">
+<option value="">全部市場</option>
+<option>上市</option>
+<option>上櫃</option>
+</select>
+
+<select id="signal">
+<option value="">全部訊號</option>
+<option value="entry">進場觀察</option>
+<option value="exit">退出警示</option>
+<option value="wait">等待確認</option>
+</select>
+</div>
+
+<p><label><input id="watchOnly" type="checkbox"> 僅顯示自選股票</label></p>
+
+<small id="results"></small>
+<div id="list"></div>
+
+<div class="pager">
+<button id="prev">上一頁</button>
+<small id="page"></small>
+<button id="next">下一頁</button>
+</div>
+</section>
+
+<section class="panel" id="detail">
+<h2>個股分析</h2>
+<p>點擊股票查看技術指標及買賣觀察訊號。</p>
+</section>
+
+<section class="panel">
+<h2>資料與風險說明</h2>
+<small>
+資料來源：TWSE、TPEx 歷史收盤報表。
+非盤中即時行情。只分析至少60筆有效日K且最新交易日有行情的四位數股票候選。
+未完成100日歷史補齊或資料過舊時暫停進出場訊號。
+分數為技術指標加權規則，不是獲利機率或投資建議。
+價格未完整還原權息。自選提醒只會顯示於網頁，並非手機背景推播。
+不會自動下單。
+</small>
+</section>
 </main>
-<footer>AI 台股智慧選股 · Free daily close test 0.2</footer>
-<script src="app.js"></script>
-</body></html>
+
+<footer>台股 AI 智慧選股 V0.3｜免費盤後測試</footer>
+
+<script>
+const $=id=>document.getElementById(id);
+const avg=a=>a.reduce((s,x)=>s+x,0)/a.length;
+const ma=(a,n)=>avg(a.slice(-n));
+const last=a=>a[a.length-1];
+const fmt=x=>Number.isFinite(x)?x.toFixed(2):"--";
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({
+"&":"&amp;","<":"&lt;",">":"&gt;",
+'"':"&quot;","'":"&#39;"
+}[c]));
+
+let data=[];
+let mode="short";
+let page=0;
+let selected=null;
+let latest="";
+let ready=false;
+let watch=new Set();
+
+try{
+watch=new Set(JSON.parse(localStorage.getItem("tw-v03-watch")||"[]"));
+}catch(e){}
+
+function ema(a,n){
+let k=2/(n+1),v=a[0];
+return a.map(x=>v=x*k+v*(1-k));
+}
+
+function rsi(a,n=14){
+let g=0,l=0;
+for(let i=1;i<=n;i++){
+let d=a[i]-a[i-1];
+g+=Math.max(d,0)/n;
+l+=Math.max(-d,0)/n;
+}
+for(let i=n+1;i<a.length;i++){
+let d=a[i]-a[i-1];
+g=(g*(n-1)+Math.max(d,0))/n;
+l=(l*(n-1)+Math.max(-d,0))/n;
+}
+return l===0?(g===0?50:100):100-100/(1+g/l);
+}
+
+function analyze(x){
+let b=x.bars;
+let c=b.map(r=>r[4]);
+let v=b.map(r=>r[5]);
+let p=last(c);
+let n=c.length;
+let m5=ma(c,5);
+let m10=ma(c,10);
+let m20=ma(c,20);
+let m60=ma(c,60);
+let r=rsi(c);
+let e12=ema(c,12);
+let e26=ema(c,26);
+let dif=e12.map((v,i)=>v-e26[i]);
+let dea=ema(dif,9);
+let hist=dif.map((v,i)=>v-dea[i]);
+let k=50,d=50;
+
+for(let i=8;i<n;i++){
+let a=b.slice(i-8,i+1);
+let h=Math.max(...a.map(z=>z[2]));
+let l=Math.min(...a.map(z=>z[3]));
+let rsv=h===l?50:100*(c[i]-l)/(h-l);
+k=k*2/3+rsv/3;
+d=d*2/3+k/3;
+}
+
+let sd=Math.sqrt(avg(c.slice(-20).map(x=>(x-m20)**2)));
+let upper=m20+2*sd;
+let lower=m20-2*sd;
+let vr=last(v)/ma(v.slice(0,-1),20);
+let ret=(p/c[n-2]-1)*100;
+
+let tr=b.slice(1).map((z,i)=>Math.max(
+z[2]-z[3],
+Math.abs(z[2]-b[i][4]),
+Math.abs(z[3]-b[i][4])
+));
+
+let atr=avg(tr.slice(0,14));
+for(let i=14;i<tr.length;i++){
+atr=(atr*13+tr[i])/14;
+}
+
+const shortRules=[
+[p>m5,15,"收盤高於MA5"],
+[m5>m20,15,"MA5高於MA20"],
+[r>=50&&r<=70,15,"RSI動能適中"],
+[k>d&&k<85,15,"KD偏多"],
+[last(hist)>0&&last(hist)>=hist[n-2],15,"MACD動能改善"],
+[vr>=1.2&&ret>0,15,"價漲量增"],
+[p>m20&&p<=upper,10,"布林中軌之上"]
+];
+
+const swingRules=[
+[p>m60,20,"收盤高於MA60"],
+[m20>m60,20,"MA20高於MA60"],
+[m60>=ma(c.slice(0,-1),60),15,"長期均線偏多"],
+[p>m20&&m20>=ma(c.slice(0,-1),20),15,"中期趨勢偏多"],
+[r>=48&&r<=70,10,"RSI動能適中"],
+[last(dif)>last(dea)&&last(dif)>0,10,"MACD正向"],
+[p>c[n-21],10,"20日趨勢偏多"]
+];
+
+function decision(rules,exit,mult){
+let score=rules.reduce((s,[ok,w])=>s+(ok?w:0),0);
+return{
+score,
+signal:exit?"exit":score>=75?"entry":"wait",
+notes:rules.filter(z=>z[0]).map(z=>z[2]),
+risk:Math.max(0,p-mult*atr)
+};
+}
+
+return{
+...x,p,ret,m5,m10,m20,m60,r,k,d,
+dif:last(dif),dea:last(dea),
+hist:last(hist),upper,lower,vr,atr,
+short:decision(shortRules,p<m20||r<40||(last(hist)<0&&last(hist)<hist[n-2]),1.5),
+swing:decision(swingRules,p<m60||m20<m60||r<40,2.5)
+};
+}
+
+function key(x){
+return x.market+":"+x.code;
+}
+
+function label(s){
+return {
+entry:"進場觀察",
+exit:"退出警示",
+wait:"等待確認"
+}[s];
+}
+
+function color(s){
+return s==="entry"?"green":s==="exit"?"red":"yellow";
+}
+
+function render(){
+let q=$("query").value.trim().toLowerCase();
+let market=$("market").value;
+let signal=$("signal").value;
+
+let a=data.filter(x=>
+(!q||(x.code+" "+x.name).toLowerCase().includes(q))&&
+(!market||x.market===market)&&
+(!signal||(ready&&x[mode].signal===signal))&&
+(!$("watchOnly").checked||watch.has(key(x)))
+).sort((a,b)=>b[mode].score-a[mode].score||a.code.localeCompare(b.code));
+
+let pages=Math.ceil(a.length/25);
+page=Math.max(0,Math.min(page,pages-1));
+
+$("bull").textContent=ready?
+data.filter(x=>x[mode].signal==="entry").length:"--";
+
+$("results").textContent=a.length+" 檔符合條件";
+
+$("list").innerHTML=a.slice(page*25,page*25+25).map(x=>
+'<button class="stock" data-id="'+esc(key(x))+'">'+
+'<div><span class="ticker">'+x.code+
+(watch.has(key(x))?" ★":"")+'</span> '+esc(x.name)+
+'<br><small>'+x.market+'・收盤 '+fmt(x.p)+'</small>'+
+'<br><span class="'+color(x[mode].signal)+'">'+
+(ready?label(x[mode].signal):"訊號未啟用")+
+'</span></div><div class="score">'+x[mode].score+
+'<br><small>分數</small></div></button>'
+).join("")||"<p>目前無符合條件的股票。</p>";
+
+$("page").textContent=pages?(page+1)+" / "+pages:"--";
+$("prev").disabled=page===0;
+$("next").disabled=page>=pages-1;
+
+document.querySelectorAll(".stock").forEach(el=>{
+el.onclick=()=>{
+selected=el.dataset.id;
+show(true);
+};
+});
+}
+
+function show(scroll=false){
+let x=data.find(x=>key(x)===selected);
+if(!x)return;
+let m=x[mode];
+
+function metric(i,v){
+return '<div class="metric"><small>'+i+'</small><b>'+v+'</b></div>';
+}
+
+$("detail").innerHTML=
+'<h2>'+esc(x.name)+' '+x.code+'</h2>'+
+'<small>'+x.market+'・'+latest+'・'+x.bars.length+'筆日K</small>'+
+'<h2>收盤 '+fmt(x.p)+' 元</h2>'+
+'<button id="star">'+(watch.has(key(x))?"★ 移除自選":"☆ 加入自選")+'</button>'+
+'<canvas id="chart"></canvas>'+
+'<div class="scoregrid">'+
+metric("短線分數",x.short.score)+
+metric("波段分數",x.swing.score)+
+'</div><h2>技術指標</h2><div class="metrics">'+
+metric("MA5",fmt(x.m5))+
+metric("MA10",fmt(x.m10))+
+metric("MA20",fmt(x.m20))+
+metric("MA60",fmt(x.m60))+
+metric("RSI",fmt(x.r))+
+metric("K / D",fmt(x.k)+" / "+fmt(x.d))+
+metric("MACD DIF",fmt(x.dif))+
+metric("MACD DEA",fmt(x.dea))+
+metric("MACD柱狀值",fmt(x.hist))+
+metric("布林上軌",fmt(x.upper))+
+metric("布林下軌",fmt(x.lower))+
+metric("量比",fmt(x.vr)+"x")+
+metric("ATR",fmt(x.atr))+
+'</div><div class="signal">'+
+'<b class="'+color(m.signal)+'">'+
+(ready?label(m.signal):"資料不完整，訊號暫停")+
+'</b><br>'+esc(m.notes.join("；")||"條件尚未符合")+
+'<br><br><b>退出警示條件：</b>'+
+(mode==="short"?"跌破MA20、RSI過低或MACD動能惡化":"跌破MA60、均線轉弱或RSI過低")+
+(ready?'<br>波動參考下緣：'+fmt(m.risk)+" 元（ATR估算，非實際停損委託）":"")+
+'</div>';
+
+$("star").onclick=()=>{
+let id=key(x);
+if(watch.has(id))watch.delete(id);
+else watch.add(id);
+try{
+localStorage.setItem("tw-v03-watch",JSON.stringify([...watch]));
+}catch(e){}
+render();
+show();
+};
+
+draw(x.bars);
+if(scroll)$("detail").scrollIntoView({behavior:"smooth"});
+}
+
+function draw(bars){
+let a=bars.slice(-60);
+let cv=$("chart");
+if(!cv)return;
+let w=cv.clientWidth,h=cv.clientHeight;
+let ratio=Math.min(devicePixelRatio||1,3);
+cv.width=w*ratio;
+cv.height=h*ratio;
+let ctx=cv.getContext("2d");
+ctx.scale(ratio,ratio);
+
+let hi=Math.max(...a.map(x=>x[2]));
+let lo=Math.min(...a.map(x=>x[3]));
+let step=(w-20)/a.length;
+let y=v=>h-20-(v-lo)/(hi-lo||1)*(h-35);
+
+a.forEach((b,i)=>{
+let x=10+(i+.5)*step;
+ctx.strokeStyle=ctx.fillStyle=b[4]>=b[1]?"#ff8490":"#4dd5ac";
+ctx.beginPath();
+ctx.moveTo(x,y(b[2]));
+ctx.lineTo(x,y(b[3]));
+ctx.stroke();
+ctx.fillRect(x-step*.3,Math.min(y(b[1]),y(b[4])),
+Math.max(1,step*.6),Math.max(1,Math.abs(y(b[1])-y(b[4]))));
+});
+
+ctx.font="10px sans-serif";
+ctx.fillStyle="#a1b2c8";
+ctx.fillText(a[0][0],10,h-4);
+ctx.textAlign="right";
+ctx.fillText(last(a)[0],w-10,h-4);
+}
+
+async function load(){
+$("refresh").disabled=true;
+$("status").textContent="正在讀取歷史行情...";
+try{
+let res=await fetch("./data/v03/history.json?t="+Date.now(),{cache:"no-store"});
+if(!res.ok)throw Error("尚未取得V0.3行情檔案");
+
+let raw=await res.json();
+
+if(raw.version!==3||!raw.days)throw Error("資料格式不正確");
+
+let dates=Object.keys(raw.days).sort();
+
+if(!dates.length||dates.length>100)throw Error("資料日期異常");
+
+latest=last(dates);
+let group=new Map();
+let total=0;
+let markets={"上市":0,"上櫃":0};
+
+for(let day of dates){
+for(let row of raw.days[day]){
+if(!Array.isArray(row)||row.length!==8)continue;
+
+let [code,name,market,o,h,l,c,v]=row;
+if(!/^[1-9]\d{3}$/.test(code))continue;
+if(!["上市","上櫃"].includes(market))continue;
+if(![o,h,l,c,v].every(Number.isFinite))continue;
+if(v<=0||l<=0||l>Math.min(o,c)||h<Math.max(o,c))continue;
+
+let id=market+":"+code;
+
+if(!group.has(id)){
+group.set(id,{code,name,market,bars:[],dates:new Set()});
+}
+
+let item=group.get(id);
+if(item.dates.has(day))continue;
+item.name=name;
+item.dates.add(day);
+item.bars.push([day,o,h,l,c,v]);
+total++;
+if(day===latest)markets[market]++;
+}
+}
+
+data=[...group.values()].filter(x=>
+x.bars.length>=60&&last(x.bars)[0]===latest
+).map(analyze);
+
+let age=(Date.now()-Date.parse(latest+"T00:00:00+08:00"))/86400000;
+
+ready=raw.complete===true&&dates.length===100&&age>=0&&age<8;
+
+$("days").textContent=dates.length+"/100";
+$("count").textContent=data.length;
+$("date").textContent=latest;
+$("status").textContent=
+(ready?"歷史行情補齊完成":"資料未完整或過舊，訊號暫停")+
+"｜"+total.toLocaleString()+" 筆日K"+
+"｜上市 "+markets["上市"]+" 檔"+
+"｜上櫃 "+markets["上櫃"]+" 檔";
+
+page=0;
+render();
+show();
+
+}catch(e){
+data=[];
+ready=false;
+selected=null;
+$("status").textContent=e.message+"。請確認GitHub Actions已成功完成。";
+["days","count","date","bull"].forEach(id=>$(id).textContent="--");
+$("detail").innerHTML="<h2>個股分析</h2><p>尚未取得行情。</p>";
+render();
+}finally{
+$("refresh").disabled=false;
+}
+}
+
+for(let m of ["short","swing"]){
+$(m).onclick=()=>{
+mode=m;
+$("short").classList.toggle("active",m==="short");
+$("swing").classList.toggle("active",m==="swing");
+page=0;
+render();
+show();
+};
+}
+
+for(let id of ["query","market","signal","watchOnly"]){
+$(id).addEventListener(id==="query"?"input":"change",()=>{
+page=0;
+render();
+});
+}
+
+$("prev").onclick=()=>{page--;render()};
+$("next").onclick=()=>{page++;render()};
+$("refresh").onclick=load;
+
+load();
+
+if("serviceWorker" in navigator){
+navigator.serviceWorker.register("./sw.js",{
+updateViaCache:"none"
+}).catch(()=>{});
+}
+</script>
+</body>
+</html>
