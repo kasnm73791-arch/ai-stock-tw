@@ -143,6 +143,22 @@ jobs:
             fi
           fi
 
+      - name: Archive V09 observed resonance signals (optional)
+        continue-on-error: true
+        timeout-minutes: 3
+        run: node archive_resonance.cjs
+
+      - name: Save V09 observation archive
+        run: |
+          if [ -f data/v09/resonance.json ]; then
+            git add data/v09/resonance.json
+            if ! git diff --cached --quiet; then
+              git commit -m "Save V09 prospective resonance signals"
+              git pull --rebase
+              git push
+            fi
+          fi
+
       - uses: actions/configure-pages@v5
 
       - name: Prepare website
@@ -157,6 +173,10 @@ jobs:
           if [ -f data/v08/risk.json ]; then
             mkdir -p _site/data/v08
             cp data/v08/risk.json _site/data/v08/
+          fi
+          if [ -f data/v09/resonance.json ]; then
+            mkdir -p _site/data/v09
+            cp data/v09/resonance.json _site/data/v09/
           fi
           touch _site/.nojekyll
 
