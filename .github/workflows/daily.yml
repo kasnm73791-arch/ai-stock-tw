@@ -3,9 +3,6 @@ name: Daily Taiwan Stock Update V03
 on:
   schedule:
     - cron: '17 10 * * 1-5'
-  push:
-    branches: [main]
-    paths: ['.github/workflows/daily.yml']
   workflow_dispatch:
     inputs:
       alert_test:
@@ -108,7 +105,7 @@ jobs:
       - name: Check completeness
         run: |
           test "${{ steps.history.outcome }}" = success
-          python -c 'import json; x=json.load(open("data/v03/history.json")); assert x["complete"] and len(x["days"])==110'
+          python -c 'import json; x=json.load(open("data/v03/history.json")); assert x["complete"] and len(x["days"])==160'
 
       - name: Update official sector and derived chip signals (optional)
         continue-on-error: true
@@ -183,6 +180,22 @@ jobs:
             fi
           fi
 
+      - name: V12 daily long trend scan
+        continue-on-error: true
+        timeout-minutes: 3
+        run: node backtest_v12.cjs --live
+
+      - name: Save daily long trend scan
+        run: |
+          if [ -f data/v12/live.json ]; then
+            git add data/v12/live.json
+            if ! git diff --cached --quiet; then
+              git commit -m "Save V12 long trend scan"
+              git pull --rebase
+              git push
+            fi
+          fi
+
       - uses: actions/configure-pages@v5
 
       - name: Prepare website
@@ -210,6 +223,12 @@ jobs:
             mkdir -p _site/data/v11
             for f in progress.json backtest.json; do
               if [ -f "data/v11/$f" ]; then cp "data/v11/$f" _site/data/v11/; fi
+            done
+          fi
+          if [ -d data/v12 ]; then
+            mkdir -p _site/data/v12
+            for f in progress.json backtest.json live.json; do
+              if [ -f "data/v12/$f" ]; then cp "data/v12/$f" _site/data/v12/; fi
             done
           fi
           touch _site/.nojekyll
