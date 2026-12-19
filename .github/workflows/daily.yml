@@ -3,6 +3,9 @@ name: Daily Taiwan Stock Update V03
 on:
   schedule:
     - cron: '17 10 * * 1-5'
+  push:
+    branches: [main]
+    paths: ['.github/workflows/daily.yml']
   workflow_dispatch:
     inputs:
       alert_test:
@@ -22,7 +25,7 @@ concurrency:
 jobs:
   update:
     runs-on: ubuntu-latest
-    timeout-minutes: 65
+    timeout-minutes: 85
 
     steps:
       - uses: actions/checkout@v5
@@ -105,7 +108,7 @@ jobs:
       - name: Check completeness
         run: |
           test "${{ steps.history.outcome }}" = success
-          python -c 'import json; x=json.load(open("data/v03/history.json")); assert x["complete"] and len(x["days"])==100'
+          python -c 'import json; x=json.load(open("data/v03/history.json")); assert x["complete"] and len(x["days"])==110'
 
       - name: Update official sector and derived chip signals (optional)
         continue-on-error: true
@@ -159,6 +162,27 @@ jobs:
             fi
           fi
 
+      - name: Backfill V10 historical institutional direction
+        continue-on-error: true
+        timeout-minutes: 12
+        run: python -u backfill_context_v10.py
+
+      - name: Simulate V10 two-month historical strategies
+        continue-on-error: true
+        timeout-minutes: 4
+        run: node backtest_v10.cjs
+
+      - name: Save V10 data and report
+        run: |
+          if [ -d data/v10 ]; then
+            git add data/v10/chips.json data/v10/backtest.json 2>/dev/null || git add data/v10/
+            if ! git diff --cached --quiet; then
+              git commit -m "Save V10 historical backtest progress"
+              git pull --rebase
+              git push
+            fi
+          fi
+
       - uses: actions/configure-pages@v5
 
       - name: Prepare website
@@ -177,6 +201,10 @@ jobs:
           if [ -f data/v09/resonance.json ]; then
             mkdir -p _site/data/v09
             cp data/v09/resonance.json _site/data/v09/
+          fi
+          if [ -f data/v10/backtest.json ]; then
+            mkdir -p _site/data/v10
+            cp data/v10/backtest.json _site/data/v10/
           fi
           touch _site/.nojekyll
 
