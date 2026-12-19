@@ -1,8 +1,5 @@
 name: V1.1 Annual Taiwan Stock Backtest
 on:
-  push:
-    branches: [main]
-    paths: ['.github/workflows/annual.yml']
   workflow_dispatch:
   schedule:
     - cron: '47 */3 * * *'
@@ -90,6 +87,12 @@ jobs:
             mkdir -p _site/data/v11
             for f in progress.json backtest.json; do
               if [ -f "data/v11/$f" ]; then cp "data/v11/$f" _site/data/v11/; fi
+            done
+          fi
+          if [ -d data/v12 ]; then
+            mkdir -p _site/data/v12
+            for f in progress.json backtest.json live.json; do
+              if [ -f "data/v12/$f" ]; then cp "data/v12/$f" _site/data/v12/; fi
             done
           fi
           touch _site/.nojekyll
