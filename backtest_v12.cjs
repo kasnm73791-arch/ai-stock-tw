@@ -1,0 +1,66 @@
+// V1.2 independent annual-style runner, monthly source shards.
+const fs=require("node:fs"),vm=require("node:vm");
+const read=(p,def)=>fs.existsSync(p)?JSON.parse(fs.readFileSync(p,"utf8")):def;
+const sandbox={setTimeout,console};
+const script=fs.readFileSync("index.html","utf8").match(/<script>([\s\S]*?)<\/script>/);
+if(!script)throw Error("Engine missing");
+vm.createContext(sandbox);vm.runInContext(script[1],sandbox);
+const fn=s=>vm.runInContext(s,sandbox);
+function loadMonths(kind){const dir="data/v12/"+kind,out={};if(fs.existsSync(dir))for(const f of fs.readdirSync(dir).filter(f=>/^\d{4}-\d{2}\.json$/.test(f)).sort())Object.assign(out,read(dir+"/"+f,{}));return out}
+function addDay(book,rows,i){
+ const map=new Map(),changed=[],valid=fn("validRow");
+ for(const r of rows){if(!valid(r))continue;const [code,name,market,o,h,l,c,v]=r,id=market+":"+code;if(map.has(id))continue;
+  const bar=[i,o,h,l,c,v];map.set(id,bar);
+  let x=book.get(id);if(!x){x={code,name,market,bars:[]};book.set(id,x)}
+  x.name=name;x.bars.push(bar);if(x.bars.length>160)x.bars.shift();changed.push(x);
+ }return {map,changed};
+}
+function save(name,obj){fs.mkdirSync("data/v12",{recursive:true});fs.writeFileSync("data/v12/"+name+".tmp",JSON.stringify(obj)+"\n");fs.renameSync("data/v12/"+name+".tmp","data/v12/"+name+".json")}
+async function live(){
+ const raw=read("data/v03/history.json",{}),ctx=read("data/v07/context.json",{}),risk=read("data/v08/risk.json",null),old=read("data/v10/chips.json",{}),book=new Map();
+ const dates=Object.keys(raw.days||{}).sort(),date=dates.at(-1);
+ if(!raw.complete||dates.length<150||ctx.date!==date)throw Error("Long scan awaits recent daily history and profile");
+ let q;
+ for(let i=0;i<dates.length;i++)q=addDay(book,raw.days[dates[i]],i).map;
+ const chips={...old.chips,...ctx.chips};
+ const d=fn("v12LongUniverse")(dates.length-1,dates,book,ctx.profiles,chips);
+ const latestFeatures=[...book.values()].filter(x=>x.bars.at(-1)?.[0]===dates.length-1).map(x=>fn("features")(x,dates.length-1,false)).filter(Boolean);
+ const def=fn("buildDefense")({dates,quotes:[q],book},risk,fn("buildContext")({dates,latestFeatures},{...ctx,chips}));
+ const names=fn("INDUSTRIES");
+ const rows=d.rows.filter(x=>x.trend).map(x=>({...x,industryName:names[x.industry]||"未分類",risk:def.map.get(x.id)?.level||"gray"})).sort((a,b)=>Number(b.sectorStrong&&b.chipStrong&&b.risk!=="red")-Number(a.sectorStrong&&a.chipStrong&&a.risk!=="red")||b.turnover-a.turnover);
+ save("live",{version:12,date,total:rows.length,triple:rows.filter(x=>x.sectorStrong&&x.chipStrong&&x.risk!=="red").length,marketOK:d.marketOK,coverage:d.coverage,rows:rows.slice(0,100)});
+ console.log("Long live scan",date,rows.length);
+}
+async function main(){
+ if(process.argv.includes("--live"))return live();
+ const p=read("data/v12/progress.json",null);if(!p)throw Error("Archive pending");
+ const raw=loadMonths("quotes"),chips=loadMonths("chips"),context=read("data/v07/context.json",{}),closed=new Set(p.closed||[]),dates=[];
+ // Never bridge unverified trading-day gaps.
+ const d=new Date(p.end+"T00:00:00Z");
+ for(let k=0;k<2300;k++,d.setUTCDate(d.getUTCDate()-1)){
+  const ds=d.toISOString().slice(0,10);if(p.contiguousFrom&&ds<p.contiguousFrom)break;
+  if(d.getUTCDay()===0||d.getUTCDay()===6)continue;
+  if(raw[ds])dates.push(ds);else if(!closed.has(ds))break;
+ }
+ dates.reverse();if(dates.length<152){console.log("Not enough contiguous quote days for 150-day warmup");return}
+ const book=new Map(),quotes=[],daily=[],longDays=[],watch=new Map(),prevLong={},feature=fn("features"),alertFn=fn("summarizeAlerts"),shortFn=fn("v11Day"),longFn=fn("v12LongDay");
+ let previousAlerts=[];
+ const first=Math.max(150,dates.findIndex(x=>x>=p.start)),scanStart=Math.max(59,first-21);
+ for(let i=0;i<dates.length;i++){
+  const ds=dates[i],x=addDay(book,raw[ds],i);quotes.push(x.map);delete raw[ds];
+  if(i<scanStart)continue;
+  const features=x.changed.map(item=>feature(item,i,true)).filter(Boolean),alerts=alertFn(features,previousAlerts);previousAlerts=alerts;
+  daily[i]=shortFn(i,dates,features,alerts,book,context.profiles,chips,watch);
+  longDays[i]=longFn(i,dates,book,context.profiles,chips,prevLong);
+  if(i%50===0)console.log("V12 scan",i,dates.length,ds);
+ }
+ const report=fn("v12SimReport")({dates,quotes},daily,longDays,p.start,p.end,p.quoteComplete);
+ report.profileDates=Object.fromEntries(Object.entries(context.profiles||{}).map(([k,v])=>[k,v.fetched]));
+ const logs={};
+ for(const [m,types] of Object.entries(report.strategies)){logs[m]={};for(const [k,x] of Object.entries(types)){
+  logs[m][k]={tradeLog:x.tradeLog,positions:x.positions};x.tradeLog=x.tradeLog.slice(-50);delete x.equity;
+  console.log(m,k,Math.round(x.pnl),x.win,x.trades,x.open);
+ }}
+ save("trades",logs);save("backtest",report);
+}
+main().catch(e=>{console.error(e);process.exitCode=1});
