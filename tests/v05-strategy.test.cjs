@@ -65,6 +65,16 @@ test('adaptive trailing exit acts at following open, not a same-day fabricated p
  assert.match(r.tradeLog[0].reason,/ATR/);
  assert.ok(Math.abs(r.tradeLog[0].ret-.01)<1e-9);
 });
+test('adaptive checks intervening sessions after a flat day, without future signals',()=>{
+ const id='上市:1234',n=8;
+ const quotes=Array.from({length:n},(_,i)=>new Map([[id,[i,100,101,99,100,10000]]]));
+ const db={dates:Array.from({length:n},(_,i)=>String(i)),quotes,snapshots:Array.from({length:n},(_,i)=>({market:bull,candidates:{short:{adaptive:i===1?[id]:[],adaptiveFixed:i===1?[id]:[]}},atrById:{[id]:2}}))};
+ for(const type of ['adaptive','adaptiveFixed']){
+  const r=e.simulate(db,'short',type,1,7,{slots:1,fee:0,tax:0,slip:0});
+  assert.equal(r.trades,1);
+  assert.equal(r.tradeLog[0].buy,'2');
+ }
+});
 test('integrated prep and all comparisons produce finite values',async()=>{
  const fixture={version:3,complete:true,days:{}};
  const date=new Date("2025-01-02T00:00:00Z");

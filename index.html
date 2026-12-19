@@ -339,7 +339,8 @@ function simulate(db,mode,type,from,to,cfg=DEFAULTS){
    }
   }
   positions=positions.filter(p=>!p.done);
-  if((day-from)%hold===0&&day+hold<=to&&positions.length===0&&snap){
+  // Adaptive variants examine every session when flat; original baselines keep their cohort calendar.
+  if((GRADED_TYPES.has(type)||(day-from)%hold===0)&&day+hold<=to&&positions.length===0&&snap){
     const fraction=GRADED_TYPES.has(type)?regime(snap.market).allocation:1;
     const picks=fraction>0?(snap.candidates[mode][type]||[]).slice(0,cfg.slots):[],budget=cash*fraction/cfg.slots;
     for(const id of picks){
@@ -420,7 +421,7 @@ function renderTest(){
  html+='<tr><td>市場等權代理</td><td class="'+cls(result.proxy.ret)+'">'+signed(result.proxy.ret)+'</td><td colspan="7">僅作市場背景（毛報酬）</td></tr>';series.proxy=result.proxy.equity;
  $("compareRows").innerHTML=html;$("legend").innerHTML=Object.keys(series).map(k=>'<span><i class="dot" style="background:'+COLOR[k]+'"></i>'+esc(TYPES[k]||"市場等權代理")+'</span>').join("");
  draw($("equity"),series,result.dates,true);
- $("ruleText").textContent="同一交易時點與成本假設。V0.5 分級風控：使用前一日市場廣度及20日報酬中位數，偏多模擬資金100%、中性40%、弱勢0%；百分比及權重均為測試參數。V0.5 ATR版退出使用訊號日ATR，短線2倍／波段3倍，距離限制為進場價2%至原停損比例，依最高已知收盤價上移；隔日開盤嘗試退出，跳空可能超過停損。分級風控＋ATR版本亦保留目標停利；分級固定退出版使用原固定門檻。所有策略：每 "+MODE[mode].hold+" 個市場交易日檢查一次，前日收盤選股、隔日開盤成交，依平均分配本金；收盤相對買入價觸及 "+pct(MODE[mode].stop)+" 停損或 "+pct(MODE[mode].target)+" 停利時，下一交易日開盤嘗試退出。持倉到期後退出。開盤接近漲跌停（±9.5%）保守視為方向不利的委託未成交。缺價不臆造；停牌暫以最後有效價估值，未平倉不能算勝率。模擬可買碎股，未考慮檔位及成交深度。";
+ $("ruleText").textContent="同一交易時點與成本假設。V0.5 分級風控：使用前一日市場廣度及20日報酬中位數，偏多模擬資金100%、中性40%、弱勢0%；百分比及權重均為測試參數。V0.5 ATR版退出使用訊號日ATR，短線2倍／波段3倍，距離限制為進場價2%至原停損比例，依最高已知收盤價上移；隔日開盤嘗試退出，跳空可能超過停損。分級風控＋ATR版本亦保留目標停利；分級固定退出版使用原固定門檻。分級兩版空倉時每日檢查前日訊號；其餘對照策略每 "+MODE[mode].hold+" 個市場交易日檢查一次，前日收盤選股、隔日開盤成交，依平均分配本金；收盤相對買入價觸及 "+pct(MODE[mode].stop)+" 停損或 "+pct(MODE[mode].target)+" 停利時，下一交易日開盤嘗試退出。持倉到期後退出。開盤接近漲跌停（±9.5%）保守視為方向不利的委託未成交。缺價不臆造；停牌暫以最後有效價估值，未平倉不能算勝率。模擬可買碎股，未考慮檔位及成交深度。";
  renderLog();
 }
 function renderLog(){if(!result)return;const z=result.strategies[$("logType").value];$("logInfo").textContent="已平倉 "+z.trades+" 筆｜未平倉 "+z.open+" 筆｜未成交或延後 "+z.blocked+" 次｜平均單筆 "+signed(z.avg);$("logRows").innerHTML=z.tradeLog.slice().reverse().map(t=>'<tr><td>'+esc(t.id)+'</td><td>'+t.buy+'</td><td>'+t.sell+'</td><td class="'+cls(t.ret)+'">'+signed(t.ret)+'</td><td>'+esc(t.reason)+'</td></tr>').join("")||'<tr><td colspan="5">無已平倉交易</td></tr>'}

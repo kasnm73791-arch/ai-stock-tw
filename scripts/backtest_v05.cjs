@@ -7,7 +7,7 @@ if(!input){console.error('Usage: node --max-old-space-size=4096 scripts/backtest
 const html=fs.readFileSync(path.join(__dirname,'../index.html'),'utf8');
 const source=html.match(/<script>([\s\S]*?)<\/script>/)[1];
 const ctx=vm.createContext({console,setTimeout});
-vm.runInContext(source+'\n;globalThis.engine={prepare,compare,TYPES};',ctx);
+vm.runInContext(source+'\n;globalThis.engine={prepare,compare,TYPES,regime};',ctx);
 let raw;
 if(fs.statSync(input).isDirectory()){
  raw={version:3,complete:false,days:{},context:{}};
@@ -33,6 +33,7 @@ if(fs.statSync(input).isDirectory()){
    if(![0,6].includes(d.getUTCDay())&&!(ds in raw.days)&&!closed.has(ds))gaps++;
   }
   raw.complete=gaps===0;raw.unverifiedWeekdays=gaps;
+  if(gaps)throw Error("Archive has "+gaps+" unverified weekdays. Resume backfill before comparing.");
  }
 }else raw=JSON.parse(fs.readFileSync(input,'utf8'));
 (async()=>{
@@ -47,8 +48,16 @@ if(fs.statSync(input).isDirectory()){
    const result=ctx.engine.compare(db,mode,scope);
    if(!result)continue;
    const {strategies,dates,proxy}=result;
+   const diag={regimes:{bull:0,mixed:0,bear:0},candidateDays:0,candidates:0,eligibleEntryDays:0};
+   for(let i=result.from-1;i<result.to;i++){
+    const snap=db.snapshots[i]; if(!snap)continue;
+    diag.regimes[ctx.engine.regime(snap.market).name]++;
+    const n=snap.candidates[mode].adaptive.length;
+    if(n){diag.candidateDays++;diag.candidates+=n;}
+    if(n&&i+1+(mode==="short"?5:15)<=result.to)diag.eligibleEntryDays++;
+   }
    const summary=Object.fromEntries(Object.entries(strategies).map(([name,z])=>[name,Object.fromEntries(Object.entries(z).filter(([k])=>!['tradeLog','equity'].includes(k)))]));
-   report.modes[mode][scope]={from:dates[1],to:dates.at(-1),strategies:summary,marketProxy:proxy.ret};
+   report.modes[mode][scope]={from:dates[1],to:dates.at(-1),strategies:summary,marketProxy:proxy.ret,diagnostics:diag};
   }
  }
  const json=JSON.stringify(report,null,2);

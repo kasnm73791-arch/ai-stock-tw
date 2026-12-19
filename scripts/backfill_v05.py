@@ -52,7 +52,7 @@ def main():
         p.error("Archive range limited to 1600 calendar days per invocation.")
     desired = set(date_range(args.start, args.end))
     # Load and seed existing official snapshots. Preserve the archive on later runs.
-    months = {ds[:7]: read_month(args.archive, ds[:7]) for ds in sorted(desired)}
+    months = {ym: read_month(args.archive, ym) for ym in sorted({ds[:7] for ds in desired})}
     if args.seed.exists():
         seed = json.loads(args.seed.read_text(encoding="utf-8"))
         if seed.get("version") != 3 or not isinstance(seed.get("days"), dict):
@@ -62,6 +62,10 @@ def main():
             if ds in desired and ds not in months[ds[:7]]["days"] and isinstance(rows,list) and rows:
                 months[ds[:7]]["days"][ds] = rows
                 months[ds[:7]]["closed"] = [x for x in months[ds[:7]]["closed"] if x != ds]
+                changed.add(ds[:7])
+        for ds in seed.get("closed", []):
+            if ds in desired and ds not in months[ds[:7]]["days"] and ds not in months[ds[:7]]["closed"]:
+                months[ds[:7]]["closed"].append(ds)
                 changed.add(ds[:7])
         for ym in changed:
             write_month(args.archive, ym, months[ym])
