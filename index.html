@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#101827">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="stylesheet" href="style.css">
+<title>台股 AI 智慧選股</title>
+</head>
+<body>
+<header>
+  <div class="brand"><span class="logo">AI</span><div><strong>台股智慧選股</strong><small>短線・波段・多指標分析</small></div></div>
+  <span id="connection" class="pill amber">示範模式</span>
+</header>
+<main>
+  <section class="hero">
+    <p class="eyebrow">MARKET SCANNER</p>
+    <h1>讓訊號幫你找機會</h1>
+    <p>整合技術指標、量價與風險管理。匯入行情 CSV 即可計算；目前不含即時行情連線。</p>
+    <div class="actions">
+      <label class="primary" for="csvFile">匯入行情 CSV</label>
+      <input id="csvFile" type="file" accept=".csv,text/csv" hidden>
+      <button id="demoBtn" class="secondary">載入示範資料</button>
+    </div>
+    <small id="fileStatus">支援欄位：date, symbol, name, open, high, low, close, volume</small>
+  </section>
+
+  <section class="stats">
+    <article><span>已分析股票</span><b id="count">0</b></article>
+    <article><span>偏多觀察</span><b id="bullCount">0</b></article>
+    <article><span>資料狀態</span><b id="dataStatus">尚未匯入</b></article>
+  </section>
+
+  <section class="section-head"><div><p class="eyebrow">AI RANKING</p><h2>潛力股觀察清單</h2></div><span class="muted">分數 0–100</span></section>
+  <div id="stocks" class="stock-list"><div class="empty">請先匯入自己的行情 CSV，或載入示範資料。</div></div>
+
+  <section class="panel">
+    <h2>個股分析</h2>
+    <div id="detail" class="empty">選擇上方股票查看指標、觀察訊號與風險提示。</div>
+  </section>
+
+  <section class="panel">
+    <h2>使用說明</h2>
+    <ol>
+      <li>從合法行情來源下載台股日 K CSV。</li>
+      <li>CSV 每檔股票至少需要 60 筆交易日資料。</li>
+      <li>匯入後會計算 MA、RSI、MACD、KD、量能及趨勢分數。</li>
+      <li>目前為本機分析工具；不會自動下單，也不會連線取得即時報價。</li>
+    </ol>
+    <p class="notice">投資風險提示：分數是規則模型的觀察排序，不是獲利保證或個人化投資建議。請自行確認行情時間、交易成本與停損風險。</p>
+  </section>
+</main>
+<footer>AI 台股智慧選股 · Prototype 0.1</footer>
+<script src="app.js"></script>
+</body>
+</html>
