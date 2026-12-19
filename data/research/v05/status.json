@@ -1,10 +1,10 @@
 {
   "start": "2023-09-01",
   "end": "2026-12-18",
-  "trading_days": 195,
+  "trading_days": 196,
   "verified_closed": 10,
-  "unverified_weekdays": 656,
+  "unverified_weekdays": 655,
   "last_batch_status": 1,
-  "updated_at": "2026-12-19T16:48:22.169243+00:00",
+  "updated_at": "2026-12-19T16:50:59.605304+00:00",
   "state": "backfilling"
 }
