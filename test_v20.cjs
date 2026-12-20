@@ -1,0 +1,17 @@
+const fs=require("node:fs"),vm=require("node:vm"),assert=require("node:assert/strict");
+const ctx=vm.createContext({console,setTimeout});vm.runInContext(fs.readFileSync("index.html","utf8").match(/<script>([\s\S]*?)<\/script>/)[1],ctx);
+const get=s=>vm.runInContext(s,ctx),gate=get("v20Gate"),event=get("v20Event"),momentum=get("v20Momentum"),payoff=get("v20Payoff"),run=get("v15Sim");
+const b=Array.from({length:127},(_,i)=>[i,100+i*.1,101+i*.1,99+i*.1,100+i*.1,10000]);
+assert.ok(momentum(b));assert.equal(momentum(b.slice(1)),null);assert.equal(momentum(b.map((q,i)=>i===30?[q[0]+1,...q.slice(1)]:q)),null);
+const m={p:100,rank:.85,breakout:true,hot:false,eventPrice:false,m20:95,m50:90,r63:.1,r126:.2};
+const f={industry:"24",revYoY:.3,eps:5,epsGrowth:.25,gross:.4,op:.15,roe:.15,debt:.4,current:2,pe:15,peerPE:20};
+assert.ok(gate(m,f,"short","balance","2025-01-03",101));assert.equal(gate({...m,hot:true},f,"short","balance","2025-01-03",101),false);assert.equal(gate(m,f,"short","balance","2025-01-03",104),false);
+assert.equal(event({...m,eventPrice:true},{...f,revAvailable:"2025-01-03"},"2025-01-03"),false);assert.equal(event({...m,eventPrice:true},{...f,revAvailable:"2025-01-02"},"2025-01-03"),true);
+assert.equal(payoff([{pnl:100},{pnl:300},{pnl:-100}]).payoffRatio,2);assert.equal(payoff([{pnl:100},{pnl:300},{pnl:-100}]).cashProfitFactor,4);assert.equal(payoff([{pnl:1}]).payoffRatio,null);
+const dates=Array.from({length:8},(_,i)=>"2026-01-0"+(i+1)),prices=[100,100,104,108,108,109,110,110],quotes=prices.map((p,i)=>new Map([["A",[i,i===1?100:prices[i-1]||100,p+1,p-1,p,10000]]]));
+const meta={atr:1,ma:100,industry:"24",red:false,structure:{priceOK:true,costOK:true,cost:100,clv:.8},action:{p:100,atr:2,failed:false,rejection:false,climax:false},fundamental:f,momentum:m};
+const day={lists:{},marketOK:true,pool:[{id:"A",name:"A"}],v15Meta:new Map([["A",meta]]),v20Pool:[{id:"A",name:"A"}],v20Meta:new Map([["A",meta]]),weak:new Map(),healthy:new Set(["A"])};
+const db={dates,quotes},days=dates.map(()=>day),r=run(db,days,"short","balance",1,6,get("DEFAULTS"),null,"full20");
+assert.equal(r.trades,1);assert.ok(r.tradeLog[0].reason.includes("分批"));assert.ok(Math.abs(r.pnl-r.realized)<1e-6);assert.ok(r.pnl>0);
+const no=run(db,dates.map(()=>({...day,v20Meta:new Map([["A",{...meta,fundamental:null}]])})),"short","balance",1,2,get("DEFAULTS"),null,"full20");assert.equal(no.open,0);
+console.log("V2.0 tests passed: causal momentum, event availability, overheat, chase, payoff, partial-exit accounting, missing data");
