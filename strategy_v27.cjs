@@ -59,8 +59,8 @@ function metrics(trades,equity,positions,signals,blocked,capital,invested){
  let peak=capital,dd=0;for(const e of equity){peak=Math.max(peak,e);dd=Math.min(dd,e/peak-1)}
  return {pnl:equity.at(-1)-capital,win:trades.length?w.length/trades.length:null,payoffRatio:w.length&&l.length?(g/w.length)/(loss/l.length):null,cashProfitFactor:loss?g/loss:null,dd,trades:trades.length,open:positions.length,signals,blocked,meanInvested:invested/(equity.length-1),tradeLog:trades};
 }
-function simulate(db,daily,mode,from,to,cfg,capital=1e6){
- const r=RULES[mode],equity=[capital],positions=[],trades=[],exits=new Map();let cash=capital,signals=0,blocked=0,invested=0;
+function simulate(db,daily,mode,from,to,cfg,capital=1e6,overlay=null){
+ const r=RULES[mode],equity=[capital],positions=[],trades=[],exits=new Map();let cash=capital,signals=0,blocked=0,invested=0,partials=0,overlayExits=0;
  const costRate=2*cfg.slip+2*cfg.fee+cfg.tax;
  for(let i=from;i<=to;i++){
   const q=db.quotes[i],prev=db.quotes[i-1],signal=daily[i-1];
@@ -78,9 +78,22 @@ function simulate(db,daily,mode,from,to,cfg,capital=1e6){
     else if(mode.startsWith("long")&&prior&&finite(line)&&finite(priorLine)&&b[4]<line&&prior[4]<priorLine)p.reason="長線均線連續轉弱";
    }
    if(!p.reason&&i-p.day>=r.hold)p.reason="持有到期";
+   // Existing hard risk / time / target exits always take priority.
+   if(!p.reason&&b&&overlay){
+    const z=overlay(p,i-1);
+    if(z?.action==="exit"){p.reason="V3.3 SAR＋週期趨勢破位";overlayExits++;}
+    else if(z?.action==="reduce"&&!p.partial&&p.qty>=2&&b[4]>p.entry*(1+costRate)){
+      // One half-position exit maximum; execute next open, not observation close.
+      if(next&&next[1]>b[4]*.905){
+       const qty=Math.floor(p.qty/2),proceeds=qty*next[1]*(1-cfg.slip)*(1-cfg.fee-cfg.tax);
+       if(proceeds>0){p.qty-=qty;p.realized=(p.realized||0)+proceeds;cash+=proceeds;p.partial=true;partials++;
+        p.stop=Math.max(p.stop,b[4]-r.trail*p.atr);}
+      }else blocked++;
+    }
+   }
    if(!p.reason)continue;if(!b||!next||next[1]<=b[4]*.905){blocked++;continue}
    const proceeds=p.qty*next[1]*(1-cfg.slip)*(1-cfg.fee-cfg.tax);cash+=proceeds;exits.set(p.id,i);
-   trades.push({id:p.id,buy:db.dates[p.day],sell:db.dates[i],pnl:proceeds-p.cost,ret:proceeds/p.cost-1,reason:p.reason,days:i-p.day,kind:p.kind});positions.splice(j,1);
+   trades.push({id:p.id,buy:db.dates[p.day],sell:db.dates[i],pnl:proceeds+(p.realized||0)-p.cost,ret:(proceeds+(p.realized||0))/p.cost-1,reason:p.reason,days:i-p.day,kind:p.kind});positions.splice(j,1);
   }
   const gross=positions.reduce((s,p)=>s+p.qty*(q.get(p.id)?.[1]||p.mark),0),total=cash+gross;
   let planned=positions.reduce((s,p)=>s+p.qty*Math.max(0,(q.get(p.id)?.[1]||p.mark)-p.stop),0),held=new Set(positions.map(p=>p.id));
@@ -97,7 +110,7 @@ function simulate(db,daily,mode,from,to,cfg,capital=1e6){
   let grossClose=0;for(const p of positions){const b=q.get(p.id);if(b)p.mark=b[4];grossClose+=p.qty*p.mark*(1-cfg.slip)*(1-cfg.fee-cfg.tax)}
   equity.push(cash+grossClose);invested+=cash+grossClose>0?grossClose/(cash+grossClose):0;
  }
- return metrics(trades,equity,positions,signals,blocked,capital,invested);
+ const out=metrics(trades,equity,positions,signals,blocked,capital,invested);return overlay?{...out,partials,overlayExits}:out;
 }
 function attribution(trades,lookup,db){
  const groups={exit:{},setup:{},market:{},holding:{}};const idx=new Map(db.dates.map((d,i)=>[d,i]));

@@ -1,8 +1,8 @@
-name: V3.2.1 Two-Year Taiwan Stock Backtest
+name: V3.3 Two-Year Taiwan Stock Backtest
 on:
   push:
     branches: [main]
-    paths: ['.github/workflows/five-year.yml', 'index.html', 'backtest_v12.cjs', 'test_v15.cjs', 'test_v16.cjs', 'test_v17.cjs', 'test_v18.cjs', 'test_v19.cjs', 'test_v20.cjs', 'test_v21.cjs', 'test_v22.cjs', 'test_v23.cjs', 'test_v24.cjs', 'test_v25.cjs', 'test_screen_tiers.cjs', 'backtest_v26.cjs', 'test_v26.cjs', 'backtest_v27.cjs', 'strategy_v27.cjs', 'test_v27.cjs', 'macro_v32.cjs', 'paper_v32.cjs', 'update_macro_v32.py', 'test_v32.cjs', 'test_macro_v32.py', 'backtest_v31.cjs', 'growth_v31.cjs', 'backfill_growth_v31.py', 'test_v31.cjs', 'backtest_v30.cjs', 'strategy_v30.cjs', 'update_events_v30.py', 'update_revenue_radar.py', 'test_v30.cjs', 'test_events_v30.py', 'backtest_v29.cjs', 'launch_v29.cjs', 'test_v29.cjs', 'backtest_v28.cjs', 'risk_v28.cjs', 'test_v28.cjs', 'test_risk_v28.py', 'update_risk_v08.py', 'update_context_v07.py', 'test_fundamental_v19.py', 'backfill_fundamental_v19.py', 'fundamental_v19.cjs', 'backfill_fiveyear_v12.py', 'backfill_context_v10.py', 'push_checkpoint.sh', 'test_archive_repair.py']
+    paths: ['.github/workflows/five-year.yml', 'index.html', 'backtest_v12.cjs', 'test_v15.cjs', 'test_v16.cjs', 'test_v17.cjs', 'test_v18.cjs', 'test_v19.cjs', 'test_v20.cjs', 'test_v21.cjs', 'test_v22.cjs', 'test_v23.cjs', 'test_v24.cjs', 'test_v25.cjs', 'test_screen_tiers.cjs', 'backtest_v26.cjs', 'test_v26.cjs', 'backtest_v27.cjs', 'strategy_v27.cjs', 'test_v27.cjs', 'macro_v32.cjs', 'paper_v32.cjs', 'update_macro_v32.py', 'test_v32.cjs', 'test_macro_v32.py', 'backtest_v31.cjs', 'growth_v31.cjs', 'backfill_growth_v31.py', 'test_v31.cjs', 'backtest_v30.cjs', 'strategy_v30.cjs', 'update_events_v30.py', 'update_revenue_radar.py', 'test_v30.cjs', 'test_events_v30.py', 'backtest_v29.cjs', 'launch_v29.cjs', 'test_v29.cjs', 'backtest_v28.cjs', 'risk_v28.cjs', 'test_v28.cjs', 'test_risk_v28.py', 'update_risk_v08.py', 'update_context_v07.py', 'test_fundamental_v19.py', 'backfill_fundamental_v19.py', 'fundamental_v19.cjs', 'backfill_fiveyear_v12.py', 'backfill_context_v10.py', 'push_checkpoint.sh', 'test_archive_repair.py', 'exit_v33.cjs', 'test_exit_v33.cjs']
   workflow_dispatch:
   schedule:
     - cron: '23 1,7,13,19 * * *'
@@ -98,6 +98,12 @@ jobs:
               if [ -f "data/v32/$f" ]; then cp "data/v32/$f" _site/data/v32/; fi
             done
           fi
+          if [ -d data/v33 ]; then
+            mkdir -p _site/data/v33
+            for f in live.json backtest.json; do
+              if [ -f "data/v33/$f" ]; then cp "data/v33/$f" _site/data/v33/; fi
+            done
+          fi
           touch _site/.nojekyll
 
       - uses: actions/upload-pages-artifact@v3
@@ -129,7 +135,7 @@ jobs:
         env:
           EVENT: ${{ github.event_name }}
         run: |
-          if [ "$EVENT" = schedule ] && [ -f data/v12/progress.json ] && [ -f data/v19/progress.json ] && python -c 'import json,os; p=json.load(open("data/v12/progress.json")); f=json.load(open("data/v19/progress.json")); r=json.load(open("data/v12/backtest.json")) if os.path.exists("data/v12/backtest.json") else {}; assert (os.path.exists("data/v32/backtest.json") and json.load(open("data/v32/backtest.json")).get("actualEnd")==p.get("end") and p.get("complete") and f.get("complete") and os.path.exists("data/v31/backtest.json") and json.load(open("data/v31/backtest.json")).get("engineVersion")==31 and json.load(open("data/v31/backtest.json")).get("actualEnd")==p.get("end") and os.path.exists("data/v31/progress.json") and json.load(open("data/v31/progress.json")).get("complete") and os.path.exists("data/v31/price-progress.json") and json.load(open("data/v31/price-progress.json")).get("complete") and os.path.exists("data/v30/backtest.json") and json.load(open("data/v30/backtest.json")).get("engineVersion")==30 and json.load(open("data/v30/backtest.json")).get("actualEnd")==p.get("end") and os.path.exists("data/v29/backtest.json") and json.load(open("data/v29/backtest.json")).get("engineVersion")==29 and json.load(open("data/v29/backtest.json")).get("actualEnd")==p.get("end") and os.path.exists("data/v28/backtest.json") and json.load(open("data/v28/backtest.json")).get("engineVersion")==28 and json.load(open("data/v28/backtest.json")).get("actualEnd")==p.get("end") and os.path.exists("data/v27/backtest.json") and json.load(open("data/v27/backtest.json")).get("engineVersion")==27 and json.load(open("data/v27/backtest.json")).get("actualEnd")==p.get("end") and os.path.exists("data/v26/backtest.json") and json.load(open("data/v26/backtest.json")).get("engineVersion")==26 and json.load(open("data/v26/backtest.json")).get("actualEnd")==p.get("end") and r.get("engineVersion")==25 and p.get("warmup",0)>=220 and r.get("archive",{}).get("warmup",0)>=220 and r.get("quoteComplete") and r.get("start")==p.get("start") and r.get("end")==p.get("end") and all(all(k in r.get("strategies",{}).get(m,{}) for k in ("balance19","balance20","balance21","balance22","balance23","attack24","balance24","guard24","ma200_25","pullback25","filter25")) for m in ("short","swing","long60","long120"))) or (os.path.exists("data/v32/backtest.json") and os.path.exists("data/v31/backtest.json") and os.path.exists("data/v31/progress.json") and json.load(open("data/v31/progress.json")).get("stalledRuns",0)>=6 and p.get("stalledRuns",0)>=6 and f.get("stalledRuns",0)>=6 and (p.get("complete") or p.get("repair321Attempts",0)>=3)) or (os.path.exists("data/v32/backtest.json") and os.path.exists("data/v31/backtest.json") and p.get("attempts",0)>=80)'; then
+          if [ "$EVENT" = schedule ] && [ -f data/v33/backtest.json ] && [ -f data/v12/progress.json ] && [ -f data/v19/progress.json ] && python -c 'import json,os; p=json.load(open("data/v12/progress.json")); f=json.load(open("data/v19/progress.json")); r=json.load(open("data/v12/backtest.json")) if os.path.exists("data/v12/backtest.json") else {}; assert (os.path.exists("data/v32/backtest.json") and json.load(open("data/v32/backtest.json")).get("actualEnd")==p.get("end") and p.get("complete") and f.get("complete") and os.path.exists("data/v31/backtest.json") and json.load(open("data/v31/backtest.json")).get("engineVersion")==31 and json.load(open("data/v31/backtest.json")).get("actualEnd")==p.get("end") and os.path.exists("data/v31/progress.json") and json.load(open("data/v31/progress.json")).get("complete") and os.path.exists("data/v31/price-progress.json") and json.load(open("data/v31/price-progress.json")).get("complete") and os.path.exists("data/v30/backtest.json") and json.load(open("data/v30/backtest.json")).get("engineVersion")==30 and json.load(open("data/v30/backtest.json")).get("actualEnd")==p.get("end") and os.path.exists("data/v29/backtest.json") and json.load(open("data/v29/backtest.json")).get("engineVersion")==29 and json.load(open("data/v29/backtest.json")).get("actualEnd")==p.get("end") and os.path.exists("data/v28/backtest.json") and json.load(open("data/v28/backtest.json")).get("engineVersion")==28 and json.load(open("data/v28/backtest.json")).get("actualEnd")==p.get("end") and os.path.exists("data/v27/backtest.json") and json.load(open("data/v27/backtest.json")).get("engineVersion")==27 and json.load(open("data/v27/backtest.json")).get("actualEnd")==p.get("end") and os.path.exists("data/v26/backtest.json") and json.load(open("data/v26/backtest.json")).get("engineVersion")==26 and json.load(open("data/v26/backtest.json")).get("actualEnd")==p.get("end") and r.get("engineVersion")==25 and p.get("warmup",0)>=220 and r.get("archive",{}).get("warmup",0)>=220 and r.get("quoteComplete") and r.get("start")==p.get("start") and r.get("end")==p.get("end") and all(all(k in r.get("strategies",{}).get(m,{}) for k in ("balance19","balance20","balance21","balance22","balance23","attack24","balance24","guard24","ma200_25","pullback25","filter25")) for m in ("short","swing","long60","long120"))) or (os.path.exists("data/v32/backtest.json") and os.path.exists("data/v31/backtest.json") and os.path.exists("data/v31/progress.json") and json.load(open("data/v31/progress.json")).get("stalledRuns",0)>=6 and p.get("stalledRuns",0)>=6 and f.get("stalledRuns",0)>=6 and (p.get("complete") or p.get("repair321Attempts",0)>=3)) or (os.path.exists("data/v32/backtest.json") and os.path.exists("data/v31/backtest.json") and p.get("attempts",0)>=80)'; then
             echo "work=false" >> "$GITHUB_OUTPUT"
           else
             echo "work=true" >> "$GITHUB_OUTPUT"
@@ -144,7 +150,7 @@ jobs:
           node-version: '22'
       - name: Validate V1.4–V2.5 strategy rules
         if: steps.check.outputs.work == 'true'
-        run: node test_v14.cjs && node test_v15.cjs && node test_v16.cjs && node test_v17.cjs && node test_v18.cjs && node test_v19.cjs && node test_v20.cjs && node test_v21.cjs && node test_v22.cjs && node test_v23.cjs && node test_v24.cjs && node test_v25.cjs && node test_screen_tiers.cjs && node test_v26.cjs && node test_v27.cjs && node test_v28.cjs && node test_v29.cjs && node test_v31.cjs && node test_v32.cjs && python test_macro_v32.py && node test_v30.cjs && python test_events_v30.py && python test_risk_v28.py && python test_fundamental_v19.py && python test_archive_repair.py && bash -n push_checkpoint.sh
+        run: node test_v14.cjs && node test_v15.cjs && node test_v16.cjs && node test_v17.cjs && node test_v18.cjs && node test_v19.cjs && node test_v20.cjs && node test_v21.cjs && node test_v22.cjs && node test_v23.cjs && node test_v24.cjs && node test_v25.cjs && node test_screen_tiers.cjs && node test_v26.cjs && node test_v27.cjs && node test_v28.cjs && node test_v29.cjs && node test_v31.cjs && node test_v32.cjs && python test_macro_v32.py && node test_v30.cjs && python test_events_v30.py && python test_risk_v28.py && python test_fundamental_v19.py && python test_archive_repair.py && node test_exit_v33.cjs && bash -n push_checkpoint.sh
       - name: Collect two-year monthly quote and chip shards
         if: steps.check.outputs.work == 'true'
         continue-on-error: true
@@ -195,13 +201,19 @@ jobs:
         timeout-minutes: 8
         run: python -u update_macro_v32.py
 
-      - name: V3.1 daily growth scan
+      - name: V3.0 official monthly revenue lookup
+        if: steps.check.outputs.work == 'true'
+        continue-on-error: true
+        timeout-minutes: 2
+        run: python -u update_revenue_radar.py
+
+      - name: V3.1–V3.3 daily growth and exit scan
         if: steps.check.outputs.work == 'true'
         continue-on-error: true
         timeout-minutes: 5
         run: node backtest_v31.cjs --live
 
-      - name: V3.1 two-year paired growth comparison
+      - name: V3.3 two-year paired growth and exit comparison
         if: steps.check.outputs.work == 'true'
         continue-on-error: true
         timeout-minutes: 55
@@ -217,8 +229,9 @@ jobs:
           if [ -d data/v31 ]; then
             git add data/v31/
             if [ -d data/v32 ]; then git add data/v32/; fi
+            if [ -d data/v33 ]; then git add data/v33/; fi
             if ! git diff --cached --quiet; then
-              git commit -m "Save V31 annual growth archive and report"
+              git commit -m "Save V31–V33 growth, macro and paired exit reports"
               bash push_checkpoint.sh
             fi
           fi
@@ -228,12 +241,6 @@ jobs:
         continue-on-error: true
         timeout-minutes: 4
         run: python -u update_events_v30.py
-
-      - name: V3.0 official monthly revenue lookup
-        if: steps.check.outputs.work == 'true'
-        continue-on-error: true
-        timeout-minutes: 2
-        run: python -u update_revenue_radar.py
 
       - name: V3.0 catalyst daily scan
         if: steps.check.outputs.work == 'true'
@@ -488,6 +495,12 @@ jobs:
             mkdir -p _site/data/v32
             for f in live.json backtest.json paper.json; do
               if [ -f "data/v32/$f" ]; then cp "data/v32/$f" _site/data/v32/; fi
+            done
+          fi
+          if [ -d data/v33 ]; then
+            mkdir -p _site/data/v33
+            for f in live.json backtest.json; do
+              if [ -f "data/v33/$f" ]; then cp "data/v33/$f" _site/data/v33/; fi
             done
           fi
           touch _site/.nojekyll
