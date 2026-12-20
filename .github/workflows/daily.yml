@@ -244,6 +244,22 @@ jobs:
             fi
           fi
 
+      - name: V2.9 launch stage daily scan
+        continue-on-error: true
+        timeout-minutes: 5
+        run: node backtest_v29.cjs --live
+
+      - name: Save V2.9 daily stage data
+        run: |
+          if [ -f data/v29/live.json ]; then
+            git add data/v29/live.json
+            if ! git diff --cached --quiet; then
+              git commit -m "Save V29 launch scan"
+              git pull --rebase
+              git push
+            fi
+          fi
+
       - uses: actions/configure-pages@v5
 
       - name: Prepare website
@@ -295,6 +311,12 @@ jobs:
             mkdir -p _site/data/v28
             for f in live.json backtest.json; do
               if [ -f "data/v28/$f" ]; then cp "data/v28/$f" _site/data/v28/; fi
+            done
+          fi
+          if [ -d data/v29 ]; then
+            mkdir -p _site/data/v29
+            for f in live.json backtest.json; do
+              if [ -f "data/v29/$f" ]; then cp "data/v29/$f" _site/data/v29/; fi
             done
           fi
           touch _site/.nojekyll

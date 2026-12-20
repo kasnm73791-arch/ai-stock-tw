@@ -1,0 +1,12 @@
+const assert=require("node:assert/strict"),V=require("./launch_v29.cjs");
+const bars=Array.from({length:65},(_,i)=>[i,100,101,99,100,200000]);
+let x={bars};assert.equal(V.stage(x,64,"short").stage,"base");
+x.bars[64]=[64,100,102,100,102,320000];const s={...V.stage(x,64,"short"),mode:"short"};assert.equal(s.stage,"confirm");
+assert.equal(V.gate(s,{eps:2,revYoY:2},{count:1000,breadth:.45},{level:"green"},{level:"green"}).eligible,true);
+assert.equal(V.gate(s,{eps:2,revYoY:2},{count:1000,breadth:.45},{level:"green"},{level:"gray"}).eligible,false);
+assert.equal(V.gate(s,null,{count:1000,breadth:.45},{level:"green"}).entry,false);
+assert.equal(V.stage(x,63,"short").stage,"unknown");
+const quotes=[100,104,99,99,99,100].map(p=>new Map([["a",[0,p,p,p,p,1]]]));const ds=[{pool:[{id:"a",level:101}]}];let z=V.outcomes({quotes},ds,"short",0,5);assert.equal(z.accuracy,1);assert.equal(z.levelFalseRate,1);
+quotes[1].get("a")[4]=97;z=V.outcomes({quotes},ds,"short",0,5);assert.equal(z.falseRate,1);assert.equal(z.accuracy,0);
+assert.equal(V.outcomes({quotes},ds,"short",0,4).censored,1);
+console.log("V29 stage, risk, no future leakage, event outcomes OK");
