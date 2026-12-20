@@ -70,7 +70,7 @@ def main():
                 if warm>=150:break
             d-=timedelta(days=1)
         return list(reversed(known)),warm
-    def checkpoint():
+    def checkpoint(final=False):
         for kind,key in list(dirty):save(ROOT/kind/(key+".json"),months[kind][key])
         dirty.clear()
         dates,warm=contiguous()
@@ -80,7 +80,9 @@ def main():
         warmdates=[d for d in dates if d<start][-20:]
         chipwarm=sum(all(adequate(d,m) for m in MARKETS) for d in warmdates)
         done=warm>=150 and chipdays==len(target) and chipwarm==20
-        save(P,{"version":12,"start":start,"end":end,"attempts":attempts,"closed":sorted(closed),"contiguousFrom":dates[0] if dates else None,"quoteDays":len(target),"warmup":warm,"chipDays":chipdays,"chipWarmup":chipwarm,"quoteComplete":warm>=150,"complete":done})
+        gain=(len(target)>prior.get("quoteDays",0) or chipdays>prior.get("chipDays",0) or warm>prior.get("warmup",0) or chipwarm>prior.get("chipWarmup",0))
+        stalled=(0 if gain else int(prior.get("stalledRuns",0)) + (1 if final else 0))
+        save(P,{"stalledRuns":stalled,"version":12,"start":start,"end":end,"attempts":attempts,"closed":sorted(closed),"contiguousFrom":dates[0] if dates else None,"quoteDays":len(target),"warmup":warm,"chipDays":chipdays,"chipWarmup":chipwarm,"quoteComplete":warm>=150,"complete":done})
         print("V12 checkpoint",len(target),"quote days;",chipdays,"chip days; warm",warm,chipwarm,flush=True)
     checkpoint()
     deadline=time.monotonic()+2100
@@ -121,5 +123,6 @@ def main():
             if processed%10==0:checkpoint()
             if warm>=150:break
         d-=timedelta(days=1)
-    checkpoint()
+    checkpoint(final=True)
 if __name__=="__main__":main()
+

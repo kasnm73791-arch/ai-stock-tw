@@ -30,8 +30,12 @@ async function live(){
  const latestFeatures=[...book.values()].filter(x=>x.bars.at(-1)?.[0]===dates.length-1).map(x=>fn("features")(x,dates.length-1,false)).filter(Boolean);
  const def=fn("buildDefense")({dates,quotes:[q],book},risk,fn("buildContext")({dates,latestFeatures},{...ctx,chips}));
  const names=fn("INDUSTRIES");
- const rows=d.rows.filter(x=>x.trend).map(x=>({...x,industryName:names[x.industry]||"未分類",risk:def.map.get(x.id)?.level||"gray"})).sort((a,b)=>Number(b.sectorStrong&&b.chipStrong&&b.risk!=="red")-Number(a.sectorStrong&&a.chipStrong&&a.risk!=="red")||b.turnover-a.turnover);
- save("live",{version:12,date,total:rows.length,triple:rows.filter(x=>x.sectorStrong&&x.chipStrong&&x.risk!=="red").length,marketOK:d.marketOK,coverage:d.coverage,rows:rows.slice(0,100)});
+ const rows=d.rows.filter(x=>x.trend).map(x=>{
+  const risk=def.map.get(x.id)?.level||"gray",b=book.get(x.id).bars.slice(-15),atr=b.slice(1).reduce((sum,q,j)=>sum+Math.max(q[2]-q[3],Math.abs(q[2]-b[j][4]),Math.abs(q[3]-b[j][4])),0)/14;
+  const why=[];if(!d.marketOK||!d.adequate)why.push("大盤偏弱或資料不足");if(!x.sectorStrong||!x.chipStrong)why.push("三訊號未齊");if(risk==="red"||risk==="gray")why.push("紅燈或風險資料不足");if(x.p/x.m60-1>.15)why.push("乖離過大");if(!Number.isFinite(atr)||atr<=0||atr*2.5/x.p>.08)why.push("ATR波動風險過大");
+  return {...x,industryName:names[x.industry]||"未分類",risk,v14:{ok:why.length===0,why,atr,referenceStop:x.p*(1-Math.max(.04,atr*2.5/x.p))}};
+ }).sort((a,b)=>Number(b.sectorStrong&&b.chipStrong&&b.risk!=="red")-Number(a.sectorStrong&&a.chipStrong&&a.risk!=="red")||b.turnover-a.turnover);
+ save("live",{version:12,date,v14Count:rows.filter(x=>x.v14.ok).length,total:rows.length,triple:rows.filter(x=>x.sectorStrong&&x.chipStrong&&x.risk!=="red").length,marketOK:d.marketOK,coverage:d.coverage,rows:rows.slice(0,100)});
  console.log("Long live scan",date,rows.length);
 }
 async function main(){
@@ -67,3 +71,4 @@ async function main(){
  save("trades",logs);save("backtest",report);
 }
 main().catch(e=>{console.error(e);process.exitCode=1});
+

@@ -1,0 +1,18 @@
+const fs=require("node:fs"),vm=require("node:vm"),assert=require("node:assert/strict");
+const sandbox={console,setTimeout};
+vm.createContext(sandbox);vm.runInContext(fs.readFileSync("index.html","utf8").match(/<script>([\s\S]*?)<\/script>/)[1],sandbox);
+const get=x=>vm.runInContext(x,sandbox);
+const stop=get("v14Stop");
+assert.equal(stop(100,100,.08),92);
+assert.equal(stop(100,106,.08),97);
+assert.equal(stop(100,111,.08),100);
+assert.equal(stop(100,116,.08),105);
+assert.ok(stop(100,121,.08)>=112-1e-8);
+const run=get("v14Sim"),baseline=get("v10Sim"),id="上市:1234",dates=Array.from({length:6},(_,i)=>"2026-01-0"+(i+1));
+const quotes=[100,100,106,96,95,94].map((c,i)=>new Map([[id,[i,i===3?105:c,c+1,c-1,c,1000]]]));
+const days=dates.map((date,i)=>({lists:{trail:i===0?[{id,name:"測試"}]:[]},marketOK:true,riskCandidates:new Map([[id,{atr:2,ma:100,industry:"24",resistance:99,red:false}]]),weak:new Map()}));
+const r=run({dates,quotes},days,"swing",1,5);
+assert.equal(r.trades,1);assert.equal(r.tradeLog[0].reason,"動態停損");assert.equal(r.tradeLog[0].sell,dates[4]);assert.ok(r.pnl<0);
+const old=baseline({dates,quotes},days,"swing","trail",1,5,get("DEFAULTS"),"trail");assert.equal(old.trades,0);
+days[0].marketOK=false;assert.equal(run({dates,quotes},days,"swing",1,5).open,0);assert.equal(run({dates,quotes},days,"swing",1,5).trades,0);
+console.log("V1.4 tests passed: stop ladder, prior-close timing, baseline retained, market gate");
