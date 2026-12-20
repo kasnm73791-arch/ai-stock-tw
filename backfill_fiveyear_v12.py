@@ -1,4 +1,4 @@
-"""V1.2 five-year archival backfill with monthly shards and bounded resume.
+"""V1.2 two-year archival backfill with monthly shards and bounded resume.
 Only official daily quote rows and derived institutional signs are retained.
 """
 import json,time
@@ -13,13 +13,14 @@ from backfill_context_v10 import parse_otc_history,OTC_HISTORY
 ROOT=Path("data/v12")
 P=ROOT/"progress.json"
 MARKETS=("上市","上櫃")
+TARGET_YEARS=2
 def read(p,default):
     return json.loads(p.read_text(encoding="utf-8")) if p.exists() else default
 def save(p,obj):
     p.parent.mkdir(parents=True,exist_ok=True)
     tmp=p.with_suffix(".tmp");tmp.write_text(json.dumps(obj,ensure_ascii=False,separators=(",",":")),encoding="utf-8");tmp.replace(p)
 def anniversary(d):
-    return date(d.year-5,d.month,min(d.day,monthrange(d.year-5,d.month)[1])).isoformat()
+    return date(d.year-TARGET_YEARS,d.month,min(d.day,monthrange(d.year-TARGET_YEARS,d.month)[1])).isoformat()
 def retry(fn,deadline):
     for i in range(2):
         try:return fn()
@@ -30,7 +31,9 @@ def main():
     live=read(q.PATH,{})
     if not live.get("complete") or not live.get("days"):raise RuntimeError("Live quote history incomplete")
     prior=read(P,{})
-    end=prior.get("end") or max(live["days"]);start=prior.get("start") or anniversary(date.fromisoformat(end))
+    end=prior.get("end") or max(live["days"]);start=anniversary(date.fromisoformat(end))
+    if prior.get("start")!=start or prior.get("targetYears")!=TARGET_YEARS:
+        prior={**prior,"attempts":0,"stalledRuns":0,"quoteDays":0,"chipDays":0,"warmup":0,"chipWarmup":0}
     attempts=int(prior.get("attempts",0))+1
     months={kind:{} for kind in ("quotes","chips")};dirty=set()
     def month(kind,ds):
@@ -82,10 +85,10 @@ def main():
         done=warm>=150 and chipdays==len(target) and chipwarm==20
         gain=(len(target)>prior.get("quoteDays",0) or chipdays>prior.get("chipDays",0) or warm>prior.get("warmup",0) or chipwarm>prior.get("chipWarmup",0))
         stalled=(0 if gain else int(prior.get("stalledRuns",0)) + (1 if final else 0))
-        save(P,{"stalledRuns":stalled,"version":12,"start":start,"end":end,"attempts":attempts,"closed":sorted(closed),"contiguousFrom":dates[0] if dates else None,"quoteDays":len(target),"warmup":warm,"chipDays":chipdays,"chipWarmup":chipwarm,"quoteComplete":warm>=150,"complete":done})
+        save(P,{"stalledRuns":stalled,"version":12,"targetYears":TARGET_YEARS,"start":start,"end":end,"attempts":attempts,"closed":sorted(closed),"contiguousFrom":dates[0] if dates else None,"quoteDays":len(target),"warmup":warm,"chipDays":chipdays,"chipWarmup":chipwarm,"quoteComplete":warm>=150,"complete":done})
         print("V12 checkpoint",len(target),"quote days;",chipdays,"chip days; warm",warm,chipwarm,flush=True)
     checkpoint()
-    deadline=time.monotonic()+2100
+    deadline=time.monotonic()+900
     d=date.fromisoformat(end);warm=0;processed=0
     # Interleave quote and chip downloads so partial recent periods become usable.
     for _ in range(2300):
