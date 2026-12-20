@@ -1,8 +1,8 @@
-name: V2.1 Two-Year Taiwan Stock Backtest
+name: V2.2 Two-Year Taiwan Stock Backtest
 on:
   push:
     branches: [main]
-    paths: ['.github/workflows/five-year.yml', 'index.html', 'backtest_v12.cjs', 'test_v15.cjs', 'test_v16.cjs', 'test_v17.cjs', 'test_v18.cjs', 'test_v19.cjs', 'test_v20.cjs', 'test_v21.cjs', 'test_fundamental_v19.py', 'backfill_fundamental_v19.py', 'fundamental_v19.cjs', 'backfill_fiveyear_v12.py']
+    paths: ['.github/workflows/five-year.yml', 'index.html', 'backtest_v12.cjs', 'test_v15.cjs', 'test_v16.cjs', 'test_v17.cjs', 'test_v18.cjs', 'test_v19.cjs', 'test_v20.cjs', 'test_v21.cjs', 'test_v22.cjs', 'test_fundamental_v19.py', 'backfill_fundamental_v19.py', 'fundamental_v19.cjs', 'backfill_fiveyear_v12.py']
   workflow_dispatch:
   schedule:
     - cron: '23 1,7,13,19 * * *'
@@ -26,7 +26,7 @@ jobs:
         env:
           EVENT: ${{ github.event_name }}
         run: |
-          if [ "$EVENT" = schedule ] && [ -f data/v12/progress.json ] && [ -f data/v19/progress.json ] && python -c 'import json,os; p=json.load(open("data/v12/progress.json")); f=json.load(open("data/v19/progress.json")); r=json.load(open("data/v12/backtest.json")) if os.path.exists("data/v12/backtest.json") else {}; assert (p.get("complete") and f.get("complete") and r.get("engineVersion")==21 and r.get("quoteComplete") and r.get("start")==p.get("start") and r.get("end")==p.get("end") and all(all(k in r.get("strategies",{}).get(m,{}) for k in ("balance19","balance20","balance21")) for m in ("short","swing","long60","long120"))) or (p.get("stalledRuns",0)>=6 and f.get("stalledRuns",0)>=6) or p.get("attempts",0)>=80'; then
+          if [ "$EVENT" = schedule ] && [ -f data/v12/progress.json ] && [ -f data/v19/progress.json ] && python -c 'import json,os; p=json.load(open("data/v12/progress.json")); f=json.load(open("data/v19/progress.json")); r=json.load(open("data/v12/backtest.json")) if os.path.exists("data/v12/backtest.json") else {}; assert (p.get("complete") and f.get("complete") and r.get("engineVersion")==22 and r.get("quoteComplete") and r.get("start")==p.get("start") and r.get("end")==p.get("end") and all(all(k in r.get("strategies",{}).get(m,{}) for k in ("balance19","balance20","balance21","balance22")) for m in ("short","swing","long60","long120"))) or (p.get("stalledRuns",0)>=6 and f.get("stalledRuns",0)>=6) or p.get("attempts",0)>=80'; then
             echo "work=false" >> "$GITHUB_OUTPUT"
           else
             echo "work=true" >> "$GITHUB_OUTPUT"
@@ -39,9 +39,9 @@ jobs:
         if: steps.check.outputs.work == 'true'
         with:
           node-version: '22'
-      - name: Validate V1.4–V2.1 strategy rules
+      - name: Validate V1.4–V2.2 strategy rules
         if: steps.check.outputs.work == 'true'
-        run: node test_v14.cjs && node test_v15.cjs && node test_v16.cjs && node test_v17.cjs && node test_v18.cjs && node test_v19.cjs && node test_v20.cjs && node test_v21.cjs && python test_fundamental_v19.py
+        run: node test_v14.cjs && node test_v15.cjs && node test_v16.cjs && node test_v17.cjs && node test_v18.cjs && node test_v19.cjs && node test_v20.cjs && node test_v21.cjs && node test_v22.cjs && python test_fundamental_v19.py
       - name: Collect two-year monthly quote and chip shards
         if: steps.check.outputs.work == 'true'
         continue-on-error: true
@@ -79,14 +79,14 @@ jobs:
       - name: Run two-year strategy simulation
         if: steps.check.outputs.work == 'true'
         continue-on-error: true
-        timeout-minutes: 28
+        timeout-minutes: 40
         env:
           NODE_OPTIONS: --max-old-space-size=4608
         run: node backtest_v12.cjs
       - name: Refresh current long trend list if daily history available
         if: steps.check.outputs.work == 'true'
         continue-on-error: true
-        timeout-minutes: 3
+        timeout-minutes: 5
         run: node backtest_v12.cjs --live
       - name: Save two-year report
         if: steps.check.outputs.work == 'true'
@@ -95,7 +95,7 @@ jobs:
             if [ -f "data/v12/$f" ]; then git add "data/v12/$f"; fi
           done
           if ! git diff --cached --quiet; then
-            git commit -m "Save V21 two-year strategy comparison"
+            git commit -m "Save V22 two-year strategy comparison"
             git pull --rebase
             git push
           fi

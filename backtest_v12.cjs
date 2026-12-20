@@ -65,7 +65,26 @@ async function live(){
   if(passed.length){const found=patternCandidates.find(z=>z.id===x.id),label="長"+passed.map(k=>({attack:"進攻",balance:"平衡",guard:"防禦"})[k]).join("／");if(found)found.status+="／"+label;else patternCandidates.push({id:x.id,name:x.name,...p,rr:fn("v21RR")(p,x.p,fn("v15EntryGate")(meta,x.p,x.p,"long60","balance",d.adequate?d.marketOK:null)),status:label});}
  }
  patternCandidates.sort((a,b)=>b.score-a.score||a.id.localeCompare(b.id));
- save("live",{version:12,engineVersion:21,patternCandidates,momentumCandidates,date,fundamentals:f19,momentum:Object.fromEntries(momentum),v20Counts:Object.fromEntries(["attack","balance","guard"].map(k=>[k,rows.filter(x=>x.v20[k]).length])),v19Counts:Object.fromEntries(["attack","balance","guard"].map(k=>[k,rows.filter(x=>x.v19[k]).length])),v18Counts:Object.fromEntries(["attack","balance","guard"].map(k=>[k,rows.filter(x=>x.v18[k]).length])),v17Counts:Object.fromEntries(["attack","balance","guard"].map(k=>[k,rows.filter(x=>x.v17[k]).length])),v16Counts:Object.fromEntries(["attack","balance","guard"].map(k=>[k,rows.filter(x=>x.v16[k]).length])),v15Counts:Object.fromEntries(["attack","balance","guard"].map(k=>[k,rows.filter(x=>x.v15[k]).length])),v14Count:rows.filter(x=>x.v14.ok).length,total:rows.length,triple:rows.filter(x=>x.sectorStrong&&x.chipStrong&&x.risk!=="red").length,marketOK:d.marketOK,coverage:d.coverage,rows:rows.slice(0,100)});
+ // Use the same previous-close model as historical simulation, using today's close
+ // only as a reference for the next executable open. Missing data never passes.
+ const longCurrent=fn("v12LongDay")(dates.length-1,dates,book,ctx.profiles,chips,{}),v22List=new Map();
+ for(const [mode,day] of [["short",current],["swing",current],["long60",longCurrent],["long120",longCurrent]]){
+  for(const x of day.v22Pool||[]){const f=day.v22Meta.get(x.id),c=f.v22,p=q.get(x.id)?.[4],risk=def.map.get(x.id)?.level||"gray";
+   if(!Number.isFinite(p))continue;
+   const meta={...f,fundamental:f19[x.id],red:f.red||risk==="red"||risk==="gray"},passed=[];
+   for(const [style,key] of [["attack","attack22"],["balance","balance22"],["guard","guard22"]]){
+    const fraction=fn("v15EntryGate")(meta,p,p,mode,style,day.marketOK);
+    const route=fn("v22Entry")({...meta,config22:fn("v22Config")(key)},mode,style,day.marketOK,date,p,fraction);
+    if(route)passed.push(({short:"短",swing:"波",long60:"長60",long120:"長120"})[mode]+({attack:"攻",balance:"衡",guard:"守"})[style]+"："+route.route);
+   }
+   if(!c&&!passed.length)continue;
+   const row=v22List.get(x.id)||{id:x.id,name:x.name,p,kind:c?.kind||null,level:c?.level??null,stages:c?.stages||[],invalidated:!!c?.invalidated,anchorDate:c?.anchorDate||null,baseline:false,passed:[]};
+   row.baseline||=passed.some(z=>z.includes("營收代理")||z.includes("V2.0動能"));row.passed.push(...passed);v22List.set(x.id,row);
+  }
+ }
+ const v22Candidates=[...v22List.values()].map(x=>({...x,status:x.invalidated?"突破失效／觀察":x.passed.length?x.passed.join("／"):"盤後觀察／入場條件未通過"})).sort((a,b)=>b.passed.length-a.passed.length||b.stages.length-a.stages.length||a.id.localeCompare(b.id));
+
+ save("live",{version:12,engineVersion:22,v22Candidates,patternCandidates,momentumCandidates,date,fundamentals:f19,momentum:Object.fromEntries(momentum),v20Counts:Object.fromEntries(["attack","balance","guard"].map(k=>[k,rows.filter(x=>x.v20[k]).length])),v19Counts:Object.fromEntries(["attack","balance","guard"].map(k=>[k,rows.filter(x=>x.v19[k]).length])),v18Counts:Object.fromEntries(["attack","balance","guard"].map(k=>[k,rows.filter(x=>x.v18[k]).length])),v17Counts:Object.fromEntries(["attack","balance","guard"].map(k=>[k,rows.filter(x=>x.v17[k]).length])),v16Counts:Object.fromEntries(["attack","balance","guard"].map(k=>[k,rows.filter(x=>x.v16[k]).length])),v15Counts:Object.fromEntries(["attack","balance","guard"].map(k=>[k,rows.filter(x=>x.v15[k]).length])),v14Count:rows.filter(x=>x.v14.ok).length,total:rows.length,triple:rows.filter(x=>x.sectorStrong&&x.chipStrong&&x.risk!=="red").length,marketOK:d.marketOK,coverage:d.coverage,rows:rows.slice(0,100)});
  console.log("Long live scan",date,rows.length);
 }
 async function main(){
@@ -89,7 +108,7 @@ async function main(){
   const features=x.changed.map(item=>feature(item,i,true)).filter(Boolean),alerts=alertFn(features,previousAlerts);previousAlerts=alerts;
   daily[i]=shortFn(i,dates,features,alerts,book,context.profiles,chips,watch);
   longDays[i]=longFn(i,dates,book,context.profiles,chips,prevLong);
-  if(fundamentals.archiveCount){const snap=fundamentals.snapshot(ds,x.map,context.profiles);for(const day of [daily[i],longDays[i]])for(const meta of [day?.v15Meta,day?.v20Meta,day?.v21Meta])for(const [id,f] of meta||[])f.fundamental=snap[id]}
+  if(fundamentals.archiveCount){const snap=fundamentals.snapshot(ds,x.map,context.profiles);for(const day of [daily[i],longDays[i]])for(const meta of [day?.v15Meta,day?.v20Meta,day?.v21Meta,day?.v22Meta])for(const [id,f] of meta||[])f.fundamental=snap[id]}
   if(i%50===0)console.log("V12 scan",i,dates.length,ds);
  }
  const report=fn("v12SimReport")({dates,quotes},daily,longDays,p.start,p.end,p.quoteComplete);
