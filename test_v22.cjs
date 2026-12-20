@@ -34,6 +34,6 @@ const allDates=Array.from({length:160},(_,i)=>new Date(Date.UTC(2025,0,i+1)).toI
 const reportQuotes=allDates.map((d,i)=>new Map([["A",[i,100,101,99,100,10000]]]));
 const reportDays=allDates.map(()=>({lists:{},marketOK:true,v22Pool:[{id:"A",name:"A"}],v22Meta:new Map([["A",meta]]),weak:new Map(),healthy:new Set(["A"]),pool:[],v15Meta:new Map(),v20Pool:[],v20Meta:new Map(),v21Pool:[],v21Meta:new Map(),riskCandidates:new Map()}));
 const report=get("v12SimReport")({dates:allDates,quotes:reportQuotes},reportDays,reportDays,allDates[0],allDates.at(-1),false);
-assert.equal(report.engineVersion,22);assert.equal(report.quoteComplete,false);
+assert.ok(report.engineVersion>=22);assert.equal(report.quoteComplete,false);
 for(const mode of ["short","swing","long60","long120"]){assert.ok(report.strategies[mode].stage22_retest);assert.ok(!report.strategies[mode].stage22_confirm,"missing stages not stored as zero");assert.ok(report.validation22[mode].late.strategies.stage22_retest);assert.ok(report.strategies[mode].stage22_retest.hasOwnProperty("falseBreakoutExitRate"));assert.ok(report.fundamentalCoverage[mode].v22.stages.retest.core>0);}
 console.log("V2.2 report all four horizons, stage coverage, disjoint windows and missing-result checks passed");

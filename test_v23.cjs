@@ -1,0 +1,36 @@
+const fs=require("node:fs"),vm=require("node:vm"),assert=require("node:assert/strict");
+const ctx=vm.createContext({console,setTimeout});vm.runInContext(fs.readFileSync("index.html","utf8").match(/<script>([\s\S]*?)<\/script>/)[1],ctx);
+const get=s=>vm.runInContext(s,ctx),estimate=get("v23Estimate"),corr=get("v23Correlation"),cf=get("v23CorrelationFactor"),run=get("v23Run"),prep=get("v22Days"),cfg=get("DEFAULTS");
+const mk=(n,win,loss=-1)=>Array.from({length:n},(_,i)=>({sell:new Date(Date.UTC(2025,0,i+1)).toISOString().slice(0,10),rMultiple:i%2?loss:win}));
+const positive=mk(40,4),cutoff="2025-03-01",p=estimate(positive,cutoff);
+assert.equal(p.n,40);assert.equal(p.p,.5);assert.equal(p.b,4);assert.ok(p.conservative<p.raw);assert.ok(p.allowed>0&&p.allowed<=.0075);
+assert.equal(estimate(positive,"2025-01-16").n,15);assert.equal(estimate(positive,"2025-01-16").allowed,.0025);
+assert.equal(estimate(positive,"2025-01-16",true).n,16);
+assert.equal(estimate([...positive,{sell:cutoff,rMultiple:-1000}],cutoff).n,40,"same-day shadow exit forbidden");
+assert.equal(estimate([...positive,{sell:"2027-01-01",rMultiple:-1000}],cutoff).allowed,p.allowed,"future shadow exit forbidden");
+assert.equal(estimate(mk(40,0.1),cutoff).allowed,0,"non-positive edge");
+assert.equal(estimate(Array.from({length:40},()=>({sell:"2025-01-01",rMultiple:1})),cutoff).allowed,.0025,"undefined loss denominator not infinite Kelly");
+assert.equal(estimate(Array.from({length:40},()=>({sell:"2025-01-01",rMultiple:-1})),cutoff).allowed,0);
+assert.equal(estimate(Array.from({length:100},()=>({sell:"2025-01-01",rMultiple:1})),cutoff).n,80);
+assert.equal(get("v23DrawdownFactor")(100,100),1);assert.equal(get("v23DrawdownFactor")(100,90),.25);assert.equal(get("v23DrawdownFactor")(100,80),.1);
+assert.equal(get("v23Streak")([{sell:"2025-01-01",pnl:-5},{sell:"2025-01-02",pnl:-2},{sell:"2025-01-03",pnl:1}],"2025-01-03"),2);
+assert.equal(get("v23StreakFactor")(3),.5);assert.equal(get("v23StreakFactor")(5),.25);
+const q=[];let aa=100,bb=100,cc=100;for(let i=0;i<75;i++){const x=Math.sin(i*.8)*.012;aa*=1+x;bb*=1+x;cc*=1-x;q.push(new Map([["A",[i,aa,aa,aa,aa,1000]],["B",[i,bb,bb,bb,bb,1000]],["C",[i,cc,cc,cc,cc,1000]]]))}
+assert.ok(corr(q,70,"A","B")>.99);assert.ok(corr(q,70,"A","C")<-.99);assert.equal(corr(q,10,"A","B"),null);assert.equal(cf(q,70,"A",[{id:"B"}]).factor,.25);assert.equal(cf(q,70,"A",[{id:"D"}]).factor,.5);
+const oldCorr=corr(q,70,"A","B");q[70].set("B",[70,1,1000,1,1,1]);assert.equal(corr(q,70,"A","B"),oldCorr,"current close cannot affect allocation");
+const dates=Array.from({length:160},(_,i)=>new Date(Date.UTC(2025,0,i+1)).toISOString().slice(0,10));
+const quotes=dates.map((d,i)=>new Map([["A",[i,100,101,99,100,10000]]]));
+const f={industry:"24",revYoY:.3,eps:5,epsGrowth:.25,gross:.4,op:.15,roe:.15,debt:.4,current:2,pe:15,peerPE:20};
+const meta={atr:1,ma:100,industry:"24",red:false,structure:{priceOK:true,costOK:true,cost:100,clv:.8},action:{p:100,atr:2,failed:false,rejection:false,climax:false},fundamental:f,momentum:{p:100,rank:.85,breakout:true,hot:false,eventPrice:false,m20:95,m50:90,r63:.1,r126:.2},base19:true,base20:true,resistance19:99,resistance20:99,v22:{kind:"ascending",stages:["retest"],weekly:true,score:90,level:99,support:96,target:115,p:100,invalidated:false}};
+const days=dates.map(()=>({lists:{},marketOK:true,v22Pool:[{id:"A",name:"A"}],v22Meta:new Map([["A",meta]]),weak:new Map(),healthy:new Set(["A"]),pool:[],v15Meta:new Map(),v20Pool:[],v20Meta:new Map(),v21Pool:[],v21Meta:new Map(),riskCandidates:new Map()}));
+const db={dates,quotes},prepared=prep(days,"balance22","short"),fixed=get("v22Run")(db,days,"short","balance22",151,159,cfg,null);
+assert.ok(fixed.trades>0);assert.ok(fixed.tradeLog.every(t=>Number.isFinite(t.rMultiple)&&t.riskCash>0));
+const limited=run(db,prepared,"short","balance",151,159,cfg,null,[],"combined");
+assert.ok(limited.trades>0);assert.ok(limited.tradeLog.every(t=>t.entryRiskRate<=.0025));assert.ok(limited.risk23.lowSampleDays>0);assert.ok(limited.risk23.riskMax<=.0025);
+const paused=run(db,prepared,"short","balance",151,159,cfg,null,mk(40,.1),"combined");assert.equal(paused.trades,0);assert.equal(paused.open,0);assert.ok(paused.risk23.blockedByRisk>0);assert.ok(paused.risk23.pausedDays>0);
+const riskOnly=run(db,prepared,"short","balance",151,159,cfg,null,mk(40,.1),"riskOnly");assert.ok(riskOnly.trades>0,"risk-only ablation cannot be paused by Kelly");
+assert.ok(riskOnly.risk23.riskMax<=.0075);
+const report=get("v12SimReport")(db,days,days,dates[0],dates.at(-1),false);
+assert.equal(report.engineVersion,23);assert.equal(report.quoteComplete,false);
+for(const mode of ["short","swing","long60","long120"]){assert.ok(report.strategies[mode].balance22);assert.ok(report.strategies[mode].balance23);assert.ok(report.strategies[mode].kelly23_balance);assert.ok(report.strategies[mode].risk23_balance);assert.ok(report.validation23[mode].late.strategies.balance23);assert.equal(report.strategies[mode].balance23.risk23.variant,"combined");}
+console.log("V2.3 prior-closed R multiples, lower p/payoff, fallback/cap/pause, independent risk control, causal correlation, four-horizon report and baseline tests passed");
