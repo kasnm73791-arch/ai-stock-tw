@@ -1,0 +1,24 @@
+const fs=require("node:fs"),vm=require("node:vm"),assert=require("node:assert/strict");
+const ctx=vm.createContext({console,setTimeout});
+vm.runInContext(fs.readFileSync("index.html","utf8").match(/<script>([\s\S]*?)<\/script>/)[1],ctx);
+const get=s=>vm.runInContext(s,ctx),structure=get("v16Structure"),gate=get("v17Gate"),run=get("v15Sim");
+const bars=Array.from({length:20},(_,i)=>[i,100,105,95,103,100]);
+const s=structure(bars),costBad={...s,costOK:false},priceBad={...s,priceOK:false},medium={...s,clv:.55};
+assert.ok(gate(s,"short",true,103));assert.equal(gate(s,"short",false,103),false);
+assert.equal(gate(costBad,"short",true,103),false);assert.equal(gate(s,"short",true,120),false);
+assert.ok(gate(costBad,"swing",true,103));assert.ok(gate(costBad,"swing",false,103));
+assert.equal(gate(medium,"swing",false,103),false);assert.equal(gate(priceBad,"swing",true,103),false);
+assert.ok(gate(priceBad,"long60",true,103));assert.equal(gate(priceBad,"long120",false,103),false);
+assert.ok(gate(costBad,"long120",false,103));assert.equal(gate(s,"long60",null,103),false);
+const dates=["2026-01-01","2026-01-02","2026-01-05"],quotes=dates.map((d,i)=>new Map([["A",[i,103,105,95,103,100]]]));
+const signal={lists:{},marketOK:true,pool:[{id:"A",name:"A"}],v15Meta:new Map([["A",{atr:2,ma:103,industry:"24",red:false,structure:costBad}]]),weak:new Map(),healthy:new Set(["A"])};
+const db={dates,quotes},days=[signal,signal,signal],cfg=get("DEFAULTS");
+assert.equal(run(db,days,"short","balance",1,2,cfg,null,"adaptive17").open,0);
+assert.equal(run(db,days,"swing","balance",1,2,cfg,null,"adaptive17").open,1);
+assert.equal(run(db,days,"swing","balance",1,2,cfg,null,"full16").open,0);
+assert.equal(run(db,days,"long60","balance",1,2,cfg,get("V12_LONG_RULES").long60,"adaptive17").open,1);
+assert.equal(run(db,days,"long60","balance",1,2,cfg,get("V12_LONG_RULES").long60).open,1);
+// Changing entry-day close (not open or previous-day signal) must not change entry.
+const changed={dates,quotes:[quotes[0],new Map([["A",[1,103,110,95,109,100]]]),quotes[2]]};
+assert.equal(run(changed,days,"swing","balance",1,1,cfg,null,"adaptive17").positions[0].qty,run(db,days,"swing","balance",1,1,cfg,null,"adaptive17").positions[0].qty);
+console.log("V1.7 horizon/regime, cost separation, V1.5 baseline, and no future-close entry tests passed");
