@@ -212,6 +212,22 @@ jobs:
             fi
           fi
 
+      - name: V2.7 research daily scan
+        continue-on-error: true
+        timeout-minutes: 5
+        run: node backtest_v27.cjs --live
+
+      - name: Save V2.7 daily data
+        run: |
+          if [ -f data/v27/live.json ]; then
+            git add data/v27/live.json
+            if ! git diff --cached --quiet; then
+              git commit -m "Save V27 daily research scan"
+              git pull --rebase
+              git push
+            fi
+          fi
+
       - uses: actions/configure-pages@v5
 
       - name: Prepare website
@@ -251,6 +267,12 @@ jobs:
             mkdir -p _site/data/v26
             for f in live.json backtest.json; do
               if [ -f "data/v26/$f" ]; then cp "data/v26/$f" _site/data/v26/; fi
+            done
+          fi
+          if [ -d data/v27 ]; then
+            mkdir -p _site/data/v27
+            for f in live.json backtest.json; do
+              if [ -f "data/v27/$f" ]; then cp "data/v27/$f" _site/data/v27/; fi
             done
           fi
           touch _site/.nojekyll
