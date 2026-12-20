@@ -1,0 +1,6 @@
+const assert=require("node:assert/strict"),V=require("./growth_v31.cjs");
+const s=Array.from({length:6},(_,i)=>({year:2020+i,revenue:100*1.2**i,eps:1.2**i}));
+assert.equal(V.evaluate(s,5,"both",.2).state,"pass");assert.equal(V.grade(s),"S");assert.equal(V.evaluate(s,5,"both",.3).state,"fail");assert.equal(V.evaluate(s.slice(1),5,"both",.2).state,"unknown");
+const dip=s.map(x=>({...x}));dip[1].eps=null;assert.equal(V.evaluate(dip,5,"both",.2).state,"unknown");dip[1].eps=-1;assert.equal(V.evaluate(dip,5,"both",.2).state,"fail");assert.equal(V.evaluate(dip,5,"revenue",.2).state,"pass");
+assert.equal(V.latestFiscalYear("2026-04-30"),2024);assert.equal(V.latestFiscalYear("2026-05-01"),2025);
+const fs=require("fs"),os=require("os"),path=require("path");const d=fs.mkdtempSync(path.join(os.tmpdir(),"v31-"));fs.writeFileSync(path.join(d,"income-2025-12-31-sii.json"),JSON.stringify({kind:"income",period:"2025-12-31",available:"2026-04-30",market:"上市",rows:{"上市:2412":{eps:5,revenue:123}}}));const a=V.loadAnnual([d]);assert.equal(a.series("上市:2412","2026-04-30").at(-1).year,2024);assert.equal(a.series("上市:2412","2026-05-01").at(-1).eps,5);assert.equal(a.series("上櫃:2412","2026-05-01").at(-1).eps,null);fs.rmSync(d,{recursive:true});console.log("V31 strict growth, CAGR, missing, negative EPS, fiscal as-of and market identity passed");
