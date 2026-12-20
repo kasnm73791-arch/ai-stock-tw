@@ -1,8 +1,8 @@
-name: V2.7 Two-Year Taiwan Stock Backtest
+name: V2.8 Two-Year Taiwan Stock Backtest
 on:
   push:
     branches: [main]
-    paths: ['.github/workflows/five-year.yml', 'index.html', 'backtest_v12.cjs', 'test_v15.cjs', 'test_v16.cjs', 'test_v17.cjs', 'test_v18.cjs', 'test_v19.cjs', 'test_v20.cjs', 'test_v21.cjs', 'test_v22.cjs', 'test_v23.cjs', 'test_v24.cjs', 'test_v25.cjs', 'test_screen_tiers.cjs', 'backtest_v26.cjs', 'test_v26.cjs', 'backtest_v27.cjs', 'strategy_v27.cjs', 'test_v27.cjs', 'update_context_v07.py', 'test_fundamental_v19.py', 'backfill_fundamental_v19.py', 'fundamental_v19.cjs', 'backfill_fiveyear_v12.py']
+    paths: ['.github/workflows/five-year.yml', 'index.html', 'backtest_v12.cjs', 'test_v15.cjs', 'test_v16.cjs', 'test_v17.cjs', 'test_v18.cjs', 'test_v19.cjs', 'test_v20.cjs', 'test_v21.cjs', 'test_v22.cjs', 'test_v23.cjs', 'test_v24.cjs', 'test_v25.cjs', 'test_screen_tiers.cjs', 'backtest_v26.cjs', 'test_v26.cjs', 'backtest_v27.cjs', 'strategy_v27.cjs', 'test_v27.cjs', 'backtest_v28.cjs', 'risk_v28.cjs', 'test_v28.cjs', 'test_risk_v28.py', 'update_risk_v08.py', 'update_context_v07.py', 'test_fundamental_v19.py', 'backfill_fundamental_v19.py', 'fundamental_v19.cjs', 'backfill_fiveyear_v12.py']
   workflow_dispatch:
   schedule:
     - cron: '23 1,7,13,19 * * *'
@@ -16,7 +16,7 @@ concurrency:
 jobs:
   fiveyear:
     runs-on: ubuntu-latest
-    timeout-minutes: 150
+    timeout-minutes: 200
     outputs:
       deploy: ${{ steps.check.outputs.work }}
     steps:
@@ -26,7 +26,7 @@ jobs:
         env:
           EVENT: ${{ github.event_name }}
         run: |
-          if [ "$EVENT" = schedule ] && [ -f data/v12/progress.json ] && [ -f data/v19/progress.json ] && python -c 'import json,os; p=json.load(open("data/v12/progress.json")); f=json.load(open("data/v19/progress.json")); r=json.load(open("data/v12/backtest.json")) if os.path.exists("data/v12/backtest.json") else {}; assert (p.get("complete") and f.get("complete") and os.path.exists("data/v27/backtest.json") and json.load(open("data/v27/backtest.json")).get("engineVersion")==27 and json.load(open("data/v27/backtest.json")).get("actualEnd")==p.get("end") and os.path.exists("data/v26/backtest.json") and json.load(open("data/v26/backtest.json")).get("engineVersion")==26 and json.load(open("data/v26/backtest.json")).get("actualEnd")==p.get("end") and r.get("engineVersion")==25 and p.get("warmup",0)>=220 and r.get("archive",{}).get("warmup",0)>=220 and r.get("quoteComplete") and r.get("start")==p.get("start") and r.get("end")==p.get("end") and all(all(k in r.get("strategies",{}).get(m,{}) for k in ("balance19","balance20","balance21","balance22","balance23","attack24","balance24","guard24","ma200_25","pullback25","filter25")) for m in ("short","swing","long60","long120"))) or (p.get("stalledRuns",0)>=6 and f.get("stalledRuns",0)>=6) or p.get("attempts",0)>=80'; then
+          if [ "$EVENT" = schedule ] && [ -f data/v12/progress.json ] && [ -f data/v19/progress.json ] && python -c 'import json,os; p=json.load(open("data/v12/progress.json")); f=json.load(open("data/v19/progress.json")); r=json.load(open("data/v12/backtest.json")) if os.path.exists("data/v12/backtest.json") else {}; assert (p.get("complete") and f.get("complete") and os.path.exists("data/v28/backtest.json") and json.load(open("data/v28/backtest.json")).get("engineVersion")==28 and json.load(open("data/v28/backtest.json")).get("actualEnd")==p.get("end") and os.path.exists("data/v27/backtest.json") and json.load(open("data/v27/backtest.json")).get("engineVersion")==27 and json.load(open("data/v27/backtest.json")).get("actualEnd")==p.get("end") and os.path.exists("data/v26/backtest.json") and json.load(open("data/v26/backtest.json")).get("engineVersion")==26 and json.load(open("data/v26/backtest.json")).get("actualEnd")==p.get("end") and r.get("engineVersion")==25 and p.get("warmup",0)>=220 and r.get("archive",{}).get("warmup",0)>=220 and r.get("quoteComplete") and r.get("start")==p.get("start") and r.get("end")==p.get("end") and all(all(k in r.get("strategies",{}).get(m,{}) for k in ("balance19","balance20","balance21","balance22","balance23","attack24","balance24","guard24","ma200_25","pullback25","filter25")) for m in ("short","swing","long60","long120"))) or (p.get("stalledRuns",0)>=6 and f.get("stalledRuns",0)>=6) or p.get("attempts",0)>=80'; then
             echo "work=false" >> "$GITHUB_OUTPUT"
           else
             echo "work=true" >> "$GITHUB_OUTPUT"
@@ -41,7 +41,7 @@ jobs:
           node-version: '22'
       - name: Validate V1.4–V2.5 strategy rules
         if: steps.check.outputs.work == 'true'
-        run: node test_v14.cjs && node test_v15.cjs && node test_v16.cjs && node test_v17.cjs && node test_v18.cjs && node test_v19.cjs && node test_v20.cjs && node test_v21.cjs && node test_v22.cjs && node test_v23.cjs && node test_v24.cjs && node test_v25.cjs && node test_screen_tiers.cjs && node test_v26.cjs && node test_v27.cjs && python test_fundamental_v19.py
+        run: node test_v14.cjs && node test_v15.cjs && node test_v16.cjs && node test_v17.cjs && node test_v18.cjs && node test_v19.cjs && node test_v20.cjs && node test_v21.cjs && node test_v22.cjs && node test_v23.cjs && node test_v24.cjs && node test_v25.cjs && node test_screen_tiers.cjs && node test_v26.cjs && node test_v27.cjs && node test_v28.cjs && python test_risk_v28.py && python test_fundamental_v19.py
       - name: Collect two-year monthly quote and chip shards
         if: steps.check.outputs.work == 'true'
         continue-on-error: true
@@ -76,6 +76,37 @@ jobs:
               git push
             fi
           fi
+      - name: V2.8 repair official risk feeds
+        if: steps.check.outputs.work == 'true'
+        continue-on-error: true
+        timeout-minutes: 5
+        run: python -u update_risk_v08.py
+
+      - name: V2.8 daily dual risk scan
+        if: steps.check.outputs.work == 'true'
+        continue-on-error: true
+        timeout-minutes: 5
+        run: node backtest_v28.cjs --live
+
+      - name: V2.8 paired two-year comparative backtest
+        if: steps.check.outputs.work == 'true'
+        continue-on-error: true
+        timeout-minutes: 35
+        env:
+          NODE_OPTIONS: --max-old-space-size=4608
+        run: node backtest_v28.cjs
+
+      - name: Save V2.8 risk repair and independent report
+        if: steps.check.outputs.work == 'true'
+        run: |
+          if [ -f data/v08/risk.json ]; then git add data/v08/risk.json; fi
+          if [ -d data/v28 ]; then git add data/v28/; fi
+          if ! git diff --cached --quiet; then
+            git commit -m "Save V28 dual risk report and official source status"
+            git pull --rebase
+            git push
+          fi
+
       - name: V2.7 paired two-year backtest and loss attribution
         if: steps.check.outputs.work == 'true'
         continue-on-error: true
@@ -197,6 +228,12 @@ jobs:
             mkdir -p _site/data/v27
             for f in live.json backtest.json; do
               if [ -f "data/v27/$f" ]; then cp "data/v27/$f" _site/data/v27/; fi
+            done
+          fi
+          if [ -d data/v28 ]; then
+            mkdir -p _site/data/v28
+            for f in live.json backtest.json; do
+              if [ -f "data/v28/$f" ]; then cp "data/v28/$f" _site/data/v28/; fi
             done
           fi
           touch _site/.nojekyll

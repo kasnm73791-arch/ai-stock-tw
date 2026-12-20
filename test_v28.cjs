@@ -1,0 +1,14 @@
+const assert=require("node:assert/strict"),v=require("./risk_v28.cjs");
+const passing={entry:true,known:8,tier:"S"},green={level:"green",why:[]};
+assert.equal(v.combine(passing,{level:"gray"},green).risk,"blue");
+assert.equal(v.combine(passing,{level:"gray"},green).eligible,false);
+assert.equal(v.combine(passing,{level:"green"},green).eligible,true);
+assert.equal(v.combine(passing,{level:"red"},green).risk,"red");
+assert.equal(v.combine(passing,{level:"green"},{level:"gray"}).risk,"gray");
+assert.equal(v.combine({entry:false,known:8,tier:"B"},{level:"gray"},green).risk,"gray");
+assert.equal(v.combine(passing,{level:"gray"},{level:"yellow"}).risk,"yellow");
+const bars=Array.from({length:21},(_,i)=>[i,100,101,99,100,1e6]),chip=Array.from({length:5},()=>[1,1,1,1,1]);
+assert.equal(v.proxy({bars},20,chip).level,"green");assert.equal(v.proxy({bars},20,[]).level,"gray");
+chip[4]=[-1,-1,-1,-1,-1];assert.equal(v.proxy({bars},20,chip).level,"yellow");
+chip[3]=[-1,-1,-1,-1,-1];assert.equal(v.proxy({bars},20,chip).level,"orange");
+console.log("V28 independent risk and conservative missing-data tests passed");
