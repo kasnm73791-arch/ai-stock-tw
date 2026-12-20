@@ -2,7 +2,7 @@ name: V1.5 Five-Year Taiwan Stock Backtest
 on:
   push:
     branches: [main]
-    paths: ['.github/workflows/five-year.yml']
+    paths: ['.github/workflows/five-year.yml', 'index.html', 'backtest_v12.cjs', 'test_v15.cjs']
   workflow_dispatch:
   schedule:
     - cron: '23 1,7,13,19 * * *'
