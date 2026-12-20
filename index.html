@@ -8,7 +8,7 @@
 @media(max-width:720px){.stats{grid-template-columns:1fr 1fr}.layout{grid-template-columns:1fr}main{padding:12px}h1{font-size:23px}.panel{padding:12px}.metrics{grid-template-columns:repeat(2,minmax(0,1fr))}.stat strong{font-size:20px}canvas{height:210px}.tools{grid-template-columns:1fr 1fr}.nav button{padding:9px 3px;font-size:14px}}
 </style></head>
 <body>
-<header><div><b>台股 AI 智慧選股 V1.6</b><br><small>市場結構量化・攻守平衡・五年回測</small></div><button class="primary" id="refresh">更新</button></header>
+<header><div><b>台股 AI 智慧選股 V1.6</b><br><small>市場結構量化・攻守平衡・兩年回測</small></div><button class="primary" id="refresh">更新</button></header>
 <main>
 <h1>先驗證績效，再觀察進場</h1><p class="sub">回測與市場風險評估｜短線 / 波段</p>
 <div class="stats">
@@ -50,7 +50,7 @@
 </div></section>
 <section id="testPage">
 <div class="panel">
-<h2>五年歷史回測 V1.5｜攻守平衡</h2>
+<h2>兩年歷史回測 V1.6｜版本比較</h2>
 <h3>V1.6 市場結構量化對照</h3>
 <div class="banner warn" id="v16Status">等待新版回測報告，不以舊數值代替。</div>
 <div class="scroll"><table><thead><tr><th>版本／條件</th><th>總盈虧（元）</th><th>勝率</th><th>最大回撤</th><th>已平倉</th></tr></thead><tbody id="v16Rows"></tbody></table></div>
@@ -61,11 +61,11 @@
 <details><summary>V1.5 三種策略與資金配置</summary><p>三組各100萬元、最多5檔、同一行情與費稅滑價。不合格或缺資料不交易；有空位每天重掃仍符合三訊號者，禁止重複持股，短線／波段／長線退出後各冷卻3／5／10日。大盤未通過時，進攻型新買入時最多3檔且總部位不超過60%；平衡型新買入時最多2檔且不超過40%；防禦型停止新進場（已有持股不強制清空，按風控處理）。進攻、平衡、防禦預估單筆初始風險分別1.5%、1.2%、0.8%，並限制同產業檔數及開盤乖離；均非保證損失上限。以均線排列和動能辨識趨勢健康，健康時較寬移動停利，轉弱則縮窄保護；保護線只升不降。全部以訊號日收盤確認，下一交易日開盤模擬成交，不是自動下單。</p><p>回測長線用今日產業分類近似、未完整調整權息及下市；參數未經獨立樣本驗證。V1.5 的選股池允許持續符合訊號者，而原版只用新增訊號，差異本身是策略的一部分。</p></details>
 <div class="banner" id="v14Compare">等待相同區間的新版及原版回測結果。</div>
 <details><summary>V1.4 防虧損規則與限制</summary><p class="sub">原版與新版同一資料、100萬元和費稅滑價。新版從原移動停利訊號出發，大盤通過才允許新進場；排除技術紅燈、均線乖離過大、開盤跳空超過3%及ATR風險過大。依波動設定2.5–8%初始停損（各週期不同），每筆預估風險約資金1%，單檔至多20%、同產業最多2檔。最高收盤浮盈5／10／15／20%時，保護線至少升至-3／0／5／12%；20%後另追蹤最高收盤回落8%。五日內跌回突破壓力、產業或法人連續轉弱、或連續兩日大盤偏弱且浮虧，次日嘗試退出。長線無原突破壓力，使用均線、籌碼與大盤條件。全部使用盤後資訊，無盤中成交保證；跳空、跌停與費用可能使損失超過設定值。參數尚非獨立樣本驗證，不保證改善。</p></details>
-<p id="v12Period"></p><div class="banner warn" id="v12Status">五年資料準備中。</div>
+<p id="v12Period"></p><div class="banner warn" id="v12Status">兩年資料準備中。</div>
 <label>策略週期<select id="v12Mode"><option value="short">短線 5日</option><option value="swing">波段 15日</option><option value="long60">長線 60日</option><option value="long120">長線 120日</option></select></label>
 <div class="scroll"><table><thead><tr><th>策略</th><th>盈虧（元）</th><th>期末資產</th><th>報酬</th><th>勝率</th><th>已平倉</th><th>未平倉</th><th>最大回撤</th></tr></thead><tbody id="v12Rows"></tbody></table></div>
-<p class="sub">每組100萬元、最多5檔、同V1.1費稅滑價；收盤判定次日開盤嘗試成交。長線：價格高於MA60、MA60高於MA120、MA120轉升、60日報酬優於市場中位數及120日報酬為正；產業60／120日報酬優於市場且MA120廣度≥55%；近20日法人至少16日有資料且至少12日偏多；大盤MA120廣度≥50%、60日中位數為正。使用新符合條件的股票，固定停損12%、停利30%，移動停利組改以漲15%啟動、最高收盤回落8%退出，持有上限60或120日。V1.4與V1.5盤後候選另見長線選股頁；不是實際持股監控或自動下單。不同長短週期共同採150日行情暖機，長線籌碼另需20日。未取得逐日產業及公告、財報公布時點資料，使用現在產業分類近似；未完整調整權息、下市、最低手續費及成交深度。部分樣本不等於完整五年，回測非實際成交。</p>
-<details><summary>五年回測最近50筆交易紀錄</summary><label>策略<select id="v12Type"></select></label><p id="v12LogInfo"></p><div class="scroll"><table><thead><tr><th>股票</th><th>買進</th><th>退出</th><th>盈虧</th><th>報酬</th><th>原因</th></tr></thead><tbody id="v12Log"></tbody></table></div></details>
+<p class="sub">每組100萬元、最多5檔、同V1.1費稅滑價；收盤判定次日開盤嘗試成交。長線：價格高於MA60、MA60高於MA120、MA120轉升、60日報酬優於市場中位數及120日報酬為正；產業60／120日報酬優於市場且MA120廣度≥55%；近20日法人至少16日有資料且至少12日偏多；大盤MA120廣度≥50%、60日中位數為正。使用新符合條件的股票，固定停損12%、停利30%，移動停利組改以漲15%啟動、最高收盤回落8%退出，持有上限60或120日。V1.4與V1.5盤後候選另見長線選股頁；不是實際持股監控或自動下單。不同長短週期共同採150日行情暖機，長線籌碼另需20日。未取得逐日產業及公告、財報公布時點資料，使用現在產業分類近似；未完整調整權息、下市、最低手續費及成交深度。部分樣本不等於完整兩年，回測非實際成交。</p>
+<details><summary>兩年回測最近50筆交易紀錄</summary><label>策略<select id="v12Type"></select></label><p id="v12LogInfo"></p><div class="scroll"><table><thead><tr><th>股票</th><th>買進</th><th>退出</th><th>盈虧</th><th>報酬</th><th>原因</th></tr></thead><tbody id="v12Log"></tbody></table></div></details>
 </div><div class="panel"><h2>一年歷史回測 V1.1</h2>
 <p id="v11Period"></p><div class="banner warn" id="v11Status">等待一年行情與籌碼回補。</div>
 <label>回測區間<select id="v11Scope"><option value="annual">全年</option><option value="earlier">前段（排除曾用於優化的最近兩個月）</option></select></label>
@@ -1046,19 +1046,20 @@ function renderDefense(){
 }
 function renderV12(){
  const p=db?.v12Progress,r=db?.v12Report,m=$("v12Mode").value,rs=r?.strategies?.[m],cov=r?.coverage?.[m],types={...(m.startsWith("long")?V12_LONG_TYPES:V11_TYPES),defense:V14_LABEL,...V15_TYPES,...V16_TYPES},money=n=>Number.isFinite(n)?Math.round(n).toLocaleString("zh-TW"):"—";
- $("v12Period").textContent=p?p.start+" ～ "+p.end+(r?.actualFrom?"｜已模擬 "+r.actualFrom+" ～ "+r.actualEnd:"")+(cov?"｜共同樣本 "+cov.available+"/"+cov.total+" 日":""):"尚未建立五年區間";
- $("v12Status").textContent=!p?"五年回補排程準備中。":!r?.actualFrom?"回補中：連續行情 "+p.quoteDays+" 訊號日、法人 "+p.chipDays+" 日；不足暖機或尚未完成計算。":!p.complete||!r.quoteComplete||!cov||cov.available<cov.total?"部分區間／部分共同樣本，不可視為完整五年績效。行情 "+p.quoteDays+" 日、法人 "+p.chipDays+" 日、暖機 "+p.warmup+"/150 日" + (p.stalledRuns>=6?"；連續無進展，請手動檢查工作流程":"") + "。":"五年資料回補完成，仍為模擬績效。";
+ const scopeOK=p?.targetYears===2&&r?.start===p?.start&&r?.end===p?.end;
+ $("v12Period").textContent=p?.targetYears===2?p.start+" ～ "+p.end+(r?.actualFrom?"｜已模擬 "+r.actualFrom+" ～ "+r.actualEnd:"")+(cov?"｜共同樣本 "+cov.available+"/"+cov.total+" 日":""):"兩年目標待回補程序更新，以下保留原報表。";
+ $("v12Status").textContent=!p?"兩年回補排程準備中。":!r?.actualFrom?"回補中：連續行情 "+p.quoteDays+" 訊號日、法人 "+p.chipDays+" 日；不足暖機或尚未完成計算。":!scopeOK||!p.complete||!r.quoteComplete||!cov||cov.available<cov.total?"部分區間／部分共同樣本，不可視為完整兩年績效。行情 "+p.quoteDays+" 日、法人 "+p.chipDays+" 日、暖機 "+p.warmup+"/150 日" + (p.stalledRuns>=6?"；連續無進展，請手動檢查工作流程":"") + "。":"兩年資料回補完成，仍為模擬績效。";
  $("v12Rows").innerHTML=Object.entries(types).map(([k,n])=>{const x=rs?.[k];return '<tr><td>'+esc(n)+'</td>'+(x?'<td class="'+cls(x.pnl)+'">'+money(x.pnl)+'</td><td>'+money(x.end)+'</td><td>'+signed(x.ret)+'</td><td>'+pct(x.win)+'</td><td>'+x.trades+'</td><td>'+x.open+'</td><td>'+pct(x.dd)+'</td>':'<td colspan="7">尚無可驗證結果</td>')+'</tr>'}).join("");
  const versions={trail:"原版移動停利",defense:"V1.4 智慧防虧損",...V15_TYPES},ready=Object.keys(V15_TYPES).every(k=>rs?.[k]);
- $("v15Status").textContent=ready?"同區間研究比較（尚無獨立驗證，不取代舊策略）｜"+r.actualFrom+" ～ "+r.actualEnd+"｜"+(p?.complete&&r.quoteComplete&&cov?.available===cov?.total?"資料覆蓋完成":"部分區間，不是完整五年"):"V1.5 報表尚待回測，以下舊版數值僅為對照。";
+ $("v15Status").textContent=ready?"同區間研究比較（尚無獨立驗證，不取代舊策略）｜"+r.actualFrom+" ～ "+r.actualEnd+"｜"+(scopeOK&&p?.complete&&r.quoteComplete&&cov?.available===cov?.total?"資料覆蓋完成":"部分區間，不是完整兩年"):"V1.5 報表尚待回測，以下舊版數值僅為對照。";
  $("v15Rows").innerHTML=Object.entries(versions).map(([k,n])=>{const x=rs?.[k];return "<tr><td>"+esc(n)+"</td>"+(x?'<td class="'+cls(x.pnl)+'">'+money(x.pnl)+'</td><td>'+money(x.realized)+'</td><td>'+pct(x.win)+'</td><td>'+pct(x.dd)+'</td><td>'+x.trades+'</td><td>'+pct(x.meanInvested)+'</td>':'<td colspan="6">等待結果</td>')+"</tr>"}).join("");
  const v16ready=r?.engineVersion===16&&Object.keys(V16_TYPES).every(k=>rs?.[k]);
- $("v16Status").textContent=v16ready?"同區間："+r.actualFrom+" ～ "+r.actualEnd+"｜共同樣本 "+cov.available+"/"+cov.total+" 日｜"+(p?.complete&&r.quoteComplete&&cov.available===cov.total?"五年覆蓋完成":"部分區間，非完整五年")+"｜日K成本代理，非盤中VWAP":"新版尚待真實回測；舊版結果保留。";
+ $("v16Status").textContent=v16ready?"同區間："+r.actualFrom+" ～ "+r.actualEnd+"｜共同樣本 "+cov.available+"/"+cov.total+" 日｜"+(p?.complete&&r.quoteComplete&&cov.available===cov.total?"兩年覆蓋完成":"部分區間，非完整兩年")+"｜日K成本代理，非盤中VWAP":"新版尚待真實回測；舊版結果保留。";
  $("v16Rows").innerHTML=Object.entries({balance:"V1.5 平衡（基準）",...V16_TYPES}).map(([k,n])=>{const x=rs?.[k];return '<tr><td>'+esc(n)+'</td>'+(x?'<td class="'+cls(x.pnl)+'">'+money(x.pnl)+'</td><td>'+pct(x.win)+'</td><td>'+pct(x.dd)+'</td><td>'+x.trades+'</td>':'<td colspan="4">待計算</td>')+'</tr>'}).join("");
  const labels={base:"平衡型（基準）",noRefill:"不動態補位",strictMarket:"大盤偏弱不新進場",earlyTrail:"改用V1.4停利"};
  $("v15Ablation").innerHTML=Object.entries(labels).map(([k,n])=>{let x=k==="base"?rs?.balance:r?.ablation?.[m]?.[k];return "<tr><td>"+esc(n)+"</td>"+(x?'<td class="'+cls(x.pnl)+'">'+money(x.pnl)+'</td><td>'+pct(x.win)+'</td><td>'+pct(x.dd)+'</td>':'<td colspan="3">等待結果</td>')+"</tr>"}).join("");
  const old=rs?.trail,next=rs?.defense;
- $("v14Compare").textContent=old&&next?"同區間比較｜原版 → V1.4｜勝率 "+pct(old.win)+" → "+pct(next.win)+"｜總盈虧 "+money(old.pnl)+" → "+money(next.pnl)+" 元｜已實現 "+money(old.realized)+" → "+money(next.realized)+" 元｜最大回撤 "+pct(old.dd)+" → "+pct(next.dd)+"｜已平倉 "+old.trades+" → "+next.trades+" 筆"+(p?.complete&&r.quoteComplete&&cov?.available===cov?.total?"":"｜部分樣本，非五年完整績效"):"V1.4 防虧損比較等待新報表；原資料保留。";
+ $("v14Compare").textContent=old&&next?"同區間比較｜原版 → V1.4｜勝率 "+pct(old.win)+" → "+pct(next.win)+"｜總盈虧 "+money(old.pnl)+" → "+money(next.pnl)+" 元｜已實現 "+money(old.realized)+" → "+money(next.realized)+" 元｜最大回撤 "+pct(old.dd)+" → "+pct(next.dd)+"｜已平倉 "+old.trades+" → "+next.trades+" 筆"+(p?.complete&&r.quoteComplete&&cov?.available===cov?.total?"":"｜部分樣本，非兩年完整績效"):"V1.4 防虧損比較等待新報表；原資料保留。";
  const select=$("v12Type"),prev=select.value;select.innerHTML=Object.entries(types).map(([k,n])=>'<option value="'+k+'">'+esc(n)+'</option>').join("");if(types[prev])select.value=prev;else select.value=m.startsWith("long")?"triple":"s";
  const x=rs?.[select.value];
  $("v12LogInfo").textContent=x?"已實現 "+money(x.realized)+" 元｜獲利 "+x.wins+" 筆／虧損 "+x.losses+" 筆｜平均獲利 "+signed(x.avgWin)+"／平均虧損 "+signed(x.avgLoss)+"｜未平倉 "+x.open+" 筆":"尚無交易紀錄";
