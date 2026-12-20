@@ -27,3 +27,25 @@ assert.ok(report.strategies.long60.matched25&&report.strategies.long60.filter25)
 const old=get("v12SimReport")(db,days,days,dates[150],dates.at(-1),false);
 assert.ok(!old.strategies.long60.pullback25);assert.equal(old.strategies.long60.attack.pnl,report.strategies.long60.attack.pnl);
 console.log("V2.5: 220-day warmup, liquidity/gaps, MA slope/cross/rebound, next-open gate, no lookahead, 4 horizons, missing vs no-trade, matched period and old strategy identity passed");
+
+// UI-only observation score; not consumed by entry gates or simulator.
+const obs=get("observationScore"),stockObs=get("stockObservation");
+assert.equal(obs(1,90,.8278965129358831),93);
+assert.equal(obs(1,0,.8278965129358831),57);
+assert.equal(obs(1,null,.8278965129358831),null);
+assert.equal(obs(null,90,.8278965129358831),null);
+assert.equal(obs(1,90,null),null);
+assert.equal(obs(1,101,.9),null);
+assert.equal(obs(0,0,0),0);
+const obsDates=Array.from({length:65},(_,i)=>new Date(Date.UTC(2026,0,i+1)).toISOString().slice(0,10));
+const obsBars=obsDates.map((d,i)=>[i,100,101,99,100,200000]);
+const fund={industry:"37",revYoY:.2093,eps:25.69,epsGrowth:.0677,gross:null,op:.1446,roe:.2014,debt:.3553,current:2.3735,fcf:null,pe:11.366,pb:2.502,peerPE:11.366};
+const mom={rank:.8278965129358831,p:100};
+const noPattern=stockObs(obsBars,obsDates,fund,mom,"short");
+assert.equal(noPattern.patternKnown,true);assert.equal(noPattern.patternPoints,0);assert.equal(noPattern.sc.count,9);assert.equal(noPattern.sc.fcfKnown,false);assert.equal(noPattern.score,57);
+const missingPattern=stockObs(obsBars.slice(1),obsDates,fund,mom,"short");
+assert.equal(missingPattern.patternKnown,false);assert.equal(missingPattern.score,null);
+const stale=stockObs(obsBars,obsDates,fund,{...mom,p:99},"short");assert.equal(stale.rank,null);assert.equal(stale.score,null);
+assert.equal(stockObs(obsBars,obsDates,null,mom,"short").score,null);
+assert.equal(stockObs(obsBars.slice(0,-1),obsDates,fund,mom,"short").score,null);
+console.log("Observation UI: exact 6670 scoring, known no-pattern vs missing, incomplete fundamental, price/date mismatch passed");
