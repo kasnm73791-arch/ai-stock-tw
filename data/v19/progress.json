@@ -1,1 +1,1 @@
-{"stalledRuns":0,"expected":146,"downloaded":144,"complete":false,"failures":["balance 2022-12-31 上市: <urlopen error timed out>","balance 2021-03-31 上市: <urlopen error timed out>"],"parserVersion":21,"method":"historical MOPS aggregates; publication-lag approximation; restatements possible"}
+{"stalledRuns":0,"expected":146,"downloaded":146,"complete":true,"failures":[],"parserVersion":21,"method":"historical MOPS aggregates; publication-lag approximation; restatements possible"}
