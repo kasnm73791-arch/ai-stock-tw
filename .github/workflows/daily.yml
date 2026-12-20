@@ -255,6 +255,11 @@ jobs:
         timeout-minutes: 4
         run: python -u update_events_v30.py
 
+      - name: V3.0 official monthly revenue lookup
+        continue-on-error: true
+        timeout-minutes: 2
+        run: python -u update_revenue_radar.py
+
       - name: V3.0 catalyst daily scan
         continue-on-error: true
         timeout-minutes: 5
@@ -352,7 +357,7 @@ jobs:
           fi
           if [ -d data/v30 ]; then
             mkdir -p _site/data/v30
-            for f in live.json backtest.json events.json; do
+            for f in live.json backtest.json events.json revenue.json; do
               if [ -f "data/v30/$f" ]; then cp "data/v30/$f" _site/data/v30/; fi
             done
           fi

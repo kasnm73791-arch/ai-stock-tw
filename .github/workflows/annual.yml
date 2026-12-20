@@ -121,7 +121,7 @@ jobs:
           fi
           if [ -d data/v30 ]; then
             mkdir -p _site/data/v30
-            for f in live.json backtest.json events.json; do
+            for f in live.json backtest.json events.json revenue.json; do
               if [ -f "data/v30/$f" ]; then cp "data/v30/$f" _site/data/v30/; fi
             done
           fi
@@ -155,3 +155,4 @@ jobs:
       - name: Deploy
         id: publish
         uses: actions/deploy-pages@v4
+

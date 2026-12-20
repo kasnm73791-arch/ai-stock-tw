@@ -2,7 +2,7 @@ name: V3.2.1 Two-Year Taiwan Stock Backtest
 on:
   push:
     branches: [main]
-    paths: ['.github/workflows/five-year.yml', 'index.html', 'backtest_v12.cjs', 'test_v15.cjs', 'test_v16.cjs', 'test_v17.cjs', 'test_v18.cjs', 'test_v19.cjs', 'test_v20.cjs', 'test_v21.cjs', 'test_v22.cjs', 'test_v23.cjs', 'test_v24.cjs', 'test_v25.cjs', 'test_screen_tiers.cjs', 'backtest_v26.cjs', 'test_v26.cjs', 'backtest_v27.cjs', 'strategy_v27.cjs', 'test_v27.cjs', 'macro_v32.cjs', 'paper_v32.cjs', 'update_macro_v32.py', 'test_v32.cjs', 'test_macro_v32.py', 'backtest_v31.cjs', 'growth_v31.cjs', 'backfill_growth_v31.py', 'test_v31.cjs', 'backtest_v30.cjs', 'strategy_v30.cjs', 'update_events_v30.py', 'test_v30.cjs', 'test_events_v30.py', 'backtest_v29.cjs', 'launch_v29.cjs', 'test_v29.cjs', 'backtest_v28.cjs', 'risk_v28.cjs', 'test_v28.cjs', 'test_risk_v28.py', 'update_risk_v08.py', 'update_context_v07.py', 'test_fundamental_v19.py', 'backfill_fundamental_v19.py', 'fundamental_v19.cjs', 'backfill_fiveyear_v12.py', 'backfill_context_v10.py', 'push_checkpoint.sh', 'test_archive_repair.py']
+    paths: ['.github/workflows/five-year.yml', 'index.html', 'backtest_v12.cjs', 'test_v15.cjs', 'test_v16.cjs', 'test_v17.cjs', 'test_v18.cjs', 'test_v19.cjs', 'test_v20.cjs', 'test_v21.cjs', 'test_v22.cjs', 'test_v23.cjs', 'test_v24.cjs', 'test_v25.cjs', 'test_screen_tiers.cjs', 'backtest_v26.cjs', 'test_v26.cjs', 'backtest_v27.cjs', 'strategy_v27.cjs', 'test_v27.cjs', 'macro_v32.cjs', 'paper_v32.cjs', 'update_macro_v32.py', 'test_v32.cjs', 'test_macro_v32.py', 'backtest_v31.cjs', 'growth_v31.cjs', 'backfill_growth_v31.py', 'test_v31.cjs', 'backtest_v30.cjs', 'strategy_v30.cjs', 'update_events_v30.py', 'update_revenue_radar.py', 'test_v30.cjs', 'test_events_v30.py', 'backtest_v29.cjs', 'launch_v29.cjs', 'test_v29.cjs', 'backtest_v28.cjs', 'risk_v28.cjs', 'test_v28.cjs', 'test_risk_v28.py', 'update_risk_v08.py', 'update_context_v07.py', 'test_fundamental_v19.py', 'backfill_fundamental_v19.py', 'fundamental_v19.cjs', 'backfill_fiveyear_v12.py', 'backfill_context_v10.py', 'push_checkpoint.sh', 'test_archive_repair.py']
   workflow_dispatch:
   schedule:
     - cron: '23 1,7,13,19 * * *'
@@ -14,7 +14,110 @@ concurrency:
   group: tw-stock-v03
   cancel-in-progress: false
 jobs:
+  radar-package:
+    if: github.event_name == 'push' && startsWith(github.event.head_commit.message, 'Fix radar lookup only:')
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          ref: main
+      - uses: actions/configure-pages@v5
+      - name: Prepare website
+        run: |
+          mkdir -p _site/data/v03
+          cp index.html sw.js manifest.webmanifest _site/
+          cp data/v03/history.json _site/data/v03/
+          if [ -f data/v07/context.json ]; then
+            mkdir -p _site/data/v07
+            cp data/v07/context.json _site/data/v07/
+          fi
+          if [ -f data/v08/risk.json ]; then
+            mkdir -p _site/data/v08
+            cp data/v08/risk.json _site/data/v08/
+          fi
+          if [ -f data/v09/resonance.json ]; then
+            mkdir -p _site/data/v09
+            cp data/v09/resonance.json _site/data/v09/
+          fi
+          if [ -f data/v10/backtest.json ]; then
+            mkdir -p _site/data/v10
+            cp data/v10/backtest.json _site/data/v10/
+          fi
+          if [ -d data/v11 ]; then
+            mkdir -p _site/data/v11
+            for f in progress.json backtest.json; do
+              if [ -f "data/v11/$f" ]; then cp "data/v11/$f" _site/data/v11/; fi
+            done
+          fi
+          if [ -d data/v12 ]; then
+            mkdir -p _site/data/v12
+            for f in progress.json backtest.json live.json; do
+              if [ -f "data/v12/$f" ]; then cp "data/v12/$f" _site/data/v12/; fi
+            done
+          fi
+          if [ -d data/v26 ]; then
+            mkdir -p _site/data/v26
+            for f in live.json backtest.json; do
+              if [ -f "data/v26/$f" ]; then cp "data/v26/$f" _site/data/v26/; fi
+            done
+          fi
+          if [ -d data/v27 ]; then
+            mkdir -p _site/data/v27
+            for f in live.json backtest.json; do
+              if [ -f "data/v27/$f" ]; then cp "data/v27/$f" _site/data/v27/; fi
+            done
+          fi
+          if [ -d data/v28 ]; then
+            mkdir -p _site/data/v28
+            for f in live.json backtest.json; do
+              if [ -f "data/v28/$f" ]; then cp "data/v28/$f" _site/data/v28/; fi
+            done
+          fi
+          if [ -d data/v29 ]; then
+            mkdir -p _site/data/v29
+            for f in live.json backtest.json; do
+              if [ -f "data/v29/$f" ]; then cp "data/v29/$f" _site/data/v29/; fi
+            done
+          fi
+          if [ -d data/v30 ]; then
+            mkdir -p _site/data/v30
+            for f in live.json backtest.json events.json revenue.json; do
+              if [ -f "data/v30/$f" ]; then cp "data/v30/$f" _site/data/v30/; fi
+            done
+          fi
+          if [ -d data/v31 ]; then
+            mkdir -p _site/data/v31
+            for f in live.json backtest.json progress.json price-progress.json; do
+              if [ -f "data/v31/$f" ]; then cp "data/v31/$f" _site/data/v31/; fi
+            done
+          fi
+          if [ -d data/v32 ]; then
+            mkdir -p _site/data/v32
+            for f in live.json backtest.json paper.json; do
+              if [ -f "data/v32/$f" ]; then cp "data/v32/$f" _site/data/v32/; fi
+            done
+          fi
+          touch _site/.nojekyll
+
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: _site
+
+  radar-deploy:
+    needs: radar-package
+    if: needs.radar-package.result == 'success'
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.publish.outputs.page_url }}
+    steps:
+      - name: Deploy radar-only update
+        id: publish
+        uses: actions/deploy-pages@v4
+
   fiveyear:
+    if: github.event_name != 'push' || !startsWith(github.event.head_commit.message, 'Fix radar lookup only:')
     runs-on: ubuntu-latest
     timeout-minutes: 355
     outputs:
@@ -125,6 +228,12 @@ jobs:
         continue-on-error: true
         timeout-minutes: 4
         run: python -u update_events_v30.py
+
+      - name: V3.0 official monthly revenue lookup
+        if: steps.check.outputs.work == 'true'
+        continue-on-error: true
+        timeout-minutes: 2
+        run: python -u update_revenue_radar.py
 
       - name: V3.0 catalyst daily scan
         if: steps.check.outputs.work == 'true'
@@ -365,7 +474,7 @@ jobs:
           fi
           if [ -d data/v30 ]; then
             mkdir -p _site/data/v30
-            for f in live.json backtest.json events.json; do
+            for f in live.json backtest.json events.json revenue.json; do
               if [ -f "data/v30/$f" ]; then cp "data/v30/$f" _site/data/v30/; fi
             done
           fi
