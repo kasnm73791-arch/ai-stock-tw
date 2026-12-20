@@ -49,7 +49,23 @@ async function live(){
   const styles=["attack","balance","guard"],labels={attack:"進攻",balance:"平衡",guard:"防禦"},short=styles.filter(k=>pass("short",k)).map(k=>labels[k]),swing=styles.filter(k=>pass("swing",k)).map(k=>labels[k]);
   if(short.length||swing.length)momentumCandidates.push({...x,p:price,rank:m.momentum.rank,label:fn("v20Label")(m.momentum,f,date),short,swing});
  }
- save("live",{version:12,engineVersion:20,momentumCandidates,date,fundamentals:f19,momentum:Object.fromEntries(momentum),v20Counts:Object.fromEntries(["attack","balance","guard"].map(k=>[k,rows.filter(x=>x.v20[k]).length])),v19Counts:Object.fromEntries(["attack","balance","guard"].map(k=>[k,rows.filter(x=>x.v19[k]).length])),v18Counts:Object.fromEntries(["attack","balance","guard"].map(k=>[k,rows.filter(x=>x.v18[k]).length])),v17Counts:Object.fromEntries(["attack","balance","guard"].map(k=>[k,rows.filter(x=>x.v17[k]).length])),v16Counts:Object.fromEntries(["attack","balance","guard"].map(k=>[k,rows.filter(x=>x.v16[k]).length])),v15Counts:Object.fromEntries(["attack","balance","guard"].map(k=>[k,rows.filter(x=>x.v15[k]).length])),v14Count:rows.filter(x=>x.v14.ok).length,total:rows.length,triple:rows.filter(x=>x.sectorStrong&&x.chipStrong&&x.risk!=="red").length,marketOK:d.marketOK,coverage:d.coverage,rows:rows.slice(0,100)});
+ const patternCandidates=[];
+ for(const x of current.v21Watch||[]){const m=current.v21Meta.get(x.id),f=f19[x.id],price=q.get(x.id)?.[4],risk=def.map.get(x.id)?.level||"gray",p=m.pattern;
+  const frac=(mode,k)=>fn("v15EntryGate")({...m,red:m.red||risk==="red"||risk==="gray"},price,price,mode,k,current.marketOK);
+  const styles=["attack","balance","guard"],passed=[];
+  for(const mode of ["short","swing"])for(const k of styles){const fraction=frac(mode,k);
+    if(fraction!==null&&fn("v17Gate")(m.structure,mode,current.marketOK,price)&&fn("v19Price")(m.action,mode,price)&&fn("v19Gate")(f,mode,k)&&fn("v21Gate")(p,m.momentum,mode,k,price,fraction))passed.push((mode==="short"?"短":"波")+({attack:"進攻",balance:"平衡",guard:"防禦"})[k]);
+  }
+  const rr=fn("v21RR")(p,price,frac("swing","balance"));
+  patternCandidates.push({...x,...p,rr,status:passed.length?passed.join("／"):!p.breakout?"蓄勢觀察":!fn("v19Score")(f,"swing")?.core?"突破觀察／財報不足":"突破觀察／風控未過"});
+ }
+ // Include long-only candidates with completed weekly alignment and 60/120 same entry rules.
+ for(const x of rows){const p=fn("v21Pattern")(book.get(x.id)?.bars,dates),m=x.momentum;if(!p?.breakout||!p.weekly||!m||!x.sectorStrong||!x.chipStrong)continue;
+  const meta={atr:x.v14.atr,industry:x.industry,ma:x.m60,red:x.risk==="red"||x.risk==="gray"},styles=["attack","balance","guard"],passed=styles.filter(k=>{const fr=fn("v15EntryGate")(meta,x.p,x.p,"long60",k,d.adequate?d.marketOK:null);return x.v19[k]&&fr!==null&&fn("v21Gate")(p,m,"long60",k,x.p,fr)});
+  if(passed.length){const found=patternCandidates.find(z=>z.id===x.id),label="長"+passed.map(k=>({attack:"進攻",balance:"平衡",guard:"防禦"})[k]).join("／");if(found)found.status+="／"+label;else patternCandidates.push({id:x.id,name:x.name,...p,rr:fn("v21RR")(p,x.p,fn("v15EntryGate")(meta,x.p,x.p,"long60","balance",d.adequate?d.marketOK:null)),status:label});}
+ }
+ patternCandidates.sort((a,b)=>b.score-a.score||a.id.localeCompare(b.id));
+ save("live",{version:12,engineVersion:21,patternCandidates,momentumCandidates,date,fundamentals:f19,momentum:Object.fromEntries(momentum),v20Counts:Object.fromEntries(["attack","balance","guard"].map(k=>[k,rows.filter(x=>x.v20[k]).length])),v19Counts:Object.fromEntries(["attack","balance","guard"].map(k=>[k,rows.filter(x=>x.v19[k]).length])),v18Counts:Object.fromEntries(["attack","balance","guard"].map(k=>[k,rows.filter(x=>x.v18[k]).length])),v17Counts:Object.fromEntries(["attack","balance","guard"].map(k=>[k,rows.filter(x=>x.v17[k]).length])),v16Counts:Object.fromEntries(["attack","balance","guard"].map(k=>[k,rows.filter(x=>x.v16[k]).length])),v15Counts:Object.fromEntries(["attack","balance","guard"].map(k=>[k,rows.filter(x=>x.v15[k]).length])),v14Count:rows.filter(x=>x.v14.ok).length,total:rows.length,triple:rows.filter(x=>x.sectorStrong&&x.chipStrong&&x.risk!=="red").length,marketOK:d.marketOK,coverage:d.coverage,rows:rows.slice(0,100)});
  console.log("Long live scan",date,rows.length);
 }
 async function main(){
@@ -73,7 +89,7 @@ async function main(){
   const features=x.changed.map(item=>feature(item,i,true)).filter(Boolean),alerts=alertFn(features,previousAlerts);previousAlerts=alerts;
   daily[i]=shortFn(i,dates,features,alerts,book,context.profiles,chips,watch);
   longDays[i]=longFn(i,dates,book,context.profiles,chips,prevLong);
-  if(fundamentals.archiveCount){const snap=fundamentals.snapshot(ds,x.map,context.profiles);for(const day of [daily[i],longDays[i]])for(const meta of [day?.v15Meta,day?.v20Meta])for(const [id,f] of meta||[])f.fundamental=snap[id]}
+  if(fundamentals.archiveCount){const snap=fundamentals.snapshot(ds,x.map,context.profiles);for(const day of [daily[i],longDays[i]])for(const meta of [day?.v15Meta,day?.v20Meta,day?.v21Meta])for(const [id,f] of meta||[])f.fundamental=snap[id]}
   if(i%50===0)console.log("V12 scan",i,dates.length,ds);
  }
  const report=fn("v12SimReport")({dates,quotes},daily,longDays,p.start,p.end,p.quoteComplete);

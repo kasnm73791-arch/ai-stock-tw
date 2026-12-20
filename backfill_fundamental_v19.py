@@ -57,7 +57,7 @@ ALIASES={
  "eps":("基本每股盈餘元","基本每股盈餘","每股盈餘元"),
  "assets":("資產總額","資產總計","資產合計"),
  "liabilities":("負債總額","負債總計","負債合計"),
- "equity":("權益總額","權益總計","權益合計","歸屬於母公司業主之權益合計"),
+ "equity":("權益總額","權益總計","權益合計"),
  "ca":("流動資產","流動資產合計","流動資產總額"),
  "cl":("流動負債","流動負債合計","流動負債總額"),
  "bvps":("每股參考淨值","每股參考淨值元","每股淨值元")
@@ -70,13 +70,20 @@ def parse_quarter(html,market,kind):
         if "公司代號" in rr:
             ididx=rr.index("公司代號");n=len(r);cols={}
             for key in fields:
-                ids=[i for i,x in enumerate(rr) if x in ALIASES[key]]
-                if len(ids)==1:cols[key]=ids[0]
+                # Distinguish total vs parent-only equity and income by priority,
+                # but refuse duplicate instances of the same exact header.
+                for alias in ALIASES[key]:
+                    ids=[i for i,x in enumerate(rr) if x==alias]
+                    if len(ids)==1:cols[key]=ids[0];break
+                    if len(ids)>1:break
             continue
         if not cols or len(r)!=n or not re.fullmatch(r"\d{4,6}",r[ididx]):continue
         v={k:number(r[i]) for k,i in cols.items()};v={k:x for k,x in v.items() if x is not None}
         if kind=="income" and not ("eps" in v and "revenue" in v):continue
-        if kind=="balance" and not all(k in v for k in ("assets","liabilities","equity")):continue
+        if kind=="balance":
+            if not all(k in v for k in ("assets","liabilities","equity")):continue
+            # Assets = liabilities + total equity (allow reported unit rounding).
+            if v["assets"]<=0 or v["liabilities"]<0 or abs(v["assets"]-v["liabilities"]-v["equity"])>max(2,v["assets"]*.005):continue
         out[market+":"+r[ididx]]=v
     return out
 def load(p):
@@ -124,5 +131,5 @@ def collect():
             errors.append(f"{kind} {date} {market}: {str(e)[:120]}");print(errors[-1],flush=True)
         time.sleep(2)
     prior=load(ROOT/"progress.json");stalled=0 if done>prior.get("downloaded",0) else prior.get("stalledRuns",0)+1
-    save(ROOT/"progress.json",{"stalledRuns":stalled,"expected":expected,"downloaded":done,"complete":done==expected,"failures":errors[:40],"method":"historical MOPS aggregates; publication-lag approximation; restatements possible"})
+    save(ROOT/"progress.json",{"stalledRuns":stalled,"expected":expected,"downloaded":done,"complete":done==expected,"failures":errors[:40],"parserVersion":21,"method":"historical MOPS aggregates; publication-lag approximation; restatements possible"})
 if __name__=="__main__":collect()

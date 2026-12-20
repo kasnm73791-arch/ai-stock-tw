@@ -14,12 +14,14 @@ try{
  write("income","2024-03-31","2024-06-14",{eps:1,net:10});
  write("income","2025-03-31","2025-06-14",{eps:2,net:20,revenue:100,op:15,gross:30});
  write("balance","2025-03-31","2025-06-14",{assets:100,liabilities:40,equity:60,ca:25,cl:10});
+ write("income","2025-06-30","2025-08-15",{eps:3,net:30,revenue:150,op:20,gross:50});
  const src=require("./fundamental_v19.cjs").createFundamentals(d);
  assert.equal(src.raw("2025-04-20","上市","上市:A").revYoY,null);
  assert.equal(src.raw("2025-04-21","上市","上市:A").revYoY,.2);
  assert.equal(src.raw("2025-06-14","上市","上市:A").eps,null);
  const x=src.raw("2025-06-15","上市","上市:A");assert.equal(x.eps,5);assert.equal(x.op,.15);assert.equal(x.roe,50/60);assert.equal(x.fcf,null);
  assert.equal(src.raw("2025-12-31","上市","上市:A").revYoY,null);
+ assert.equal(src.raw("2025-08-20","上市","上市:A").quarter,"2025-03-31");
 }finally{fs.rmSync(d,{recursive:true,force:true})}
 const dates=["2026-01-01","2026-01-02","2026-01-05"],quotes=dates.map((d,i)=>new Map([["A",[i,100,104,98,100,100]]]));
 const meta={atr:1,ma:100,industry:"24",red:false,structure:{priceOK:true,costOK:true,cost:100,clv:.8},action:a,fundamental:f};

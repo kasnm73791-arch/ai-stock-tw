@@ -26,8 +26,12 @@ function createFundamentals(dir="data/v19/archive"){
   return [a,b,c].every(finite)?a+b-c:null;
  }
  function raw(date,market,id){
-  const r=latest("revenue",market,date,85),i=latest("income",market,date,205),b=latest("balance",market,date,205);
-  const rev=r?.rows[id],p=i&&b&&i.period===b.period?i.period:null;
+  const r=latest("revenue",market,date,85);
+  // A newly released income report must not invalidate the older, still timely
+  // matched balance/income period. Pair same-period historical rows for this
+  // issuer, requiring both availability proxies to precede the signal date.
+  const i=archives.income.findLast(x=>x.market===market&&x.available<date&&lag(date,x.period)<=205&&x.rows[id]&&get("balance",market,x.period,date)?.rows[id]);
+  const b=i?get("balance",market,i.period,date):null,rev=r?.rows[id],p=i&&b?i.period:null;
   const inc=p?i.rows[id]:null,bal=p?b.rows[id]:null;
   const ttm=(key)=>p?trailing("income",market,p,date,id,key):null;
   const eps=ttm("eps"),epsPrev=p?trailing("income",market,old(p,1),date,id,"eps"):null;
