@@ -49,3 +49,36 @@ const stale=stockObs(obsBars,obsDates,fund,{...mom,p:99},"short");assert.equal(s
 assert.equal(stockObs(obsBars,obsDates,null,mom,"short").score,null);
 assert.equal(stockObs(obsBars.slice(0,-1),obsDates,fund,mom,"short").score,null);
 console.log("Observation UI: exact 6670 scoring, known no-pattern vs missing, incomplete fundamental, price/date mismatch passed");
+
+// Entry timing is a separate research diagnostic, not observation-score or entry gate.
+const timingRR=get("timingRiskReward"),grade=get("timingGrade"),status=get("timingStatus"),timing=get("stockTiming");
+const rr6670=timingRR(292,274.5,310.5);
+assert.ok(rr6670.rr>.81&&rr6670.rr<.83);
+assert.ok(timingRR(288,274.5,310.5).rr>1.25);
+assert.equal(timingRR(310.5,274.5,310.5).invalid,true);
+assert.equal(timingRR(274.5,274.5,310.5).invalid,true);
+assert.equal(timingRR(292,null,310.5).rr,null);
+const keys=["market","trend","trigger","volume","chip","rr"],parts=keys.map(key=>({key,pass:true}));
+const change=(...changes)=>parts.map(p=>({...p,pass:changes.find(c=>c[0]===p.key)?.[1]??p.pass}));
+assert.equal(grade(parts,1.3,false,false).grade,"強");
+assert.equal(grade(parts,rr6670.rr,false,false).grade,"弱");
+assert.equal(grade(change(["market",false],["rr",false]),1.02,false,false).grade,"中");
+assert.equal(grade(parts.map(p=>p.key==="chip"?{...p,pass:null}:p),1.3,false,false).grade,"待確認");
+assert.equal(grade(change(["trigger",false]),1.3,false,false).grade,"弱");
+assert.equal(grade(parts,1.3,false,true).grade,"弱");
+assert.equal(grade(parts,1.3,true,false).grade,"弱");
+assert.match(status("強","gray",true),/僅觀察/);
+assert.match(status("強","red",true),/暫停/);
+assert.match(status("強","green",false),/僅供回顧/);
+assert.match(status("強","green",true),/重驗/);
+const emptyTiming=timing({});
+assert.equal(emptyTiming.grade,"待確認");assert.equal(emptyTiming.known,0);assert.equal(emptyTiming.score,null);
+const flatTiming=timing({bars:obsBars,dates:obsDates,market:{count:600,breadth:.6,median20:.03},chipInfo:{chip:[1,1,1,1,1],chipDays:5,positiveDays:4},fresh:true,risk:"gray"});
+assert.equal(flatTiming.grade,"弱");
+assert.equal(flatTiming.parts.find(p=>p.key==="chip").pass,true);
+assert.match(flatTiming.status,/僅觀察/);
+const noChip=timing({bars:obsBars,dates:obsDates,market:{count:600,breadth:.6,median20:.03}});
+assert.equal(noChip.parts.find(p=>p.key==="chip").pass,null);
+const staleBar=timing({bars:obsBars.slice(0,-1),dates:obsDates});
+assert.equal(staleBar.price,null);assert.equal(staleBar.grade,"待確認");
+console.log("Timing UI: fee-adjusted 6670 scenario, strength/weakness, risk overrides, missing/stale inputs passed");
