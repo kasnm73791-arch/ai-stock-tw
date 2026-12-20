@@ -97,8 +97,7 @@ jobs:
             git add data/v03/history.json
             if ! git diff --cached --quiet; then
               git commit -m "Save V03 stock history progress"
-              git pull --rebase
-              git push
+              bash push_checkpoint.sh
             fi
           fi
 
@@ -120,8 +119,7 @@ jobs:
             git add data/v07/context.json
             if ! git diff --cached --quiet; then
               git commit -m "Save V07 derived sector and chip context"
-              git pull --rebase
-              git push
+              bash push_checkpoint.sh
             fi
           fi
 
@@ -138,8 +136,7 @@ jobs:
             git add data/v08/risk.json
             if ! git diff --cached --quiet; then
               git commit -m "Save V08 risk snapshot"
-              git pull --rebase
-              git push
+              bash push_checkpoint.sh
             fi
           fi
 
@@ -154,8 +151,7 @@ jobs:
             git add data/v09/resonance.json
             if ! git diff --cached --quiet; then
               git commit -m "Save V09 prospective resonance signals"
-              git pull --rebase
-              git push
+              bash push_checkpoint.sh
             fi
           fi
 
@@ -175,8 +171,7 @@ jobs:
             git add data/v10/chips.json data/v10/backtest.json 2>/dev/null || git add data/v10/
             if ! git diff --cached --quiet; then
               git commit -m "Save V10 historical backtest progress"
-              git pull --rebase
-              git push
+              bash push_checkpoint.sh
             fi
           fi
 
@@ -191,8 +186,7 @@ jobs:
             git add data/v12/live.json
             if ! git diff --cached --quiet; then
               git commit -m "Save V12 long trend scan"
-              git pull --rebase
-              git push
+              bash push_checkpoint.sh
             fi
           fi
 
@@ -207,8 +201,7 @@ jobs:
             git add data/v26/live.json
             if ! git diff --cached --quiet; then
               git commit -m "Save V26 daily research scan"
-              git pull --rebase
-              git push
+              bash push_checkpoint.sh
             fi
           fi
 
@@ -223,8 +216,7 @@ jobs:
             git add data/v27/live.json
             if ! git diff --cached --quiet; then
               git commit -m "Save V27 daily research scan"
-              git pull --rebase
-              git push
+              bash push_checkpoint.sh
             fi
           fi
 
@@ -239,8 +231,7 @@ jobs:
             git add data/v28/live.json
             if ! git diff --cached --quiet; then
               git commit -m "Save V28 dual risk scan"
-              git pull --rebase
-              git push
+              bash push_checkpoint.sh
             fi
           fi
 
@@ -255,8 +246,7 @@ jobs:
             git add data/v29/live.json
             if ! git diff --cached --quiet; then
               git commit -m "Save V29 launch scan"
-              git pull --rebase
-              git push
+              bash push_checkpoint.sh
             fi
           fi
 
@@ -276,8 +266,7 @@ jobs:
             git add data/v30/
             if ! git diff --cached --quiet; then
               git commit -m "Save V30 announcement and catalyst scan"
-              git pull --rebase
-              git push
+              bash push_checkpoint.sh
             fi
           fi
 
@@ -298,8 +287,7 @@ jobs:
             if [ -d data/v32 ]; then git add data/v32/; fi
             if ! git diff --cached --quiet; then
               git commit -m "Save V31 daily growth scan"
-              git pull --rebase
-              git push
+              bash push_checkpoint.sh
             fi
           fi
 
@@ -426,7 +414,6 @@ jobs:
             git add data/v03/alert-push-state.json
             if ! git diff --cached --quiet; then
               git commit -m "Save alert notification date"
-              git pull --rebase
-              git push
+              bash push_checkpoint.sh
             fi
           fi

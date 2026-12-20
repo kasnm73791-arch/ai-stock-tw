@@ -8,7 +8,7 @@ from calendar import monthrange
 from urllib.parse import urlencode
 import update_history as q
 import update_context_v07 as c
-from backfill_context_v10 import parse_otc_history,OTC_HISTORY
+from backfill_context_v10 import recover_otc_history
 
 ROOT=Path("data/v12")
 P=ROOT/"progress.json"
@@ -36,6 +36,8 @@ def main():
     if prior.get("start")!=start or prior.get("targetYears")!=TARGET_YEARS or prior.get("warmupTarget")!=WARMUP:
         prior={**prior,"attempts":0,"stalledRuns":0,"quoteDays":0,"chipDays":0,"warmup":0,"chipWarmup":0}
     attempts=int(prior.get("attempts",0))+1
+    # Allow the new repair path up to three automatic attempts even after old stalls.
+    repair_attempts=int(prior.get("repair321Attempts",0))+(0 if prior.get("complete") else 1)
     months={kind:{} for kind in ("quotes","chips")};dirty=set()
     def month(kind,ds):
         key=ds[:7]
@@ -57,11 +59,16 @@ def main():
             if ds<=end:
                 for m,rows in obj.items():
                     if m not in month("chips",ds).get(ds,{}):setchip(ds,m,rows)
-    def adequate(ds,m):
-        quotes=month("quotes",ds).get(ds,[])
+    def quote_symbols(ds,m):
+        return {r[0] for r in month("quotes",ds).get(ds,[]) if len(r)==8 and r[2]==m}
+    def coverage(ds,m):
+        symbols=quote_symbols(ds,m)
         rows=month("chips",ds).get(ds,{}).get(m)
-        symbols={r[0] for r in quotes if len(r)==8 and r[2]==m}
-        return isinstance(rows,dict) and len(symbols&rows.keys())>=max(100,len(symbols)*.7)
+        matched=len(symbols & rows.keys()) if isinstance(rows,dict) else 0
+        return matched,len(symbols)
+    def adequate(ds,m):
+        matched,total=coverage(ds,m)
+        return matched>=max(100,total*.7)
     def contiguous():
         d=date.fromisoformat(end);known=[];warm=0
         for _ in range(2300):
@@ -83,10 +90,17 @@ def main():
         # 20 pre-start sessions of institutional directions warm up the long signal.
         warmdates=[d for d in dates if d<start][-20:]
         chipwarm=sum(all(adequate(d,m) for m in MARKETS) for d in warmdates)
+        gaps=[]
+        for ds in warmdates+target:
+            for m in MARKETS:
+                matched,total=coverage(ds,m)
+                if matched<max(100,total*.7):
+                    gaps.append({"date":ds,"market":m,"matched":matched,"quoteSymbols":total,
+                                 "coveragePct":round(100*matched/total,2) if total else None})
         done=warm>=WARMUP and chipdays==len(target) and chipwarm==20
         gain=(len(target)>prior.get("quoteDays",0) or chipdays>prior.get("chipDays",0) or warm>prior.get("warmup",0) or chipwarm>prior.get("chipWarmup",0))
         stalled=(0 if gain else int(prior.get("stalledRuns",0)) + (1 if final else 0))
-        save(P,{"stalledRuns":stalled,"version":12,"targetYears":TARGET_YEARS,"start":start,"end":end,"attempts":attempts,"closed":sorted(closed),"contiguousFrom":dates[0] if dates else None,"quoteDays":len(target),"warmup":warm,"warmupTarget":WARMUP,"chipDays":chipdays,"chipWarmup":chipwarm,"quoteComplete":warm>=150,"complete":done})
+        save(P,{"stalledRuns":stalled,"version":12,"targetYears":TARGET_YEARS,"start":start,"end":end,"attempts":attempts,"closed":sorted(closed),"contiguousFrom":dates[0] if dates else None,"quoteDays":len(target),"warmup":warm,"warmupTarget":WARMUP,"chipDays":chipdays,"chipWarmup":chipwarm,"quoteComplete":warm>=150,"complete":done,"chipCoverageThreshold":0.7,"chipGaps":gaps,"repair321Attempts":repair_attempts})
         print("V12 checkpoint",len(target),"quote days;",chipdays,"chip days; warm",warm,chipwarm,flush=True)
     checkpoint()
     deadline=time.monotonic()+900
@@ -116,11 +130,17 @@ def main():
                                 url=c.T86+"?"+urlencode({"response":"json","date":ds.replace("-",""),"selectType":"ALLBUT0999"})
                                 rows=retry(lambda:c.parse_twse(c.get(url),ds),deadline)
                             else:
-                                roc=f"{d.year-1911}/{d.month:02d}/{d.day:02d}"
-                                url=OTC_HISTORY+"?"+urlencode({"type":"Daily","sect":"EW","date":roc,"id":"","response":"json"})
-                                rows=retry(lambda:parse_otc_history(c.get(url),ds),deadline)
-                            setchip(ds,m,rows)
-                            if not adequate(ds,m):raise ValueError("coverage <70%")
+                                previous=month("chips",ds).get(ds,{}).get(m)
+                                rows=recover_otc_history(ds,quote_symbols(ds,m),previous,deadline,
+                                                         log=lambda message:print(message,flush=True))
+                            previous=month("chips",ds).get(ds,{}).get(m)
+                            # Keep the better archive if a source returns fewer matching rows.
+                            symbols=quote_symbols(ds,m)
+                            before=len(symbols & previous.keys()) if isinstance(previous,dict) else 0
+                            if len(symbols & rows.keys())>before or previous is None:setchip(ds,m,rows)
+                            if not adequate(ds,m):
+                                matched,total=coverage(ds,m)
+                                raise ValueError(f"coverage <70% ({matched}/{total})")
                             print("chip",ds,m,len(rows),flush=True)
                         except Exception as e:print("chip unavailable",ds,m,str(e)[:120],flush=True)
             processed+=1

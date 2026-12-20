@@ -47,6 +47,62 @@ def parse_otc_history(obj,day):
     if not valid or bad>max(5,valid*.02):raise ValueError("TPEx accounting validation failed")
     return out
 
+# Historical repair paths all point to the official TPEx site. The legacy endpoint
+# may be unavailable or return a different schema: accept only verified data.
+OTC_LEGACY="https://www.tpex.org.tw/web/stock/3insti/daily_trade/3itrade_hedge_result.php"
+
+def parse_otc_legacy(obj,day):
+    if not isinstance(obj,dict):raise ValueError("TPEx legacy format")
+    if isinstance(obj.get("tables"),list):
+        return parse_otc_history(obj,day)
+    rows=obj.get("aaData",obj.get("data"))
+    if not isinstance(rows,list):raise ValueError("TPEx legacy rows missing")
+    # Do not infer the report date from the outbound request.
+    dates=reported_dates(obj)
+    if not dates or any(d!=day for d in dates):raise ValueError("TPEx legacy date not verified")
+    return parse_otc_history({**obj,"tables":[{"data":rows}]},day)
+
+def merge_otc_verified(old,new):
+    # Data is categorical. A conflicting overlap is not proof of a correction.
+    if not isinstance(old,dict) or not isinstance(new,dict):raise ValueError("TPEx rows format")
+    for rows in (old,new):
+        if any(not v7.code(k) or not isinstance(v,list) or len(v)!=5 or
+               any(type(x) is not int or x not in (-1,0,1) for x in v)
+               for k,v in rows.items()):
+            raise ValueError("TPEx invalid direction row")
+    overlaps=old.keys() & new.keys()
+    if any(old[k]!=new[k] for k in overlaps):raise ValueError("TPEx overlapping direction conflict")
+    return {**old,**new}
+
+def recover_otc_history(day,symbols,previous,deadline,get=None,log=print):
+    """Try bounded official alternatives; retain nonconflicting verified rows.
+    No unmatched or missing symbol is converted to a zero direction.
+    """
+    get=get or v7.get
+    dt=date.fromisoformat(day);roc=f"{dt.year-1911}/{dt.month:02d}/{dt.day:02d}"
+    greg=dt.strftime("%Y/%m/%d")
+    targets=set(symbols)
+    minimum=max(100,len(targets)*.7)
+    rows=previous if isinstance(previous,dict) else {}
+    if len(targets & rows.keys())>=minimum:return rows
+    attempts=[
+        ("daily-ROC",OTC_HISTORY+"?"+urlencode({"type":"Daily","sect":"EW","date":roc,"id":"","response":"json"}),parse_otc_history),
+        ("daily-Gregorian",OTC_HISTORY+"?"+urlencode({"type":"Daily","sect":"EW","date":greg,"id":"","response":"json"}),parse_otc_history),
+        ("legacy",OTC_LEGACY+"?"+urlencode({"l":"zh-tw","o":"json","se":"EW","t":"D","d":roc,"s":"0,asc"}),parse_otc_legacy),
+    ]
+    for label,url,parser in attempts:
+        if time.monotonic()+35>deadline:break
+        try:
+            candidate=parser(get(url),day)
+            before=len(targets & rows.keys())
+            rows=merge_otc_verified(rows,candidate)
+            after=len(targets & rows.keys())
+            log(f"TPEx repair {day} {label}: {before}->{after}/{len(targets)}")
+            if after>=minimum:break
+        except Exception as exc:
+            log(f"TPEx repair {day} {label}: {type(exc).__name__}: {str(exc)[:160]}")
+    return rows
+
 def main():
     hist=json.loads(v7.HISTORY.read_text(encoding="utf-8"))
     if not hist.get("complete"):raise RuntimeError("history incomplete")
