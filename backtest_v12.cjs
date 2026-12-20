@@ -84,7 +84,22 @@ async function live(){
  }
  const v22Candidates=[...v22List.values()].map(x=>({...x,status:x.invalidated?"突破失效／觀察":x.passed.length?x.passed.join("／"):"盤後觀察／入場條件未通過"})).sort((a,b)=>b.passed.length-a.passed.length||b.stages.length-a.stages.length||a.id.localeCompare(b.id));
 
- save("live",{version:12,engineVersion:23,v22Candidates,patternCandidates,momentumCandidates,date,fundamentals:f19,momentum:Object.fromEntries(momentum),v20Counts:Object.fromEntries(["attack","balance","guard"].map(k=>[k,rows.filter(x=>x.v20[k]).length])),v19Counts:Object.fromEntries(["attack","balance","guard"].map(k=>[k,rows.filter(x=>x.v19[k]).length])),v18Counts:Object.fromEntries(["attack","balance","guard"].map(k=>[k,rows.filter(x=>x.v18[k]).length])),v17Counts:Object.fromEntries(["attack","balance","guard"].map(k=>[k,rows.filter(x=>x.v17[k]).length])),v16Counts:Object.fromEntries(["attack","balance","guard"].map(k=>[k,rows.filter(x=>x.v16[k]).length])),v15Counts:Object.fromEntries(["attack","balance","guard"].map(k=>[k,rows.filter(x=>x.v15[k]).length])),v14Count:rows.filter(x=>x.v14.ok).length,total:rows.length,triple:rows.filter(x=>x.sectorStrong&&x.chipStrong&&x.risk!=="red").length,marketOK:d.marketOK,coverage:d.coverage,rows:rows.slice(0,100)});
+ // All current stocks with valid continuous OHLCV can be observations. Only the
+ // prior V2.2 universe with fundamentals and risk checks can be a strategy candidate.
+ const causeList=new Map(),styles24=["attack","balance","guard"];
+ for(const [id,x] of book){if(x.bars.at(-1)?.[0]!==dates.length-1)continue;
+  const c=fn("v24Context")(x,dates);if(!c||!(c.distribution||c.release||c.near&&c.score>=55))continue;
+  causeList.set(id,{id,name:x.name,p:x.bars.at(-1)[4],...c,passed:[]});
+ }
+ for(const [mode,day] of [["short",current],["swing",current],["long60",longCurrent],["long120",longCurrent]])for(const x of day.v22Pool||[]){
+  const f=day.v22Meta.get(x.id),c=f.cause24,p=q.get(x.id)?.[4],risk=def.map.get(x.id)?.level||"gray";if(!c||!Number.isFinite(p))continue;
+  for(const style of styles24){const meta={...f,fundamental:f19[x.id],red:f.red||risk==="red"||risk==="gray",config22:fn("v22Config")(style+"22")},fraction=fn("v15EntryGate")(meta,p,p,mode,style,day.marketOK);
+   const route=fn("v22Entry")(meta,mode,style,day.marketOK,date,p,fraction);if(!fn("v24Gate")(c,style,p)||!route)continue;
+   const row=causeList.get(x.id)||{id:x.id,name:x.name,p,...c,passed:[]};Object.assign(row,c);row.passed.push(({short:"短",swing:"波",long60:"長60",long120:"長120"})[mode]+({attack:"攻",balance:"衡",guard:"守"})[style]+"／"+(route.route==="營收代理"?"營收代理":"基本面"));causeList.set(x.id,row);
+  }
+ }
+ const cause24Candidates=[...causeList.values()].sort((a,b)=>b.passed.length-a.passed.length||Number(b.release)-Number(a.release)||b.score-a.score||a.id.localeCompare(b.id));
+ save("live",{version:12,engineVersion:24,cause24Candidates,v22Candidates,patternCandidates,momentumCandidates,date,fundamentals:f19,momentum:Object.fromEntries(momentum),v20Counts:Object.fromEntries(["attack","balance","guard"].map(k=>[k,rows.filter(x=>x.v20[k]).length])),v19Counts:Object.fromEntries(["attack","balance","guard"].map(k=>[k,rows.filter(x=>x.v19[k]).length])),v18Counts:Object.fromEntries(["attack","balance","guard"].map(k=>[k,rows.filter(x=>x.v18[k]).length])),v17Counts:Object.fromEntries(["attack","balance","guard"].map(k=>[k,rows.filter(x=>x.v17[k]).length])),v16Counts:Object.fromEntries(["attack","balance","guard"].map(k=>[k,rows.filter(x=>x.v16[k]).length])),v15Counts:Object.fromEntries(["attack","balance","guard"].map(k=>[k,rows.filter(x=>x.v15[k]).length])),v14Count:rows.filter(x=>x.v14.ok).length,total:rows.length,triple:rows.filter(x=>x.sectorStrong&&x.chipStrong&&x.risk!=="red").length,marketOK:d.marketOK,coverage:d.coverage,rows:rows.slice(0,100)});
  console.log("Long live scan",date,rows.length);
 }
 async function main(){
@@ -112,6 +127,7 @@ async function main(){
   if(i%50===0)console.log("V12 scan",i,dates.length,ds);
  }
  const report=fn("v12SimReport")({dates,quotes},daily,longDays,p.start,p.end,p.quoteComplete);
+ report.archive={targetYears:p.targetYears,quoteDays:p.quoteDays,chipDays:p.chipDays,warmup:p.warmup,chipWarmup:p.chipWarmup,complete:p.complete,contiguousFrom:p.contiguousFrom};
  report.fundamentalArchive=read("data/v19/progress.json",{});
  report.profileDates=Object.fromEntries(Object.entries(context.profiles||{}).map(([k,v])=>[k,v.fetched]));
  const logs={};

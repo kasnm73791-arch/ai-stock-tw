@@ -31,6 +31,6 @@ const paused=run(db,prepared,"short","balance",151,159,cfg,null,mk(40,.1),"combi
 const riskOnly=run(db,prepared,"short","balance",151,159,cfg,null,mk(40,.1),"riskOnly");assert.ok(riskOnly.trades>0,"risk-only ablation cannot be paused by Kelly");
 assert.ok(riskOnly.risk23.riskMax<=.0075);
 const report=get("v12SimReport")(db,days,days,dates[0],dates.at(-1),false);
-assert.equal(report.engineVersion,23);assert.equal(report.quoteComplete,false);
+assert.ok(report.engineVersion>=23);assert.equal(report.quoteComplete,false);
 for(const mode of ["short","swing","long60","long120"]){assert.ok(report.strategies[mode].balance22);assert.ok(report.strategies[mode].balance23);assert.ok(report.strategies[mode].kelly23_balance);assert.ok(report.strategies[mode].risk23_balance);assert.ok(report.validation23[mode].late.strategies.balance23);assert.equal(report.strategies[mode].balance23.risk23.variant,"combined");}
 console.log("V2.3 prior-closed R multiples, lower p/payoff, fallback/cap/pause, independent risk control, causal correlation, four-horizon report and baseline tests passed");

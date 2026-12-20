@@ -1,0 +1,43 @@
+const fs=require("node:fs"),vm=require("node:vm"),assert=require("node:assert/strict");
+const ctx=vm.createContext({console,setTimeout});vm.runInContext(fs.readFileSync("index.html","utf8").match(/<script>([\s\S]*?)<\/script>/)[1],ctx);
+const get=s=>vm.runInContext(s,ctx),base=get("v24Base"),at=get("v24At"),gate=get("v24Gate"),context=get("v24Context");
+const dates=Array.from({length:170},(_,i)=>new Date(Date.UTC(2025,0,i+1)).toISOString().slice(0,10));
+const bars=Array.from({length:60},(_,i)=>{const mid=97+(i%5)*.4,spread=i<54?2:.4;return [i,mid-.1,mid+spread,mid-spread,mid+spread*.6,i<55?1000:500]});
+bars.push([60,100,105,99.8,104.8,2000]);
+const c=at(bars);
+assert.ok(c.release&&!c.distribution);assert.ok(c.score>=65);assert.ok(c.atrRatio<.85&&c.volumeRatio<.80);assert.ok(gate(c,"balance",104.8));assert.equal(gate(c,"balance",c.H*1.12),false);assert.equal(gate(null,"attack",100),false);
+const noVol=bars.map(z=>z.slice());noVol.at(-1)[5]=10;assert.equal(at(noVol).release,false);
+const down=bars.map(z=>z.slice());down[60]=[60,95,96,86,87,3000];assert.equal(at(down).distribution,true);assert.equal(gate(at(down),"attack",87,"avoid"),false);
+const gap=bars.map(z=>z.slice());gap[59][0]-=1;assert.equal(at(gap),null);
+const missing=bars.map(z=>z.slice());missing[59][5]=0;assert.equal(at(missing),null);
+assert.equal(base(bars.slice(0,20),20),null);
+const item={bars:bars.slice()},old=context(item,dates);
+item.bars.push([61,104,105,100.7,103.9,600]);
+const anchor=context(item,dates,{anchorDate:dates[60],stages:["retest"],invalidated:false});
+assert.equal(anchor.anchorDate,dates[60]);assert.equal(anchor.H,old.H);assert.equal(anchor.release,true);
+assert.equal(context(item,dates,{anchorDate:dates[60],stages:["retest"],invalidated:true}).anchorDate,dates[61]);
+assert.equal(context({bars:bars.slice()},dates).H,old.H,"future bar cannot affect prior signal");
+const points=get("v24PointCount")([100,105,99,106,98,107].map((p,i)=>[i,p,p,p,p,1]));
+assert.ok(points&&points.columns>=3&&points.up>points.row&&points.down<points.row);
+assert.equal(get("v24PointCount")([100,101,102].map((p,i)=>[i,p,p,p,p,1])),null);
+// End-to-end same V2.2 shadow, different filters. Three stock rows share the same
+// valid prior close and independently known fundamentals.
+const quotes=dates.map((d,i)=>new Map(["A","B","C"].map(id=>[id,[i,100,101,99,100,10000]])));
+const fundamental={industry:"24",revYoY:.3,eps:5,epsGrowth:.25,gross:.4,op:.15,roe:.15,debt:.4,current:2,pe:15,peerPE:20};
+const f={atr:1,ma:100,industry:"24",red:false,structure:{priceOK:true,costOK:true,cost:100,clv:.8},action:{p:100,atr:2,failed:false,rejection:false,climax:false},fundamental,momentum:{p:100,rank:.85,breakout:true,hot:false,eventPrice:false,m20:95,m50:90,r63:.1,r126:.2},base19:true,base20:true,resistance19:99,resistance20:99,v22:{kind:"ascending",stages:["breakout","retest","confirm"],weekly:true,score:90,level:99,support:96,target:115,p:100,invalidated:false}};
+const cause={...c,H:99,score:90,release:true,distribution:false},meta=new Map([["A",{...f,cause24:cause}],["B",{...f,cause24:{...cause,distribution:true}}],["C",{...f}]]);
+const days=dates.map(()=>({lists:{},marketOK:true,v22Pool:[{id:"A",name:"A"},{id:"B",name:"B"},{id:"C",name:"C"}],v22Meta:meta,weak:new Map(),healthy:new Set(["A","B","C"]),pool:[],v15Meta:new Map(),v20Pool:[],v20Meta:new Map(),v21Pool:[],v21Meta:new Map(),riskCandidates:new Map()}));
+const report=get("v12SimReport")({dates,quotes},days,days,dates[0],dates.at(-1),false);
+assert.equal(report.engineVersion,24);
+for(const mode of ["short","swing","long60","long120"]){const rs=report.strategies[mode],d=report.validation24[mode];for(const k of ["balance22","balance23","balance24","attack24","guard24","fixed24_balance","avoid24_balance"])assert.ok(rs[k],mode+" "+k);
+ assert.equal(d.coverage.balance.known/d.coverage.balance.candidates,2/3);assert.ok(d.coverage.balance.distribution>0);
+ assert.ok([...rs.balance24.tradeLog,...rs.balance24.positions].length>0);
+ assert.ok([...rs.balance24.tradeLog,...rs.balance24.positions].every(t=>t.id==="A"&&t.cause24?.release));
+ assert.equal(rs.balance24.risk23.lastEstimate.n,rs.balance23.risk23.lastEstimate.n);
+ assert.ok(rs.balance24.risk23.riskMax<=.0075);
+ assert.ok(d.late.strategies.balance24);
+}
+const absentDays=days.map(d=>({...d,v22Meta:new Map([...meta].map(([k,x])=>[k,{...x,cause24:null}]))}));
+const absent=get("v12SimReport")({dates,quotes},absentDays,absentDays,dates[0],dates.at(-1),false);
+assert.ok(absent.strategies.short.balance23);assert.ok(!absent.strategies.short.balance24,"missing data must not create zero result");
+console.log("V2.4 20/40/60 base, volume/ATR, P&F proxy, distribution veto, gap/missing, anchored retest, no future data, same shadow, all horizons and absent-data tests passed");
