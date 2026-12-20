@@ -260,6 +260,27 @@ jobs:
             fi
           fi
 
+      - name: V3.0 official announcement radar
+        continue-on-error: true
+        timeout-minutes: 4
+        run: python -u update_events_v30.py
+
+      - name: V3.0 catalyst daily scan
+        continue-on-error: true
+        timeout-minutes: 5
+        run: node backtest_v30.cjs --live
+
+      - name: Save V3.0 daily data
+        run: |
+          if [ -d data/v30 ]; then
+            git add data/v30/
+            if ! git diff --cached --quiet; then
+              git commit -m "Save V30 announcement and catalyst scan"
+              git pull --rebase
+              git push
+            fi
+          fi
+
       - uses: actions/configure-pages@v5
 
       - name: Prepare website
@@ -317,6 +338,12 @@ jobs:
             mkdir -p _site/data/v29
             for f in live.json backtest.json; do
               if [ -f "data/v29/$f" ]; then cp "data/v29/$f" _site/data/v29/; fi
+            done
+          fi
+          if [ -d data/v30 ]; then
+            mkdir -p _site/data/v30
+            for f in live.json backtest.json events.json; do
+              if [ -f "data/v30/$f" ]; then cp "data/v30/$f" _site/data/v30/; fi
             done
           fi
           touch _site/.nojekyll
