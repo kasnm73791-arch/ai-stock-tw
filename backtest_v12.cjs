@@ -12,8 +12,8 @@ function addDay(book,rows,i){
  const map=new Map(),changed=[],valid=fn("validRow");
  for(const r of rows){if(!valid(r))continue;const [code,name,market,o,h,l,c,v]=r,id=market+":"+code;if(map.has(id))continue;
   const bar=[i,o,h,l,c,v];map.set(id,bar);
-  let x=book.get(id);if(!x){x={code,name,market,bars:[]};book.set(id,x)}
-  x.name=name;x.bars.push(bar);if(x.bars.length>160)x.bars.shift();changed.push(x);
+  let x=book.get(id);if(!x){x={code,name,market,bars:[],maBars:[]};book.set(id,x)}
+  x.name=name;x.bars.push(bar);if(x.bars.length>160)x.bars.shift();x.maBars.push(bar);if(x.maBars.length>220)x.maBars.shift();changed.push(x);
  }return {map,changed};
 }
 function save(name,obj){fs.mkdirSync("data/v12",{recursive:true});fs.writeFileSync("data/v12/"+name+".tmp",JSON.stringify(obj)+"\n");fs.renameSync("data/v12/"+name+".tmp","data/v12/"+name+".json")}
@@ -21,9 +21,9 @@ async function live(){
  const raw=read("data/v03/history.json",{}),ctx=read("data/v07/context.json",{}),risk=read("data/v08/risk.json",null),old=read("data/v10/chips.json",{}),book=new Map();
  const date=Object.keys(raw.days||{}).sort().at(-1),annual=read("data/v11/history.json",{}),p=read("data/v12/progress.json",{});
  if(!raw.complete||!date||ctx.date!==date)throw Error("Long scan awaits matching daily history and profile");
- const cutoff=new Date(Date.parse(date+"T00:00:00Z")-300*86400000).toISOString().slice(0,10),source={...annual.days,...loadMonths("quotes",cutoff),...raw.days},closed=new Set([...(raw.closed||[]),...(annual.closed||[]),...(p.closed||[])]),dates=[];
+ const cutoff=new Date(Date.parse(date+"T00:00:00Z")-450*86400000).toISOString().slice(0,10),source={...annual.days,...loadMonths("quotes",cutoff),...raw.days},closed=new Set([...(raw.closed||[]),...(annual.closed||[]),...(p.closed||[])]),dates=[];
  const cursor=new Date(date+"T00:00:00Z");
- for(let j=0;j<300&&dates.length<160;j++,cursor.setUTCDate(cursor.getUTCDate()-1)){if(cursor.getUTCDay()===0||cursor.getUTCDay()===6)continue;const ds=cursor.toISOString().slice(0,10);if(source[ds])dates.push(ds);else if(!closed.has(ds))break}
+ for(let j=0;j<450&&dates.length<220;j++,cursor.setUTCDate(cursor.getUTCDate()-1)){if(cursor.getUTCDay()===0||cursor.getUTCDay()===6)continue;const ds=cursor.toISOString().slice(0,10);if(source[ds])dates.push(ds);else if(!closed.has(ds))break}
  dates.reverse();if(dates.length<150)throw Error("Long scan awaits 150 contiguous quote days");
  let q;for(let i=0;i<dates.length;i++)q=addDay(book,source[dates[i]],i).map;
  const chips={...loadMonths("chips",cutoff)};for(const layer of [old.chips||{},ctx.chips||{}])for(const [d,v] of Object.entries(layer))chips[d]={...chips[d],...v};
@@ -99,7 +99,9 @@ async function live(){
   }
  }
  const cause24Candidates=[...causeList.values()].sort((a,b)=>b.passed.length-a.passed.length||Number(b.release)-Number(a.release)||b.score-a.score||a.id.localeCompare(b.id));
- save("live",{version:12,engineVersion:24,cause24Candidates,v22Candidates,patternCandidates,momentumCandidates,date,fundamentals:f19,momentum:Object.fromEntries(momentum),v20Counts:Object.fromEntries(["attack","balance","guard"].map(k=>[k,rows.filter(x=>x.v20[k]).length])),v19Counts:Object.fromEntries(["attack","balance","guard"].map(k=>[k,rows.filter(x=>x.v19[k]).length])),v18Counts:Object.fromEntries(["attack","balance","guard"].map(k=>[k,rows.filter(x=>x.v18[k]).length])),v17Counts:Object.fromEntries(["attack","balance","guard"].map(k=>[k,rows.filter(x=>x.v17[k]).length])),v16Counts:Object.fromEntries(["attack","balance","guard"].map(k=>[k,rows.filter(x=>x.v16[k]).length])),v15Counts:Object.fromEntries(["attack","balance","guard"].map(k=>[k,rows.filter(x=>x.v15[k]).length])),v14Count:rows.filter(x=>x.v14.ok).length,total:rows.length,triple:rows.filter(x=>x.sectorStrong&&x.chipStrong&&x.risk!=="red").length,marketOK:d.marketOK,coverage:d.coverage,rows:rows.slice(0,100)});
+ const maLive=fn("v25Day")(book,dates.length-1,current,longCurrent);
+ const ma25Live={days:dates.length,known:maLive.known,scanned:maLive.scanned,rows:[...maLive.contexts.entries()].filter(([id,x])=>x.cross||Object.values(x.triggers).some(t=>t.signal)).map(([id,x])=>({id,name:book.get(id).name,...x})).sort((a,b)=>b.turnover-a.turnover)};
+ save("live",{version:12,engineVersion:25,ma25Live,cause24Candidates,v22Candidates,patternCandidates,momentumCandidates,date,fundamentals:f19,momentum:Object.fromEntries(momentum),v20Counts:Object.fromEntries(["attack","balance","guard"].map(k=>[k,rows.filter(x=>x.v20[k]).length])),v19Counts:Object.fromEntries(["attack","balance","guard"].map(k=>[k,rows.filter(x=>x.v19[k]).length])),v18Counts:Object.fromEntries(["attack","balance","guard"].map(k=>[k,rows.filter(x=>x.v18[k]).length])),v17Counts:Object.fromEntries(["attack","balance","guard"].map(k=>[k,rows.filter(x=>x.v17[k]).length])),v16Counts:Object.fromEntries(["attack","balance","guard"].map(k=>[k,rows.filter(x=>x.v16[k]).length])),v15Counts:Object.fromEntries(["attack","balance","guard"].map(k=>[k,rows.filter(x=>x.v15[k]).length])),v14Count:rows.filter(x=>x.v14.ok).length,total:rows.length,triple:rows.filter(x=>x.sectorStrong&&x.chipStrong&&x.risk!=="red").length,marketOK:d.marketOK,coverage:d.coverage,rows:rows.slice(0,100)});
  console.log("Long live scan",date,rows.length);
 }
 async function main(){
@@ -114,7 +116,7 @@ async function main(){
   if(raw[ds])dates.push(ds);else if(!closed.has(ds))break;
  }
  dates.reverse();if(dates.length<152){console.log("Not enough contiguous quote days for 150-day warmup");return}
- const book=new Map(),quotes=[],daily=[],longDays=[],watch=new Map(),prevLong={},feature=fn("features"),alertFn=fn("summarizeAlerts"),shortFn=fn("v11Day"),longFn=fn("v12LongDay");
+ const book=new Map(),quotes=[],daily=[],longDays=[],maDays=[],watch=new Map(),prevLong={},feature=fn("features"),alertFn=fn("summarizeAlerts"),shortFn=fn("v11Day"),longFn=fn("v12LongDay");
  let previousAlerts=[];
  const first=Math.max(150,dates.findIndex(x=>x>=p.start)),scanStart=Math.max(59,first-21);
  for(let i=0;i<dates.length;i++){
@@ -124,10 +126,11 @@ async function main(){
   daily[i]=shortFn(i,dates,features,alerts,book,context.profiles,chips,watch);
   longDays[i]=longFn(i,dates,book,context.profiles,chips,prevLong);
   if(fundamentals.archiveCount){const snap=fundamentals.snapshot(ds,x.map,context.profiles);for(const day of [daily[i],longDays[i]])for(const meta of [day?.v15Meta,day?.v20Meta,day?.v21Meta,day?.v22Meta])for(const [id,f] of meta||[])f.fundamental=snap[id]}
+  if(i>=219)maDays[i]=fn("v25Day")(book,i,daily[i],longDays[i]);
   if(i%50===0)console.log("V12 scan",i,dates.length,ds);
  }
- const report=fn("v12SimReport")({dates,quotes},daily,longDays,p.start,p.end,p.quoteComplete);
- report.archive={targetYears:p.targetYears,quoteDays:p.quoteDays,chipDays:p.chipDays,warmup:p.warmup,chipWarmup:p.chipWarmup,complete:p.complete,contiguousFrom:p.contiguousFrom};
+ const report=fn("v12SimReport")({dates,quotes},daily,longDays,p.start,p.end,p.quoteComplete,maDays);
+ report.archive={targetYears:p.targetYears,quoteDays:p.quoteDays,chipDays:p.chipDays,warmup:p.warmup,warmupTarget:p.warmupTarget||150,chipWarmup:p.chipWarmup,complete:p.complete,contiguousFrom:p.contiguousFrom};
  report.fundamentalArchive=read("data/v19/progress.json",{});
  report.profileDates=Object.fromEntries(Object.entries(context.profiles||{}).map(([k,v])=>[k,v.fetched]));
  const logs={};

@@ -14,6 +14,7 @@ ROOT=Path("data/v12")
 P=ROOT/"progress.json"
 MARKETS=("上市","上櫃")
 TARGET_YEARS=2
+WARMUP=220
 def read(p,default):
     return json.loads(p.read_text(encoding="utf-8")) if p.exists() else default
 def save(p,obj):
@@ -32,7 +33,7 @@ def main():
     if not live.get("complete") or not live.get("days"):raise RuntimeError("Live quote history incomplete")
     prior=read(P,{})
     end=prior.get("end") or max(live["days"]);start=anniversary(date.fromisoformat(end))
-    if prior.get("start")!=start or prior.get("targetYears")!=TARGET_YEARS:
+    if prior.get("start")!=start or prior.get("targetYears")!=TARGET_YEARS or prior.get("warmupTarget")!=WARMUP:
         prior={**prior,"attempts":0,"stalledRuns":0,"quoteDays":0,"chipDays":0,"warmup":0,"chipWarmup":0}
     attempts=int(prior.get("attempts",0))+1
     months={kind:{} for kind in ("quotes","chips")};dirty=set()
@@ -70,7 +71,7 @@ def main():
                     known.append(ds)
                     if ds<start:warm+=1
                 elif ds not in closed:break
-                if warm>=150:break
+                if warm>=WARMUP:break
             d-=timedelta(days=1)
         return list(reversed(known)),warm
     def checkpoint(final=False):
@@ -82,10 +83,10 @@ def main():
         # 20 pre-start sessions of institutional directions warm up the long signal.
         warmdates=[d for d in dates if d<start][-20:]
         chipwarm=sum(all(adequate(d,m) for m in MARKETS) for d in warmdates)
-        done=warm>=150 and chipdays==len(target) and chipwarm==20
+        done=warm>=WARMUP and chipdays==len(target) and chipwarm==20
         gain=(len(target)>prior.get("quoteDays",0) or chipdays>prior.get("chipDays",0) or warm>prior.get("warmup",0) or chipwarm>prior.get("chipWarmup",0))
         stalled=(0 if gain else int(prior.get("stalledRuns",0)) + (1 if final else 0))
-        save(P,{"stalledRuns":stalled,"version":12,"targetYears":TARGET_YEARS,"start":start,"end":end,"attempts":attempts,"closed":sorted(closed),"contiguousFrom":dates[0] if dates else None,"quoteDays":len(target),"warmup":warm,"chipDays":chipdays,"chipWarmup":chipwarm,"quoteComplete":warm>=150,"complete":done})
+        save(P,{"stalledRuns":stalled,"version":12,"targetYears":TARGET_YEARS,"start":start,"end":end,"attempts":attempts,"closed":sorted(closed),"contiguousFrom":dates[0] if dates else None,"quoteDays":len(target),"warmup":warm,"warmupTarget":WARMUP,"chipDays":chipdays,"chipWarmup":chipwarm,"quoteComplete":warm>=150,"complete":done})
         print("V12 checkpoint",len(target),"quote days;",chipdays,"chip days; warm",warm,chipwarm,flush=True)
     checkpoint()
     deadline=time.monotonic()+900
@@ -124,7 +125,7 @@ def main():
                         except Exception as e:print("chip unavailable",ds,m,str(e)[:120],flush=True)
             processed+=1
             if processed%10==0:checkpoint()
-            if warm>=150:break
+            if warm>=WARMUP:break
         d-=timedelta(days=1)
     checkpoint(final=True)
 if __name__=="__main__":main()

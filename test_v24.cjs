@@ -28,7 +28,7 @@ const f={atr:1,ma:100,industry:"24",red:false,structure:{priceOK:true,costOK:tru
 const cause={...c,H:99,score:90,release:true,distribution:false},meta=new Map([["A",{...f,cause24:cause}],["B",{...f,cause24:{...cause,distribution:true}}],["C",{...f}]]);
 const days=dates.map(()=>({lists:{},marketOK:true,v22Pool:[{id:"A",name:"A"},{id:"B",name:"B"},{id:"C",name:"C"}],v22Meta:meta,weak:new Map(),healthy:new Set(["A","B","C"]),pool:[],v15Meta:new Map(),v20Pool:[],v20Meta:new Map(),v21Pool:[],v21Meta:new Map(),riskCandidates:new Map()}));
 const report=get("v12SimReport")({dates,quotes},days,days,dates[0],dates.at(-1),false);
-assert.equal(report.engineVersion,24);
+assert.ok(report.engineVersion>=24);
 for(const mode of ["short","swing","long60","long120"]){const rs=report.strategies[mode],d=report.validation24[mode];for(const k of ["balance22","balance23","balance24","attack24","guard24","fixed24_balance","avoid24_balance"])assert.ok(rs[k],mode+" "+k);
  assert.equal(d.coverage.balance.known/d.coverage.balance.candidates,2/3);assert.ok(d.coverage.balance.distribution>0);
  assert.ok([...rs.balance24.tradeLog,...rs.balance24.positions].length>0);
