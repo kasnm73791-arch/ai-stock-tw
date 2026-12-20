@@ -2,7 +2,7 @@ name: V2.5 Two-Year Taiwan Stock Backtest
 on:
   push:
     branches: [main]
-    paths: ['.github/workflows/five-year.yml', 'index.html', 'backtest_v12.cjs', 'test_v15.cjs', 'test_v16.cjs', 'test_v17.cjs', 'test_v18.cjs', 'test_v19.cjs', 'test_v20.cjs', 'test_v21.cjs', 'test_v22.cjs', 'test_v23.cjs', 'test_v24.cjs', 'test_v25.cjs', 'test_fundamental_v19.py', 'backfill_fundamental_v19.py', 'fundamental_v19.cjs', 'backfill_fiveyear_v12.py']
+    paths: ['.github/workflows/five-year.yml', 'index.html', 'backtest_v12.cjs', 'test_v15.cjs', 'test_v16.cjs', 'test_v17.cjs', 'test_v18.cjs', 'test_v19.cjs', 'test_v20.cjs', 'test_v21.cjs', 'test_v22.cjs', 'test_v23.cjs', 'test_v24.cjs', 'test_v25.cjs', 'test_screen_tiers.cjs', 'update_context_v07.py', 'test_fundamental_v19.py', 'backfill_fundamental_v19.py', 'fundamental_v19.cjs', 'backfill_fiveyear_v12.py']
   workflow_dispatch:
   schedule:
     - cron: '23 1,7,13,19 * * *'
@@ -41,7 +41,7 @@ jobs:
           node-version: '22'
       - name: Validate V1.4–V2.5 strategy rules
         if: steps.check.outputs.work == 'true'
-        run: node test_v14.cjs && node test_v15.cjs && node test_v16.cjs && node test_v17.cjs && node test_v18.cjs && node test_v19.cjs && node test_v20.cjs && node test_v21.cjs && node test_v22.cjs && node test_v23.cjs && node test_v24.cjs && node test_v25.cjs && python test_fundamental_v19.py
+        run: node test_v14.cjs && node test_v15.cjs && node test_v16.cjs && node test_v17.cjs && node test_v18.cjs && node test_v19.cjs && node test_v20.cjs && node test_v21.cjs && node test_v22.cjs && node test_v23.cjs && node test_v24.cjs && node test_v25.cjs && node test_screen_tiers.cjs && python test_fundamental_v19.py
       - name: Collect two-year monthly quote and chip shards
         if: steps.check.outputs.work == 'true'
         continue-on-error: true
@@ -153,4 +153,3 @@ jobs:
       - name: Deploy
         id: publish
         uses: actions/deploy-pages@v4
-

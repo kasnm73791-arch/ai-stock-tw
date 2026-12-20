@@ -39,7 +39,23 @@ async function main(){
  const list=db.alerts.filter(x=>x.isNew&&grade(x,ctx,def)!=="X").sort((a,b)=>order(a,b,ctx,def));
  const market=db.snapshots.at(-1).market;
  const marketTurn=vm.runInContext("market13Transition",sandbox)(db.snapshots[db.dates.length-2]?.market,market);
- if(list.length||reds.length||marketTurn){
+ // Optional existing ntfy channel: only green, fresh near-strength research candidates.
+ let live=null;try{live=JSON.parse(fs.readFileSync("data/v12/live.json","utf8"))}catch{}
+ const nearRows=[];
+ if(live?.date===date&&ctx?.date===date&&def){
+  const obs=vm.runInContext("stockObservation",sandbox),timing=vm.runInContext("stockTiming",sandbox),near=vm.runInContext("nearStrength",sandbox),ma=new Map((live.ma25Live?.rows||[]).map(x=>[x.id,x]));
+  for(const x of db.latestFeatures){
+   if(def.map.get(x.id)?.level!=="green")continue;
+   const bars=db.book.get(x.id)?.bars,ms=[];
+   for(const mode of ["short","swing"]){
+    const o=obs(bars,db.dates,live.fundamentals?.[x.id],live.momentum?.[x.id],mode);if(!Number.isFinite(o.score)||o.score<85)continue;
+    const t=timing({bars,dates:db.dates,market,chipInfo:ctx.byId.get(x.id),ma25:ma.get(x.id),mode,risk:"green",fresh:true}),n=near(o,t);
+    if(n)ms.push((mode==="short"?"短線":"波段")+" "+o.score+"分 "+n.kind);
+   }
+   if(ms.length)nearRows.push(x.code+" "+x.name+"："+ms.join("／"));
+  }
+ }
+ if(list.length||reds.length||marketTurn||nearRows.length){
   const marketOK=market.count>=500&&market.breadth>=.5&&market.median20>0;
   const plan=vm.runInContext("riskPlan",sandbox);
   const lines=list.slice(0,10).map((a,i)=>{
@@ -49,7 +65,7 @@ async function main(){
    return line;
   });
   const riskText=reds.length?"\n紅燈 "+reds.length+" 檔（新增技術訊號中暫停 "+blocked+" 檔）\n"+reds.slice(0,5).map(a=>a.code+" "+a.name+"："+a.reasons.slice(0,2).join("、")).join("\n")+"\n其餘請查看風險雷達":"";
-  await send(date+" 盤後新增／升級（排除紅燈） "+list.length+" 檔\n"+(marketOK?"大盤條件偏多":"大盤偏弱／不足，只作觀察")+(marketTurn?"\nV1.3 大盤由未達門檻轉為偏多：MA20廣度 "+(market.breadth*100).toFixed(1)+"%，20日報酬中位 "+(market.median20*100).toFixed(1)+"%。僅供觀察。":"")+"\n"+lines.join("\n")+(list.length>10?"\n其餘請查看網頁":"")+riskText+"\n條件符合度非上漲機率，非買進指令。");
+  await send(date+" 盤後新增／升級（排除紅燈） "+list.length+" 檔\n"+(marketOK?"大盤條件偏多":"大盤偏弱／不足，只作觀察")+(marketTurn?"\nV1.3 大盤由未達門檻轉為偏多：MA20廣度 "+(market.breadth*100).toFixed(1)+"%，20日報酬中位 "+(market.median20*100).toFixed(1)+"%。僅供觀察。":"")+"\n"+lines.join("\n")+(list.length>10?"\n其餘請查看網頁":"")+riskText+(nearRows.length?"\n即將轉強觀察（綠燈） "+nearRows.length+" 檔\n"+nearRows.slice(0,8).join("\n"):"")+"\n條件符合度非上漲機率，非買進指令。");
  }
  fs.mkdirSync(path.dirname(statePath),{recursive:true});
  fs.writeFileSync(statePath,JSON.stringify({date},null,2)+"\n");

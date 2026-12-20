@@ -133,6 +133,23 @@ def v13_indices(old,days):
     print("V13 official index dates:",len(result["tw"]),len(result["ot"]))
     return result
 
+def merge_recent_chip_shards(archive, days, root=Path("data/v12/chips")):
+    """Fill only missing entries from dated direction shards; current official values win."""
+    allowed=set(days[-20:])
+    for month in sorted({d[:7] for d in allowed}):
+        try: shard=json.loads((root/(month+".json")).read_text(encoding="utf-8"))
+        except (OSError,ValueError):continue
+        for ds,markets in shard.items():
+            if ds not in allowed or not isinstance(markets,dict):continue
+            for m in MARKETS:
+                rows=markets.get(m,{})
+                if not isinstance(rows,dict):continue
+                dest=archive.setdefault(ds,{}).setdefault(m,{})
+                for code,signs in rows.items():
+                    if isinstance(code,str) and isinstance(signs,list) and len(signs)==5 and all(type(v) is int and v in (-1,0,1) for v in signs):
+                        dest.setdefault(code,signs)
+    return archive
+
 def main():
     history=json.loads(HISTORY.read_text(encoding="utf-8"))
     if history.get("complete") is not True:raise RuntimeError("history incomplete")
@@ -142,6 +159,7 @@ def main():
     except (OSError,ValueError):old={}
     if old.get("version")!=7:old={}
     profiles=old.get("profiles",{});archive={d:v for d,v in old.get("chips",{}).items() if d in days[-20:]}
+    archive=merge_recent_chip_shards(archive,days)
     today=archive.setdefault(day,{})
     status={}
     def adequate(rows,m):return len(rows.keys() & symbols[m])>=max(100,len(symbols[m])*.70)
