@@ -33,9 +33,11 @@ async function live(){
  const rows=d.rows.filter(x=>x.trend).map(x=>{
   const risk=def.map.get(x.id)?.level||"gray",b=book.get(x.id).bars.slice(-15),atr=b.slice(1).reduce((sum,q,j)=>sum+Math.max(q[2]-q[3],Math.abs(q[2]-b[j][4]),Math.abs(q[3]-b[j][4])),0)/14;
   const why=[];if(!d.marketOK||!d.adequate)why.push("大盤偏弱或資料不足");if(!x.sectorStrong||!x.chipStrong)why.push("三訊號未齊");if(risk==="red"||risk==="gray")why.push("紅燈或風險資料不足");if(x.p/x.m60-1>.15)why.push("乖離過大");if(!Number.isFinite(atr)||atr<=0||atr*2.5/x.p>.08)why.push("ATR波動風險過大");
-  return {...x,industryName:names[x.industry]||"未分類",risk,v14:{ok:why.length===0,why,atr,referenceStop:x.p*(1-Math.max(.04,atr*2.5/x.p))}};
+  const gate=fn("v15EntryGate"),meta={atr,industry:x.industry,ma:x.m60,red:risk==="red"||risk==="gray"};
+  const v15=Object.fromEntries(["attack","balance","guard"].map(k=>[k,x.sectorStrong&&x.chipStrong&&gate(meta,x.p,x.p,"long60",k,d.adequate?d.marketOK:null)!==null]));
+  return {...x,industryName:names[x.industry]||"未分類",risk,v15,v14:{ok:why.length===0,why,atr,referenceStop:x.p*(1-Math.max(.04,atr*2.5/x.p))}};
  }).sort((a,b)=>Number(b.sectorStrong&&b.chipStrong&&b.risk!=="red")-Number(a.sectorStrong&&a.chipStrong&&a.risk!=="red")||b.turnover-a.turnover);
- save("live",{version:12,date,v14Count:rows.filter(x=>x.v14.ok).length,total:rows.length,triple:rows.filter(x=>x.sectorStrong&&x.chipStrong&&x.risk!=="red").length,marketOK:d.marketOK,coverage:d.coverage,rows:rows.slice(0,100)});
+ save("live",{version:12,engineVersion:15,date,v15Counts:Object.fromEntries(["attack","balance","guard"].map(k=>[k,rows.filter(x=>x.v15[k]).length])),v14Count:rows.filter(x=>x.v14.ok).length,total:rows.length,triple:rows.filter(x=>x.sectorStrong&&x.chipStrong&&x.risk!=="red").length,marketOK:d.marketOK,coverage:d.coverage,rows:rows.slice(0,100)});
  console.log("Long live scan",date,rows.length);
 }
 async function main(){
