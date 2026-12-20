@@ -1,5 +1,6 @@
 // V1.2 independent annual-style runner, monthly source shards.
 const fs=require("node:fs"),vm=require("node:vm");
+const fundamentals=require("./fundamental_v19.cjs").createFundamentals();
 const read=(p,def)=>fs.existsSync(p)?JSON.parse(fs.readFileSync(p,"utf8")):def;
 const sandbox={setTimeout,console};
 const script=fs.readFileSync("index.html","utf8").match(/<script>([\s\S]*?)<\/script>/);
@@ -29,7 +30,7 @@ async function live(){
  const d=fn("v12LongUniverse")(dates.length-1,dates,book,ctx.profiles,chips);
  const latestFeatures=[...book.values()].filter(x=>x.bars.at(-1)?.[0]===dates.length-1).map(x=>fn("features")(x,dates.length-1,false)).filter(Boolean);
  const def=fn("buildDefense")({dates,quotes:[q],book},risk,fn("buildContext")({dates,latestFeatures},{...ctx,chips}));
- const names=fn("INDUSTRIES");
+ const names=fn("INDUSTRIES"),f19=fundamentals.snapshot(date,q,ctx.profiles);
  const rows=d.rows.filter(x=>x.trend).map(x=>{
   const risk=def.map.get(x.id)?.level||"gray",b=book.get(x.id).bars.slice(-15),atr=b.slice(1).reduce((sum,q,j)=>sum+Math.max(q[2]-q[3],Math.abs(q[2]-b[j][4]),Math.abs(q[3]-b[j][4])),0)/14;
   const why=[];if(!d.marketOK||!d.adequate)why.push("大盤偏弱或資料不足");if(!x.sectorStrong||!x.chipStrong)why.push("三訊號未齊");if(risk==="red"||risk==="gray")why.push("紅燈或風險資料不足");if(x.p/x.m60-1>.15)why.push("乖離過大");if(!Number.isFinite(atr)||atr<=0||atr*2.5/x.p>.08)why.push("ATR波動風險過大");
@@ -38,9 +39,10 @@ async function live(){
   const structure=fn("v16Structure")(book.get(x.id).bars),v16=Object.fromEntries(Object.entries(v15).map(([k,pass])=>[k,pass&&fn("v16Gate")(structure,"full16")]));
   const v17=Object.fromEntries(Object.entries(v15).map(([k,pass])=>[k,pass&&fn("v17Gate")(structure,"long60",d.adequate?d.marketOK:null)]));
   const action=fn("v18Action")(book.get(x.id).bars),v18=Object.fromEntries(Object.entries(v17).map(([k,pass])=>[k,pass&&fn("v18Gate")(action,"long60",d.adequate?d.marketOK:null,x.p,gate(meta,x.p,x.p,"long60",k,d.adequate?d.marketOK:null))]));
-  return {...x,action,v18,industryName:names[x.industry]||"未分類",risk,v15,v16,v17,structure,v14:{ok:why.length===0,why,atr,referenceStop:x.p*(1-Math.max(.04,atr*2.5/x.p))}};
+  const fundamental=f19[x.id],v19=Object.fromEntries(Object.entries(v17).map(([k,pass])=>[k,pass&&fn("v19Price")(action,"long60",x.p)&&fn("v19Gate")(fundamental,"long60",k)]));
+  return {...x,action,v18,v19,fundamental,industryName:names[x.industry]||"未分類",risk,v15,v16,v17,structure,v14:{ok:why.length===0,why,atr,referenceStop:x.p*(1-Math.max(.04,atr*2.5/x.p))}};
  }).sort((a,b)=>Number(b.sectorStrong&&b.chipStrong&&b.risk!=="red")-Number(a.sectorStrong&&a.chipStrong&&a.risk!=="red")||b.turnover-a.turnover);
- save("live",{version:12,engineVersion:18,date,v18Counts:Object.fromEntries(["attack","balance","guard"].map(k=>[k,rows.filter(x=>x.v18[k]).length])),v17Counts:Object.fromEntries(["attack","balance","guard"].map(k=>[k,rows.filter(x=>x.v17[k]).length])),v16Counts:Object.fromEntries(["attack","balance","guard"].map(k=>[k,rows.filter(x=>x.v16[k]).length])),v15Counts:Object.fromEntries(["attack","balance","guard"].map(k=>[k,rows.filter(x=>x.v15[k]).length])),v14Count:rows.filter(x=>x.v14.ok).length,total:rows.length,triple:rows.filter(x=>x.sectorStrong&&x.chipStrong&&x.risk!=="red").length,marketOK:d.marketOK,coverage:d.coverage,rows:rows.slice(0,100)});
+ save("live",{version:12,engineVersion:19,date,fundamentals:f19,v19Counts:Object.fromEntries(["attack","balance","guard"].map(k=>[k,rows.filter(x=>x.v19[k]).length])),v18Counts:Object.fromEntries(["attack","balance","guard"].map(k=>[k,rows.filter(x=>x.v18[k]).length])),v17Counts:Object.fromEntries(["attack","balance","guard"].map(k=>[k,rows.filter(x=>x.v17[k]).length])),v16Counts:Object.fromEntries(["attack","balance","guard"].map(k=>[k,rows.filter(x=>x.v16[k]).length])),v15Counts:Object.fromEntries(["attack","balance","guard"].map(k=>[k,rows.filter(x=>x.v15[k]).length])),v14Count:rows.filter(x=>x.v14.ok).length,total:rows.length,triple:rows.filter(x=>x.sectorStrong&&x.chipStrong&&x.risk!=="red").length,marketOK:d.marketOK,coverage:d.coverage,rows:rows.slice(0,100)});
  console.log("Long live scan",date,rows.length);
 }
 async function main(){
@@ -64,9 +66,11 @@ async function main(){
   const features=x.changed.map(item=>feature(item,i,true)).filter(Boolean),alerts=alertFn(features,previousAlerts);previousAlerts=alerts;
   daily[i]=shortFn(i,dates,features,alerts,book,context.profiles,chips,watch);
   longDays[i]=longFn(i,dates,book,context.profiles,chips,prevLong);
+  if(fundamentals.archiveCount){const snap=fundamentals.snapshot(ds,x.map,context.profiles);for(const day of [daily[i],longDays[i]])for(const [id,f] of day?.v15Meta||[])f.fundamental=snap[id]}
   if(i%50===0)console.log("V12 scan",i,dates.length,ds);
  }
  const report=fn("v12SimReport")({dates,quotes},daily,longDays,p.start,p.end,p.quoteComplete);
+ report.fundamentalArchive=read("data/v19/progress.json",{});
  report.profileDates=Object.fromEntries(Object.entries(context.profiles||{}).map(([k,v])=>[k,v.fetched]));
  const logs={};
  for(const [m,types] of Object.entries(report.strategies)){logs[m]={};for(const [k,x] of Object.entries(types)){
