@@ -1,8 +1,8 @@
-name: V1.5 Five-Year Taiwan Stock Backtest
+name: V1.6 Five-Year Taiwan Stock Backtest
 on:
   push:
     branches: [main]
-    paths: ['.github/workflows/five-year.yml', 'index.html', 'backtest_v12.cjs', 'test_v15.cjs']
+    paths: ['.github/workflows/five-year.yml', 'index.html', 'backtest_v12.cjs', 'test_v15.cjs', 'test_v16.cjs']
   workflow_dispatch:
   schedule:
     - cron: '23 1,7,13,19 * * *'
@@ -26,7 +26,7 @@ jobs:
         env:
           EVENT: ${{ github.event_name }}
         run: |
-          if [ "$EVENT" = schedule ] && [ -f data/v12/progress.json ] && python -c 'import json,os; p=json.load(open("data/v12/progress.json")); assert (p["complete"] and os.path.exists("data/v12/backtest.json") and (r:=json.load(open("data/v12/backtest.json"))).get("quoteComplete") and r.get("engineVersion")==15 and all(all(k in r.get("strategies",{}).get(m,{}) for k in ("defense","attack","balance","guard")) for m in ("short","swing","long60","long120"))) or p.get("stalledRuns",0)>=6 or p.get("attempts",0)>=80'; then
+          if [ "$EVENT" = schedule ] && [ -f data/v12/progress.json ] && python -c 'import json,os; p=json.load(open("data/v12/progress.json")); assert (p["complete"] and os.path.exists("data/v12/backtest.json") and (r:=json.load(open("data/v12/backtest.json"))).get("quoteComplete") and r.get("engineVersion")==16 and all(all(k in r.get("strategies",{}).get(m,{}) for k in ("defense","attack","balance","guard","price16","cost16","full16","attack16","guard16")) for m in ("short","swing","long60","long120"))) or p.get("stalledRuns",0)>=6 or p.get("attempts",0)>=80'; then
             echo "work=false" >> "$GITHUB_OUTPUT"
           else
             echo "work=true" >> "$GITHUB_OUTPUT"
@@ -39,9 +39,9 @@ jobs:
         if: steps.check.outputs.work == 'true'
         with:
           node-version: '22'
-      - name: Validate V1.4 and V1.5 strategy rules
+      - name: Validate V1.4–V1.6 strategy rules
         if: steps.check.outputs.work == 'true'
-        run: node test_v14.cjs && node test_v15.cjs
+        run: node test_v14.cjs && node test_v15.cjs && node test_v16.cjs
       - name: Collect five-year monthly quote and chip shards
         if: steps.check.outputs.work == 'true'
         continue-on-error: true
@@ -79,7 +79,7 @@ jobs:
             if [ -f "data/v12/$f" ]; then git add "data/v12/$f"; fi
           done
           if ! git diff --cached --quiet; then
-            git commit -m "Save V15 five-year strategy comparison"
+            git commit -m "Save V16 five-year strategy comparison"
             git pull --rebase
             git push
           fi
