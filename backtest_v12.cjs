@@ -37,9 +37,10 @@ async function live(){
   const v15=Object.fromEntries(["attack","balance","guard"].map(k=>[k,x.sectorStrong&&x.chipStrong&&gate(meta,x.p,x.p,"long60",k,d.adequate?d.marketOK:null)!==null]));
   const structure=fn("v16Structure")(book.get(x.id).bars),v16=Object.fromEntries(Object.entries(v15).map(([k,pass])=>[k,pass&&fn("v16Gate")(structure,"full16")]));
   const v17=Object.fromEntries(Object.entries(v15).map(([k,pass])=>[k,pass&&fn("v17Gate")(structure,"long60",d.adequate?d.marketOK:null)]));
-  return {...x,industryName:names[x.industry]||"未分類",risk,v15,v16,v17,structure,v14:{ok:why.length===0,why,atr,referenceStop:x.p*(1-Math.max(.04,atr*2.5/x.p))}};
+  const action=fn("v18Action")(book.get(x.id).bars),v18=Object.fromEntries(Object.entries(v17).map(([k,pass])=>[k,pass&&fn("v18Gate")(action,"long60",d.adequate?d.marketOK:null,x.p,gate(meta,x.p,x.p,"long60",k,d.adequate?d.marketOK:null))]));
+  return {...x,action,v18,industryName:names[x.industry]||"未分類",risk,v15,v16,v17,structure,v14:{ok:why.length===0,why,atr,referenceStop:x.p*(1-Math.max(.04,atr*2.5/x.p))}};
  }).sort((a,b)=>Number(b.sectorStrong&&b.chipStrong&&b.risk!=="red")-Number(a.sectorStrong&&a.chipStrong&&a.risk!=="red")||b.turnover-a.turnover);
- save("live",{version:12,engineVersion:17,date,v17Counts:Object.fromEntries(["attack","balance","guard"].map(k=>[k,rows.filter(x=>x.v17[k]).length])),v16Counts:Object.fromEntries(["attack","balance","guard"].map(k=>[k,rows.filter(x=>x.v16[k]).length])),v15Counts:Object.fromEntries(["attack","balance","guard"].map(k=>[k,rows.filter(x=>x.v15[k]).length])),v14Count:rows.filter(x=>x.v14.ok).length,total:rows.length,triple:rows.filter(x=>x.sectorStrong&&x.chipStrong&&x.risk!=="red").length,marketOK:d.marketOK,coverage:d.coverage,rows:rows.slice(0,100)});
+ save("live",{version:12,engineVersion:18,date,v18Counts:Object.fromEntries(["attack","balance","guard"].map(k=>[k,rows.filter(x=>x.v18[k]).length])),v17Counts:Object.fromEntries(["attack","balance","guard"].map(k=>[k,rows.filter(x=>x.v17[k]).length])),v16Counts:Object.fromEntries(["attack","balance","guard"].map(k=>[k,rows.filter(x=>x.v16[k]).length])),v15Counts:Object.fromEntries(["attack","balance","guard"].map(k=>[k,rows.filter(x=>x.v15[k]).length])),v14Count:rows.filter(x=>x.v14.ok).length,total:rows.length,triple:rows.filter(x=>x.sectorStrong&&x.chipStrong&&x.risk!=="red").length,marketOK:d.marketOK,coverage:d.coverage,rows:rows.slice(0,100)});
  console.log("Long live scan",date,rows.length);
 }
 async function main(){
@@ -75,4 +76,5 @@ async function main(){
  save("trades",logs);save("backtest",report);
 }
 main().catch(e=>{console.error(e);process.exitCode=1});
+
 

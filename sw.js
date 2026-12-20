@@ -1,4 +1,4 @@
-const CACHE = "tw-ai-stock-v17-2y";
+const CACHE = "tw-ai-stock-v18-2y";
 
 self.addEventListener("install", event => {
   event.waitUntil(self.skipWaiting());
@@ -36,4 +36,5 @@ self.addEventListener("fetch", event => {
     }
   })());
 });
+
 

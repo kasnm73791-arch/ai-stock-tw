@@ -1,14 +1,14 @@
 <!doctype html>
 <html lang="zh-Hant"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#101827"><link rel="manifest" href="manifest.webmanifest">
-<title>台股 AI 智慧選股 V1.7｜自適應量化</title>
+<title>台股 AI 智慧選股 V1.8｜自適應量化</title>
 <style>
 :root { color-scheme:dark;--bg:#0b1220;--panel:#142033;--line:#293a50;--muted:#a5b5c9;--text:#eef4fb;--blue:#76b5ff;--teal:#4dd5ac;--red:#ff8490;--amber:#ffd17a}
 *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font:15px -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;line-height:1.5}header{position:sticky;top:0;z-index:5;padding:13px max(15px,calc((100vw - 1100px)/2));background:#101827f5;border-bottom:1px solid var(--line);display:flex;justify-content:space-between;gap:8px;align-items:center;backdrop-filter:blur(8px)}header b{font-size:16px}small,.muted{color:var(--muted);font-size:12px}main{max-width:1100px;margin:auto;padding:16px}h1{font-size:25px;line-height:1.25;margin:5px 0}h2{font-size:18px;margin:0 0 12px}h3{font-size:15px;margin:10px 0}p{margin:8px 0;color:var(--muted)}.panel,.stat{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:14px}.panel{margin-top:14px}.stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin:16px 0}.stat{padding:12px}.stat strong{display:block;font-size:23px;overflow-wrap:anywhere;margin-top:6px}.teal{color:var(--teal)}.red{color:var(--red)}.amber{color:var(--amber)}.blue{color:var(--blue)}.banner{padding:12px 14px;border:1px solid var(--line);background:#182b41;border-radius:10px;line-height:1.6;margin:12px 0;font-size:13px}.banner.warn{background:#302c24;border-color:#655633;color:var(--amber)}button,input,select,.upload{font:inherit;border:1px solid #364c67;border-radius:10px;background:#1c2c42;color:var(--text);padding:10px 12px;min-height:42px}button,.upload{cursor:pointer}button:disabled{opacity:.45;cursor:default}.primary,button.active{background:#347de1;border-color:#347de1;color:#fff}.nav{display:flex;gap:6px;margin:15px 0}.nav button{flex:1}.tools{display:grid;grid-template-columns:1fr 1fr;gap:8px}.tools label{display:block;color:var(--muted);font-size:12px;min-width:0}.tools select,.tools input{display:block;width:100%;min-width:0;margin-top:4px}.controls{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:9px 0}.controls input[type=checkbox]{min-height:0;accent-color:var(--blue)}.scroll{overflow-x:auto}table{width:100%;border-collapse:collapse;font-size:12px;white-space:nowrap}th,td{text-align:right;padding:10px 8px;border-bottom:1px solid var(--line)}th:first-child,td:first-child{text-align:left}th{color:var(--muted);font-weight:500}canvas{display:block;width:100%;height:230px;background:#0e1928;border-radius:10px;margin:10px 0}.legend{display:flex;gap:10px;flex-wrap:wrap;font-size:12px}.dot{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:4px}.layout{display:grid;grid-template-columns:1fr 1fr;gap:12px}.stock{display:flex;width:100%;justify-content:space-between;align-items:center;text-align:left;gap:8px;margin-top:6px;background:#101c2d}.stock strong{color:var(--blue)}.stock .right{text-align:right;flex:none}.stock small{display:block}.stock .left{min-width:0;overflow-wrap:anywhere}.metrics{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px}.metric{background:#101b2b;border:1px solid var(--line);border-radius:9px;padding:9px}.metric b{display:block;font-size:15px;overflow-wrap:anywhere}.checks{padding:0;list-style:none;font-size:13px}.checks li{padding:5px 0;border-bottom:1px solid var(--line)}.pager{display:flex;justify-content:space-between;align-items:center;gap:6px;margin-top:10px}.hidden,[hidden]{display:none!important}.empty{padding:18px;text-align:center;color:var(--muted)}summary{cursor:pointer;font-weight:650;padding:5px 0}.detail-head{display:flex;justify-content:space-between;gap:8px;align-items:center}.detail-head h2{margin-bottom:0}.upload input{display:none}.sub{font-size:13px}.full{grid-column:1/-1}
 @media(max-width:720px){.stats{grid-template-columns:1fr 1fr}.layout{grid-template-columns:1fr}main{padding:12px}h1{font-size:23px}.panel{padding:12px}.metrics{grid-template-columns:repeat(2,minmax(0,1fr))}.stat strong{font-size:20px}canvas{height:210px}.tools{grid-template-columns:1fr 1fr}.nav button{padding:9px 3px;font-size:14px}}
 </style></head>
 <body>
-<header><div><b>台股 AI 智慧選股 V1.7</b><br><small>自適應量化・分週期攻守・兩年回測</small></div><button class="primary" id="refresh">更新</button></header>
+<header><div><b>台股 AI 智慧選股 V1.8</b><br><small>價格行為量化・分週期攻守・兩年回測</small></div><button class="primary" id="refresh">更新</button></header>
 <main>
 <h1>先驗證績效，再觀察進場</h1><p class="sub">回測與市場風險評估｜短線 / 波段</p>
 <div class="stats">
@@ -38,11 +38,11 @@
 <div class="metrics"><div class="metric"><small>追蹤中</small><b id="riskTotal">0</b></div><div class="metric"><small>停損／假突破</small><b id="riskDanger" class="red">0</b></div><div class="metric"><small>觸及停利</small><b id="riskProfit" class="teal">0</b></div></div><div id="riskList"></div>
 <details><summary>風險計算規則</summary><p>短線：初始停損距壓力約0.75 ATR，假設風險上限6%，參考停利2R。波段：距壓力約1.5 ATR，風險上限9%，停利2.5R。整理下緣另作防護。R為進場與初始停損的價差。浮盈達1R後，依最高收盤及固定ATR上調移動停損（次日起生效），永不向下調整。</p><p>僅從已確認突破的卡片加入假設追蹤，自起始資料日之後檢查收盤。若收盤跌回原壓力以下就標記假突破；首次觸及事件會保留。紀錄僅保存在此瀏覽器，不會同步到手機推播。行情缺漏時暫停追蹤。尚未回測此風險策略。</p></details>
 </div></section><section id="alertPage" hidden>
-<div class="panel"><h2>長線趨勢選股 V1.2</h2><p id="v12LiveStatus"></p><label>長線條件<select id="v12LiveFilter"><option value="triple">三訊號共振（非紅燈）</option><option value="defense">V1.4 防虧損候選（盤後）</option><option value="attack">V1.5 進攻型候選</option><option value="balance">V1.5 平衡型候選</option><option value="guard">V1.5 防禦型候選</option><option value="attack16">V1.6 進攻型候選</option><option value="full16">V1.6 平衡型候選</option><option value="guard16">V1.6 防禦型候選</option><option value="attack17">V1.7 自適應進攻型候選</option><option value="balance17">V1.7 自適應平衡型候選</option><option value="guard17">V1.7 自適應防禦型候選</option><option value="all">全部長線技術趨勢</option></select></label><div class="scroll"><table><thead><tr><th>股票</th><th>收盤</th><th>60日報酬</th><th>產業</th><th>法人偏多/已知</th><th>風險</th><th>V1.4 防禦</th><th>V1.5 策略候選</th></tr></thead><tbody id="v12LiveRows"></tbody></table></div><p class="sub">長線研究清單，非實際下單通知；資料不足不視為法人偏多。歷史回測的60／120日持有與停損停利設定在績效頁。</p></div><div class="panel"><h2>起漲預警雷達</h2><p id="alertDate">等待盤後行情</p>
+<div class="panel"><h2>長線趨勢選股 V1.2</h2><p id="v12LiveStatus"></p><label>長線條件<select id="v12LiveFilter"><option value="triple">三訊號共振（非紅燈）</option><option value="defense">V1.4 防虧損候選（盤後）</option><option value="attack">V1.5 進攻型候選</option><option value="balance">V1.5 平衡型候選</option><option value="guard">V1.5 防禦型候選</option><option value="attack16">V1.6 進攻型候選</option><option value="full16">V1.6 平衡型候選</option><option value="guard16">V1.6 防禦型候選</option><option value="attack17">V1.7 自適應進攻型候選</option><option value="attack18">V1.8 價格行為進攻型候選</option><option value="balance17">V1.7 自適應平衡型候選</option><option value="balance18">V1.8 價格行為平衡型候選</option><option value="guard17">V1.7 自適應防禦型候選</option><option value="guard18">V1.8 價格行為防禦型候選</option><option value="all">全部長線技術趨勢</option></select></label><div class="scroll"><table><thead><tr><th>股票</th><th>收盤</th><th>60日報酬</th><th>產業</th><th>法人偏多/已知</th><th>風險</th><th>V1.4 防禦</th><th>V1.5 策略候選</th></tr></thead><tbody id="v12LiveRows"></tbody></table></div><p class="sub">長線研究清單，非實際下單通知；資料不足不視為法人偏多。歷史回測的60／120日持有與停損停利設定在績效頁。</p></div><div class="panel"><h2>起漲預警雷達</h2><p id="alertDate">等待盤後行情</p>
 <div class="banner warn" id="alertMarket"></div>
 <div class="tools">
 <label>訊號等級<select id="alertFilter"><option value="all">全部預警</option><option value="early">蓄勢預警</option><option value="breakout">突破確認</option><option value="new">新增／升級訊號</option></select></label>
-<label>搜尋股票<input id="alertSearch" placeholder="代號或名稱"></label><label class="full">產業／籌碼篩選<select id="contextFilter"><option value="all">全部技術預警</option><option value="both">強勢產業＋法人偏多</option><option value="sector">強勢產業</option><option value="chip">法人偏多</option><option value="missing">產業或法人資料不足</option></select></label><label class="full">共振等級<select id="resFilter"><option value="all">全部等級（含紅燈觀察）</option><option value="SA">S／A 三訊號共振</option><option value="SM">S級＋大盤偏多（原V1.1門檻）</option><option value="v15attack">V1.5 進攻型候選</option><option value="v15balance">V1.5 平衡型候選</option><option value="v15guard">V1.5 防禦型候選</option><option value="v16attack">V1.6 完整進攻候選</option><option value="v16balance">V1.6 完整平衡候選</option><option value="v16guard">V1.6 完整防禦候選</option><option value="v17attack">V1.7 自適應進攻候選</option><option value="v17balance">V1.7 自適應平衡候選</option><option value="v17guard">V1.7 自適應防禦候選</option><option value="S">S 三訊號突破</option><option value="A">A 三訊號蓄勢</option><option value="B">B 產業＋技術</option><option value="C">C 技術預警</option><option value="U">U 資料不足</option><option value="X">X 紅燈暫停</option></select></label>
+<label>搜尋股票<input id="alertSearch" placeholder="代號或名稱"></label><label class="full">產業／籌碼篩選<select id="contextFilter"><option value="all">全部技術預警</option><option value="both">強勢產業＋法人偏多</option><option value="sector">強勢產業</option><option value="chip">法人偏多</option><option value="missing">產業或法人資料不足</option></select></label><label class="full">共振等級<select id="resFilter"><option value="all">全部等級（含紅燈觀察）</option><option value="SA">S／A 三訊號共振</option><option value="SM">S級＋大盤偏多（原V1.1門檻）</option><option value="v15attack">V1.5 進攻型候選</option><option value="v15balance">V1.5 平衡型候選</option><option value="v15guard">V1.5 防禦型候選</option><option value="v16attack">V1.6 完整進攻候選</option><option value="v16balance">V1.6 完整平衡候選</option><option value="v16guard">V1.6 完整防禦候選</option><option value="v17attack">V1.7 自適應進攻候選</option><option value="v18attack">V1.8 價格行為進攻候選</option><option value="v17balance">V1.7 自適應平衡候選</option><option value="v18balance">V1.8 價格行為平衡候選</option><option value="v17guard">V1.7 自適應防禦候選</option><option value="v18guard">V1.8 價格行為防禦候選</option><option value="S">S 三訊號突破</option><option value="A">A 三訊號蓄勢</option><option value="B">B 產業＋技術</option><option value="C">C 技術預警</option><option value="U">U 資料不足</option><option value="X">X 紅燈暫停</option></select></label>
 </div><div class="controls"><label><input id="alertWatch" type="checkbox"> 僅自選股</label><button id="alertRead">標為已讀</button></div>
 <div class="banner" id="resSummary"></div><button id="resCompare">查看三訊號績效比較</button><p id="alertCount"></p><p class="sub">風險計畫依上方短線／波段切換；僅為研究參考，尚未回測。</p><div id="alertList"></div>
 <div class="pager"><button id="alertPrev">上一頁</button><small id="alertPageNo"></small><button id="alertNext">下一頁</button></div>
@@ -50,11 +50,11 @@
 </div></section>
 <section id="testPage">
 <div class="panel">
-<h2>兩年歷史回測 V1.7｜版本比較</h2>
-<h3>V1.7 自適應量化｜同週期版本對照</h3>
-<div class="banner warn" id="v17Status">等待 V1.7 回測報告。</div>
+<h2>兩年歷史回測 V1.8｜版本比較</h2>
+<h3>V1.5–V1.8｜同週期版本對照</h3>
+<div class="banner warn" id="v17Status">等待 V1.8 回測報告。</div>
 <div class="scroll"><table><thead><tr><th>策略版本</th><th>總盈虧（元）</th><th>勝率</th><th>最大回撤</th><th>已平倉</th></tr></thead><tbody id="v17Rows"></tbody></table></div>
-<details><summary>V1.7 分週期自適應規則</summary><p>短線：大盤偏多才進場，保留 V1.6 價格及成本代理（收盤乖離−1%至+6%、隔日開盤−1.5%至+7%）。波段：僅價格結構確認（收盤位置≥50%、收盤不低於典型價及加權價）；弱市提高收盤位置門檻至65%，不強制成本代理。長線60／120日：偏多沿用 V1.5 趨勢與風控；弱市額外要求價格結構確認，不強制成本代理。三種攻守設定、費稅滑價及風控沿用 V1.5；大盤未知不交易，依訊號日收盤及次日開盤判定。此為依舊回測提出的固定假設，不是已證明的最佳策略或機器學習，既有樣本不算獨立驗證。</p></details>
+<details><summary>V1.8 價格行為規則</summary><p>在 V1.7 基礎上增加整數壓力拒絕、假突破、突破後跟隨與回踩、高低點趨勢、長上影衰竭、量度目標的含費風報比及隔日開盤追價限制。固定日K近似假設，非 Al Brooks 原始公式；非盤中行情、非獨立驗證，不能保證收益。完整兩年須補齊150日暖機及法人資料。</p></details><details><summary>V1.7 分週期自適應規則</summary><p>短線：大盤偏多才進場，保留 V1.6 價格及成本代理（收盤乖離−1%至+6%、隔日開盤−1.5%至+7%）。波段：僅價格結構確認（收盤位置≥50%、收盤不低於典型價及加權價）；弱市提高收盤位置門檻至65%，不強制成本代理。長線60／120日：偏多沿用 V1.5 趨勢與風控；弱市額外要求價格結構確認，不強制成本代理。三種攻守設定、費稅滑價及風控沿用 V1.5；大盤未知不交易，依訊號日收盤及次日開盤判定。此為依舊回測提出的固定假設，不是已證明的最佳策略或機器學習，既有樣本不算獨立驗證。</p></details>
 <h3>V1.6 市場結構量化對照</h3>
 <div class="banner warn" id="v16Status">等待新版回測報告，不以舊數值代替。</div>
 <div class="scroll"><table><thead><tr><th>版本／條件</th><th>總盈虧（元）</th><th>勝率</th><th>最大回撤</th><th>已平倉</th></tr></thead><tbody id="v16Rows"></tbody></table></div>
@@ -627,7 +627,7 @@ function v10Day(i,dates,fs,alerts,book,profiles,chips){
  for(const [id,z] of ctx.byId){const flags=[];if(z.chipDays===5&&z.positiveDays<=1&&z.chip?.[4]===-1)flags.push("法人轉弱");if(z.sector?.weak)flags.push("產業轉弱");if(flags.length)weak.set(id,flags.join("＋"))}
  const riskCandidates=new Map(triple.map(x=>{const f=fs.find(z=>z.id===x.id),i=ctx.byId.get(x.id);return [x.id,{atr:f?.atr,industry:i?.industry,ma:f?.m20,resistance:x.resistance,red:technicalRisk(book.get(x.id)?.bars).level==="red"}]}));
  const pool=alerts.filter(x=>x.stage==="breakout"&&ids.has(x.id)&&ctx.byId.get(x.id)?.sector?.strong&&ctx.byId.get(x.id)?.chip?.[4]===1).sort((x,y)=>rank.get(y.id)-rank.get(x.id)||x.id.localeCompare(y.id));
- const v15Meta=new Map(pool.map(x=>{const f=fs.find(z=>z.id===x.id),z=ctx.byId.get(x.id),t=technicalRisk(book.get(x.id)?.bars);return [x.id,{atr:f?.atr,industry:z?.industry,ma:f?.m20,resistance:x.resistance,red:t.level==="red"||t.level==="gray",structure:v16Structure(book.get(x.id)?.bars)}]}));
+ const v15Meta=new Map(pool.map(x=>{const f=fs.find(z=>z.id===x.id),z=ctx.byId.get(x.id),t=technicalRisk(book.get(x.id)?.bars);return [x.id,{atr:f?.atr,industry:z?.industry,ma:f?.m20,resistance:x.resistance,red:t.level==="red"||t.level==="gray",structure:v16Structure(book.get(x.id)?.bars),action:v18Action(book.get(x.id)?.bars)}]}));
  const healthy=new Set(fs.filter(x=>x.contiguous&&!x.jumps&&x.p>x.m20&&x.m5>=x.m20&&x.ret5>0).map(x=>x.id));
  return {coverage,weak,riskCandidates,pool:pool.map(compact),v15Meta,healthy,lists:{radar:a.map(compact),s:triple.filter(x=>x.stage==="breakout").map(compact),a:triple.filter(x=>x.stage==="early").map(compact),both:triple.map(compact),tech:triple.filter(x=>{const r=technicalRisk(book.get(x.id)?.bars);return r.level!=="red"&&r.level!=="gray"}).map(compact)}};
 }
@@ -806,6 +806,48 @@ function v17Gate(s,mode,market,open=null){
 function v17Rule(mode){
  return mode==="short"?"大盤偏多＋價格結構與成本代理":mode==="swing"?"價格結構優先；弱市收盤位置至少65%":"偏多沿用V1.5趨勢；弱市加價格結構確認";
 }
+// V1.8: original daily-bar proxies inspired by price-action topics, not Brooks' exact rules.
+const V18_TYPES={attack18:"V1.8 價格行為（進攻）",balance18:"V1.8 價格行為（平衡）",guard18:"V1.8 價格行為（防禦）"};
+function v18Action(bars){
+ const b=bars?.slice(-30);
+ if(!b||b.length!==30||b.some((q,j)=>!q||!q.slice(1,6).every(Number.isFinite)||q[3]<=0||q[2]<Math.max(q[1],q[4])||q[3]>Math.min(q[1],q[4])||q[5]<=0||(j&&(q[0]!==b[j-1][0]+1||Math.abs(q[4]/b[j-1][4]-1)>.20))))return null;
+ const q=b.at(-1),p=q[4],prev=b.at(-2),atr=avg(b.slice(-15,-1).map((x,j)=>Math.max(x[2]-x[3],Math.abs(x[2]-b[b.length-16+j][4]),Math.abs(x[3]-b[b.length-16+j][4]))));
+ if(!(atr>0))return null;
+ const prior=b.slice(-21,-1),hi=Math.max(...prior.map(x=>x[2])),lo=Math.min(...prior.map(x=>x[3])),range=q[2]-q[3],clv=range?(p-q[3])/range:0,body=range?(p-q[1])/range:0;
+ const step=p<20?1:p<100?5:p<500?10:p<1000?50:100,round=Math.round(p/step)*step,nextRound=(Math.floor(p/step)+1)*step;
+ const upperWick=range?(q[2]-Math.max(q[1],p))/range:0;
+ const rejection=upperWick>=.45&&q[2]>=round&&p<round&&round-p<=.6*atr;
+ const failed=q[2]>hi&&p<hi&&upperWick>=.35;
+ let level=null,target=null,follow=false,retest=false;
+ // Evaluate only already closed breakout bars. Level uses strictly preceding bars.
+ for(let j=b.length-2;j>=b.length-6;j--){
+  const base=b.slice(j-15,j),top=Math.max(...base.map(x=>x[2])),bottom=Math.min(...base.map(x=>x[3])),x=b[j];
+  if(x[4]<=top+.1*atr||x[4]<=x[1])continue;
+  const after=b.slice(j+1);
+  if(after.some(y=>y[4]<top-.25*atr))continue;
+  const f=p>top+.15*atr&&p>=x[4]&&clv>=.55, r=after.some(y=>y[3]<=top+.35*atr)&&p>top&&clv>=.55&&p>=prev[4];
+  if(f||r){level=top;target=top+(top-bottom);follow=f;retest=r;break}
+ }
+ const fresh=p>hi+.1*atr&&body>=.45&&clv>=.7;
+ const path=prior.slice(1).reduce((s,x,j)=>s+Math.abs(x[4]-prior[j][4]),0),eff=path?Math.abs(prior.at(-1)[4]-prior[0][4])/path:0;
+ const trend=avg(prior.slice(-5).map(x=>x[4]))>avg(prior.slice(0,10).map(x=>x[4]))&&eff>=.25;
+ const climax=range>2.2*atr&&upperWick>=.30;
+ const higherLow=Math.min(...b.slice(-6,-1).map(x=>x[3]))>Math.min(...b.slice(-12,-6).map(x=>x[3]));
+ return {p,atr,round,nextRound,rejection,failed,follow,retest,fresh,level,target,trend,higherLow,climax,clv,hi,lo,nearRound:nextRound-p<=.35*atr};
+}
+function v18Gate(a,mode,market,open,fraction,cfg=DEFAULTS){
+ if(!a||typeof market!=="boolean"||!(open>0)||!(fraction>0)||a.failed||a.rejection||a.climax)return false;
+ const long=mode==="long60"||mode==="long120",confirmed=a.follow||a.retest;
+ if(!long&&!confirmed&&!(a.trend&&a.higherLow&&a.clv>=.6&&!a.nearRound&&!a.fresh))return false;
+ if(long&&!confirmed&&!(a.trend&&a.higherLow&&a.clv>=.4))return false;
+ if(!market&&!confirmed)return false;
+ if(a.level&&open<a.level-.25*a.atr)return false;
+ if(open>a.p+(mode==="short"?.5:long?1.25:.8)*a.atr)return false;
+ // A measured-move target is a research estimate, not a guaranteed ceiling.
+ if(confirmed&&a.target&&(a.target-open)/(open*(fraction+2*cfg.slip+2*cfg.fee+cfg.tax))<(long?1:1.25))return false;
+ return true;
+}
+
 function v15EntryGate(f,prev,open,mode,style,marketOK){
  const p=V15_POLICY[style],r=V14_RULES[mode];
  if(typeof marketOK!=="boolean"||!marketOK&&!p.weakSlots||!f||!f.industry||f.red||!Number.isFinite(f.atr)||f.atr<=0||!Number.isFinite(f.ma)||f.ma<=0||!Number.isFinite(prev)||prev<=0||!Number.isFinite(open)||open<=0)return null;
@@ -861,15 +903,16 @@ function v15Sim(db,days,mode,style,from,to,cfg=DEFAULTS,customRules=null,ablatio
    const q=qmap.get(x.id),prev=prevmap.get(x.id),f=signal.v15Meta?.get(x.id);
    if(!q||!prev||q[1]>=prev[4]*1.095||q[1]<=prev[4]*.905){blockedEntry++;continue}
    const v16=(["price16","cost16","full16"].includes(ablation)?ablation:null);if(v16&&!v16Gate(f?.structure,v16,q[1])){filtered++;continue}
-   if(ablation==="adaptive17"&&!v17Gate(f?.structure,mode,market,q[1])){filtered++;continue}
+   if((ablation==="adaptive17"||ablation==="action18")&&!v17Gate(f?.structure,mode,market,q[1])){filtered++;continue}
    const fraction=v15EntryGate(f,prev[4],q[1],mode,style,market);
+   if(ablation==="action18"&&!v18Gate(f?.action,mode,market,q[1],fraction,cfg)){filtered++;continue}
    if(fraction===null||(sectorCounts.get(f.industry)||0)>=policy.sector){filtered++;continue}
    const costRate=fraction+2*cfg.slip+2*cfg.fee+cfg.tax,perRisk=capital*policy.risk*(weakMarket?policy.weakRisk:1);
    const budget=Math.min(cash,capital/cfg.slots,Math.max(0,maxGross-gross),perRisk/costRate,Math.max(0,capital*policy.riskCap-planned)/costRate);
    const unit=q[1]*(1+cfg.slip)*(1+cfg.fee),qty=Math.floor(budget/unit),cost=qty*unit;
    if(qty<=0){filtered++;continue}
    const stop=q[1]*(1-fraction);
-   positions.push({id:x.id,name:x.name,industry:f.industry,qty,cost,entry:q[1],peak:q[1],stop,fraction,resistance:f.resistance,day,mark:q[1],markDay:day,reason:null});
+   positions.push({id:x.id,name:x.name,industry:f.industry,qty,cost,entry:q[1],peak:q[1],stop,fraction,resistance:ablation==="action18"?(f.action.level||f.resistance):f.resistance,day,mark:q[1],markDay:day,reason:null});
    cash-=cost;gross+=qty*q[1];planned+=cost*costRate;held.add(x.id);sectorCounts.set(f.industry,(sectorCounts.get(f.industry)||0)+1);entered++;
   }
   if(entered){batches++;if(had)refills+=entered}
@@ -910,7 +953,7 @@ function v12LongDay(i,dates,book,profiles,chips,previous){
  const weak=new Map(),riskCandidates=new Map();
  for(const x of d.rows){const flags=[];if(x.chipKnown>=16&&x.chipBull<=8)flags.push("法人轉弱");if(x.sectorKnown&&!x.sectorStrong&&x.p<x.m60)flags.push("產業轉弱");if(flags.length)weak.set(x.id,flags.join("＋"))}
  for(const x of triple){const b=book.get(x.id).bars.slice(-15),tr=b.slice(1).map((q,j)=>Math.max(q[2]-q[3],Math.abs(q[2]-b[j][4]),Math.abs(q[3]-b[j][4])));riskCandidates.set(x.id,{atr:avg(tr),industry:x.industry,ma:x.m60,resistance:null,red:technicalRisk(book.get(x.id).bars).level==="red"})}
- const v15Meta=new Map([...riskCandidates].map(([id,f])=>[id,{...f,red:f.red||technicalRisk(book.get(id)?.bars).level==="gray",structure:v16Structure(book.get(id)?.bars)}]));
+ const v15Meta=new Map([...riskCandidates].map(([id,f])=>[id,{...f,red:f.red||technicalRisk(book.get(id)?.bars).level==="gray",structure:v16Structure(book.get(id)?.bars),action:v18Action(book.get(id)?.bars)}]));
  const healthy=new Set(d.rows.filter(x=>x.p>x.m60&&x.m60>x.m120&&x.m120>x.old120).map(x=>x.id));
  return {coverage:d.coverage,lists,weak,riskCandidates,marketOK:d.marketOK,pool:triple.map(x=>({id:x.id,name:x.name})),v15Meta,healthy};
 }
@@ -928,11 +971,12 @@ function v12SimReport(db,shortDays,longDays,requestedStart,requestedEnd,quoteCom
    for(const k of Object.keys(V15_TYPES))strategies[mode][k]=v15Sim(db,days,mode,k,from,to,DEFAULTS,rules);
    for(const k of ["price16","cost16","full16","attack16","guard16"]){const style=k==="attack16"?"attack":k==="guard16"?"guard":"balance",variant=k==="attack16"||k==="guard16"?"full16":k;strategies[mode][k]=v15Sim(db,days,mode,style,from,to,DEFAULTS,rules,variant);}
    for(const style of Object.keys(V15_TYPES))strategies[mode][style+"17"]=v15Sim(db,days,mode,style,from,to,DEFAULTS,rules,"adaptive17");
+   for(const style of Object.keys(V15_TYPES))strategies[mode][style+"18"]=v15Sim(db,days,mode,style,from,to,DEFAULTS,rules,"action18");
    ablation[mode]={};
    for(const k of ["noRefill","strictMarket","earlyTrail"]){const x=v15Sim(db,days,mode,"balance",from,to,DEFAULTS,rules,k);ablation[mode][k]={pnl:x.pnl,realized:x.realized,win:x.win,dd:x.dd,trades:x.trades};}
   }
  }
- return {version:12,engineVersion:17,adaptiveMethod:"固定分週期與大盤狀態門檻；非機器學習、非獨立樣本",structureMethod:"20日典型價成交量加權代理（非盤中VWAP）",ablation,start:requestedStart,end:requestedEnd,actualFrom:db.dates[from]||null,actualEnd:db.dates[to]||null,quoteComplete,coverage,strategies,assumptions:DEFAULTS};
+ return {version:12,engineVersion:18,priceActionMethod:"日K代理：整數拒絕、突破跟隨／回踩、趨勢高低點、衰竭、量度目標風報比；固定研究假設",adaptiveMethod:"固定分週期與大盤狀態門檻；非機器學習、非獨立樣本",structureMethod:"20日典型價成交量加權代理（非盤中VWAP）",ablation,start:requestedStart,end:requestedEnd,actualFrom:db.dates[from]||null,actualEnd:db.dates[to]||null,quoteComplete,coverage,strategies,assumptions:DEFAULTS};
 }
 
 </script>
@@ -1063,7 +1107,7 @@ function renderDefense(){
  $("caseRows").innerHTML=samples.map(x=>'<tr><td>'+esc(x.date)+'</td><td>'+fmt(x.p)+'</td><td>'+LEVEL_LABEL[x.level]+'</td><td style="white-space:normal;text-align:left">'+esc(x.reasons.join("、")||"無技術異常")+'</td></tr>').join("")||'<tr><td colspan="4">資料不足</td></tr>';
 }
 function renderV12(){
- const p=db?.v12Progress,r=db?.v12Report,m=$("v12Mode").value,rs=r?.strategies?.[m],cov=r?.coverage?.[m],types={...(m.startsWith("long")?V12_LONG_TYPES:V11_TYPES),defense:V14_LABEL,...V15_TYPES,...V16_TYPES,...V17_TYPES},money=n=>Number.isFinite(n)?Math.round(n).toLocaleString("zh-TW"):"—";
+ const p=db?.v12Progress,r=db?.v12Report,m=$("v12Mode").value,rs=r?.strategies?.[m],cov=r?.coverage?.[m],types={...(m.startsWith("long")?V12_LONG_TYPES:V11_TYPES),defense:V14_LABEL,...V15_TYPES,...V16_TYPES,...V17_TYPES,...V18_TYPES},money=n=>Number.isFinite(n)?Math.round(n).toLocaleString("zh-TW"):"—";
  const scopeOK=p?.targetYears===2&&r?.start===p?.start&&r?.end===p?.end;
  $("v12Period").textContent=p?.targetYears===2?p.start+" ～ "+p.end+(r?.actualFrom?"｜已模擬 "+r.actualFrom+" ～ "+r.actualEnd:"")+(cov?"｜共同樣本 "+cov.available+"/"+cov.total+" 日":""):"兩年目標待回補程序更新，以下保留原報表。";
  $("v12Status").textContent=!p?"兩年回補排程準備中。":!r?.actualFrom?"回補中：連續行情 "+p.quoteDays+" 訊號日、法人 "+p.chipDays+" 日；不足暖機或尚未完成計算。":!scopeOK||!p.complete||!r.quoteComplete||!cov||cov.available<cov.total?"部分區間／部分共同樣本，不可視為完整兩年績效。行情 "+p.quoteDays+" 日、法人 "+p.chipDays+" 日、暖機 "+p.warmup+"/150 日" + (p.stalledRuns>=6?"；連續無進展，請手動檢查工作流程":"") + "。":"兩年資料回補完成，仍為模擬績效。";
@@ -1074,9 +1118,9 @@ function renderV12(){
  const v16ready=r?.engineVersion>=16&&Object.keys(V16_TYPES).every(k=>rs?.[k]);
  $("v16Status").textContent=v16ready?"同區間："+r.actualFrom+" ～ "+r.actualEnd+"｜共同樣本 "+cov.available+"/"+cov.total+" 日｜"+(scopeOK&&p?.complete&&r.quoteComplete&&cov.available===cov.total?"兩年覆蓋完成":"部分區間，非完整兩年")+"｜日K成本代理，非盤中VWAP":"新版尚待真實回測；舊版結果保留。";
  $("v16Rows").innerHTML=Object.entries({balance:"V1.5 平衡（基準）",...V16_TYPES}).map(([k,n])=>{const x=rs?.[k];return '<tr><td>'+esc(n)+'</td>'+(x?'<td class="'+cls(x.pnl)+'">'+money(x.pnl)+'</td><td>'+pct(x.win)+'</td><td>'+pct(x.dd)+'</td><td>'+x.trades+'</td>':'<td colspan="4">待計算</td>')+'</tr>'}).join("");
- const v17ready=r?.engineVersion>=17&&Object.keys(V17_TYPES).every(k=>rs?.[k]);
- $("v17Status").textContent=v17ready?"同區間 "+r.actualFrom+" ～ "+r.actualEnd+"｜"+v17Rule(m)+"｜"+(scopeOK&&p?.complete&&r.quoteComplete&&cov?.available===cov?.total?"兩年覆蓋完成":"部分樣本，非完整兩年")+"｜研究結果，尚無獨立驗證":"V1.7 尚待回測，舊報表僅供對照。";
- const v17compare={attack:"V1.5 進攻",attack16:"V1.6 進攻",attack17:"V1.7 進攻",balance:"V1.5 平衡",full16:"V1.6 平衡",balance17:"V1.7 平衡",guard:"V1.5 防禦",guard16:"V1.6 防禦",guard17:"V1.7 防禦"};
+ const v17ready=r?.engineVersion>=18&&Object.keys(V18_TYPES).every(k=>rs?.[k]);
+ $("v17Status").textContent=v17ready?"同區間 "+r.actualFrom+" ～ "+r.actualEnd+"｜"+v17Rule(m)+"｜"+(scopeOK&&p?.complete&&r.quoteComplete&&cov?.available===cov?.total?"兩年覆蓋完成":"部分樣本，非完整兩年")+"｜研究結果，尚無獨立驗證":"V1.8 尚待回測，舊報表僅供對照。";
+ const v17compare={attack:"V1.5 進攻",attack16:"V1.6 進攻",attack17:"V1.7 進攻",attack18:"V1.8 進攻",balance:"V1.5 平衡",full16:"V1.6 平衡",balance17:"V1.7 平衡",balance18:"V1.8 平衡",guard:"V1.5 防禦",guard16:"V1.6 防禦",guard17:"V1.7 防禦",guard18:"V1.8 防禦"};
  $("v17Rows").innerHTML=Object.entries(v17compare).map(([k,n])=>{const x=rs?.[k];return '<tr><td>'+esc(n)+'</td>'+(x?'<td class="'+cls(x.pnl)+'">'+money(x.pnl)+'</td><td>'+pct(x.win)+'</td><td>'+pct(x.dd)+'</td><td>'+x.trades+'</td>':'<td colspan="4">待計算</td>')+'</tr>'}).join("");
  const labels={base:"平衡型（基準）",noRefill:"不動態補位",strictMarket:"大盤偏弱不新進場",earlyTrail:"改用V1.4停利"};
  $("v15Ablation").innerHTML=Object.entries(labels).map(([k,n])=>{let x=k==="base"?rs?.balance:r?.ablation?.[m]?.[k];return "<tr><td>"+esc(n)+"</td>"+(x?'<td class="'+cls(x.pnl)+'">'+money(x.pnl)+'</td><td>'+pct(x.win)+'</td><td>'+pct(x.dd)+'</td>':'<td colspan="3">等待結果</td>')+"</tr>"}).join("");
@@ -1089,9 +1133,9 @@ function renderV12(){
 }
 function renderV12Live(){
  const r=db?.v12Live,filter=$("v12LiveFilter").value,stale=r?.date!==last(db?.dates||[]);
- $("v12LiveStatus").textContent=!r?"長線行情暖機及法人資料準備中。":stale?"資料日期 "+r.date+"，非最新行情；只作觀察。":r.date+"｜長線技術 "+r.total+" 檔｜三訊號非紅燈 "+r.triple+" 檔｜V1.4 候選 "+(r.v14Count??"待更新")+" 檔｜"+(r.v15Counts?"V1.5 進攻／平衡／防禦 "+["attack","balance","guard"].map(k=>r.v15Counts[k]).join("／")+" 檔｜":"")+(r.v16Counts?"V1.6 進攻／平衡／防禦 "+["attack","balance","guard"].map(k=>r.v16Counts[k]).join("／")+" 檔｜":"")+(r.v17Counts?"V1.7 進攻／平衡／防禦 "+["attack","balance","guard"].map(k=>r.v17Counts[k]).join("／")+" 檔｜":"")+(r.marketOK?"大盤偏多":"大盤偏弱或不足，依策略觀察");
- const list=(r?.rows||[]).filter(x=>filter==="all"||(filter==="defense"?x.v14?.ok&&!stale:Object.hasOwn(V17_TYPES,filter)?x.v17?.[filter.replace("17","")]&&!stale:["attack16","full16","guard16"].includes(filter)?x.v16?.[filter==="full16"?"balance":filter.replace("16","")]&&!stale:Object.hasOwn(V15_TYPES,filter)?x.v15?.[filter]&&!stale:x.sectorStrong&&x.chipStrong&&x.risk!=="red"));
- $("v12LiveRows").innerHTML=list.slice(0,50).map(x=>'<tr><td>'+esc(x.code+" "+x.name)+'</td><td>'+fmt(x.p)+'</td><td>'+signed(x.ret60)+'</td><td>'+esc(x.industryName+(x.sectorStrong?" 強勢":""))+'</td><td>'+x.chipBull+"/"+x.chipKnown+'</td><td>'+esc(LEVEL_LABEL[x.risk]||"資料不足")+'</td><td>'+esc(x.v14?(x.v14.ok?"通過盤後風控":"觀察："+x.v14.why.join("、")):"等待新版掃描")+'</td><td>'+esc(x.v15?Object.keys(V15_TYPES).filter(k=>x.v15[k]).map(k=>V15_TYPES[k]).join("、")||"觀察":"等待V1.5掃描")+'<br>'+esc(x.v16?"V1.6："+Object.keys(V15_TYPES).filter(k=>x.v16[k]).map(k=>({attack:"進攻",balance:"平衡",guard:"防禦"})[k]).join("／"):"V1.6 待更新")+'<br>'+esc(x.v17?"V1.7："+Object.keys(V15_TYPES).filter(k=>x.v17[k]).map(k=>({attack:"進攻",balance:"平衡",guard:"防禦"})[k]).join("／"):"V1.7 待更新")+'</td></tr>').join("")||'<tr><td colspan="6">尚無符合條件的可驗證資料</td></tr>';
+ $("v12LiveStatus").textContent=!r?"長線行情暖機及法人資料準備中。":stale?"資料日期 "+r.date+"，非最新行情；只作觀察。":r.date+"｜長線技術 "+r.total+" 檔｜三訊號非紅燈 "+r.triple+" 檔｜V1.4 候選 "+(r.v14Count??"待更新")+" 檔｜"+(r.v15Counts?"V1.5 進攻／平衡／防禦 "+["attack","balance","guard"].map(k=>r.v15Counts[k]).join("／")+" 檔｜":"")+(r.v16Counts?"V1.6 進攻／平衡／防禦 "+["attack","balance","guard"].map(k=>r.v16Counts[k]).join("／")+" 檔｜":"")+(r.v17Counts?"V1.7 進攻／平衡／防禦 "+["attack","balance","guard"].map(k=>r.v17Counts[k]).join("／")+" 檔｜":"")+(r.v18Counts?"V1.8 進攻／平衡／防禦 "+["attack","balance","guard"].map(k=>r.v18Counts[k]).join("／")+" 檔｜":"")+(r.marketOK?"大盤偏多":"大盤偏弱或不足，依策略觀察");
+ const list=(r?.rows||[]).filter(x=>filter==="all"||(filter==="defense"?x.v14?.ok&&!stale:Object.hasOwn(V18_TYPES,filter)?x.v18?.[filter.replace("18","")]&&!stale:Object.hasOwn(V17_TYPES,filter)?x.v17?.[filter.replace("17","")]&&!stale:["attack16","full16","guard16"].includes(filter)?x.v16?.[filter==="full16"?"balance":filter.replace("16","")]&&!stale:Object.hasOwn(V15_TYPES,filter)?x.v15?.[filter]&&!stale:x.sectorStrong&&x.chipStrong&&x.risk!=="red"));
+ $("v12LiveRows").innerHTML=list.slice(0,50).map(x=>'<tr><td>'+esc(x.code+" "+x.name)+'</td><td>'+fmt(x.p)+'</td><td>'+signed(x.ret60)+'</td><td>'+esc(x.industryName+(x.sectorStrong?" 強勢":""))+'</td><td>'+x.chipBull+"/"+x.chipKnown+'</td><td>'+esc(LEVEL_LABEL[x.risk]||"資料不足")+'</td><td>'+esc(x.v14?(x.v14.ok?"通過盤後風控":"觀察："+x.v14.why.join("、")):"等待新版掃描")+'</td><td>'+esc(x.v15?Object.keys(V15_TYPES).filter(k=>x.v15[k]).map(k=>V15_TYPES[k]).join("、")||"觀察":"等待V1.5掃描")+'<br>'+esc(x.v16?"V1.6："+Object.keys(V15_TYPES).filter(k=>x.v16[k]).map(k=>({attack:"進攻",balance:"平衡",guard:"防禦"})[k]).join("／"):"V1.6 待更新")+'<br>'+esc(x.v17?"V1.7："+Object.keys(V15_TYPES).filter(k=>x.v17[k]).map(k=>({attack:"進攻",balance:"平衡",guard:"防禦"})[k]).join("／"):"V1.7 待更新")+'<br>'+esc(x.v18?"V1.8："+Object.keys(V15_TYPES).filter(k=>x.v18[k]).map(k=>({attack:"進攻",balance:"平衡",guard:"防禦"})[k]).join("／")||"觀察":"V1.8 待更新")+'</td></tr>').join("")||'<tr><td colspan="6">尚無符合條件的可驗證資料</td></tr>';
 }
 function renderV11(){
  const p=db?.v11Progress,r=db?.v11Report,s=r?.[$("v11Scope").value],rs=s?.strategies?.[mode],money=n=>Number.isFinite(n)?Math.round(n).toLocaleString("zh-TW"):"—";
@@ -1139,7 +1183,9 @@ function renderAlerts(){
  $("resSummary").textContent+="｜V1.6 完整進攻／平衡／防禦 "+["attack","balance","guard"].map(k=>all.filter(a=>v16Pass(a,k)).length).join("／")+" 檔（盤後代理）";
  const v17Pass=(a,k)=>v15Pass(a,k)&&v17Gate(v16Structure(db.book.get(a.id)?.bars),mode,v15Market);
  $("resSummary").textContent+="｜V1.7 "+v17Rule(mode)+"；進攻／平衡／防禦 "+["attack","balance","guard"].map(k=>all.filter(a=>v17Pass(a,k)).length).join("／")+" 檔（盤後觀察）";
- const list=all.filter(a=>(rf==="all"||(rf.startsWith("v17")?v17Pass(a,rf.slice(3)):rf.startsWith("v16")?v16Pass(a,rf.slice(3)):rf.startsWith("v15")?v15Pass(a,rf.slice(3)):rf==="SA"?["S","A"].includes(grade(a)):rf==="SM"?grade(a)==="S"&&mOK:grade(a)===rf))&&alertContextMatches(db.context?.byId.get(a.id),cf)&&(f==="all"||(f==="new"?a.isNew:a.stage===f))&&(!q||(a.code+" "+a.name).toLowerCase().includes(q))&&(!$("alertWatch").checked||watch.has(a.id))).sort((a,b)=>resonanceOrder(a,b,db.context,db.defense));
+ const v18Pass=(a,k)=>{const x=featuresById.get(a.id),z=db.context?.byId.get(a.id);return v17Pass(a,k)&&v18Gate(v18Action(db.book.get(a.id)?.bars),mode,v15Market,x.p,v15EntryGate({atr:x.atr,ma:x.m20,industry:z?.industry,red:false},x.p,x.p,mode,k,v15Market))};
+ $("resSummary").textContent+="｜V1.8 進攻／平衡／防禦 "+["attack","balance","guard"].map(k=>all.filter(a=>v18Pass(a,k)).length).join("／")+" 檔（次日開盤再確認）";
+ const list=all.filter(a=>(rf==="all"||(rf.startsWith("v18")?v18Pass(a,rf.slice(3)):rf.startsWith("v17")?v17Pass(a,rf.slice(3)):rf.startsWith("v16")?v16Pass(a,rf.slice(3)):rf.startsWith("v15")?v15Pass(a,rf.slice(3)):rf==="SA"?["S","A"].includes(grade(a)):rf==="SM"?grade(a)==="S"&&mOK:grade(a)===rf))&&alertContextMatches(db.context?.byId.get(a.id),cf)&&(f==="all"||(f==="new"?a.isNew:a.stage===f))&&(!q||(a.code+" "+a.name).toLowerCase().includes(q))&&(!$("alertWatch").checked||watch.has(a.id))).sort((a,b)=>resonanceOrder(a,b,db.context,db.defense));
  const max=Math.max(0,Math.ceil(list.length/12)-1);alertPg=clamp(alertPg,0,max);
  $("alertCount").textContent=list.length+" 檔｜蓄勢：接近壓力｜突破：收盤越過壓力且量比≥1.5";
  $("alertList").innerHTML=list.slice(alertPg*12,alertPg*12+12).map(a=>'<div class="metric" style="margin:8px 0;padding:12px"><div class="detail-head"><strong>'+esc(a.code+" "+a.name)+'</strong><span class="'+(a.stage==="breakout"?"teal":"amber")+'">'+(a.isNew&&readAlertDate!==date?"● 新訊號 · ":"")+(a.stage==="breakout"?"突破確認":"蓄勢預警")+'</span></div><p class="'+(grade(a)==="X"?"red":grade(a)==="S"||grade(a)==="A"?"teal":"muted")+'"><b>'+V9_GRADES[grade(a)]+'</b></p><small>'+esc(a.market)+' · 收盤 '+fmt(a.p)+' 元 · '+a.score+'/7 條件</small><div class="metrics" style="margin-top:8px"><div><small>整理壓力</small><b>'+fmt(a.resistance)+'</b></div><div><small>整理下緣</small><b>'+fmt(a.floor)+'</b></div><div><small>量比</small><b>'+fmt(a.vr)+'</b></div></div><p class="sub">'+esc(a.reasons.join("、"))+'</p>'+contextInfo(a)+defenseInfo(a)+v16Info(a.id)+riskMetrics(a)+'<button data-alert-id="'+esc(a.id)+'">查看個股分析</button></div>').join("")||'<div class="empty">目前沒有符合此篩選條件的預警。</div>';
@@ -1154,8 +1200,8 @@ function candle(cv,bars){
  c.font="10px sans-serif";c.fillStyle="#a5b5c9";c.fillText(db.dates[b[0][0]],8,h-6);c.textAlign="right";c.fillText(db.dates[last(b)[0]],w-8,h-6)
 }
 function v16Info(id){
- const s=v16Structure(db?.book?.get(id)?.bars);
- return s?'<div class="banner"><b>V1.6 市場結構</b>｜典型價 '+fmt(s.tp)+'｜加權價 '+fmt(s.wc)+'｜收盤位置 '+pct(s.clv)+'｜20日成本代理 '+fmt(s.cost)+'｜乖離 '+signed(s.dist)+'<br>'+ (v16Gate(s,"full16")?"價格／成本條件通過":"觀察：價格或成本條件未通過")+'（非買入指令、非盤中VWAP）<br><b>V1.7：</b>'+esc(v17Rule(mode))+'</div>':'<p class="sub">V1.6：20日連續行情不足。</p>';
+ const s=v16Structure(db?.book?.get(id)?.bars),a=v18Action(db?.book?.get(id)?.bars);
+ return s?'<div class="banner"><b>V1.6 市場結構</b>｜典型價 '+fmt(s.tp)+'｜加權價 '+fmt(s.wc)+'｜收盤位置 '+pct(s.clv)+'｜20日成本代理 '+fmt(s.cost)+'｜乖離 '+signed(s.dist)+'<br>'+ (v16Gate(s,"full16")?"價格／成本條件通過":"觀察：價格或成本條件未通過")+'（非買入指令、非盤中VWAP）<br><b>V1.7：</b>'+esc(v17Rule(mode))+'<br><b>V1.8：</b>'+ (a?'整數關卡 '+fmt(a.round)+'｜'+(a.failed||a.rejection||a.climax?'風險：拒絕／假突破／衰竭':a.retest?'回踩確認':a.follow?'突破延續':a.trend?'趨勢觀察':'等待確認')+(a.target?'｜量度目標 '+fmt(a.target):''):'30日連續行情不足')+'</div>':'<p class="sub">V1.6：20日連續行情不足。</p>';
 }
 function detail(scroll=false){
  const x=db.latestFeatures.find(z=>z.id===selected);if(!x)return;
