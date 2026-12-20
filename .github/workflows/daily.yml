@@ -281,6 +281,11 @@ jobs:
             fi
           fi
 
+      - name: V3.2 refresh official macro and policy sources
+        continue-on-error: true
+        timeout-minutes: 8
+        run: python -u update_macro_v32.py
+
       - name: V3.1 annual growth daily scan
         continue-on-error: true
         timeout-minutes: 5
@@ -288,8 +293,9 @@ jobs:
 
       - name: Save V3.1 daily data
         run: |
-          if [ -f data/v31/live.json ]; then
-            git add data/v31/live.json
+          if [ -f data/v31/live.json ] || [ -d data/v32 ]; then
+            if [ -f data/v31/live.json ]; then git add data/v31/live.json; fi
+            if [ -d data/v32 ]; then git add data/v32/; fi
             if ! git diff --cached --quiet; then
               git commit -m "Save V31 daily growth scan"
               git pull --rebase
@@ -366,6 +372,12 @@ jobs:
             mkdir -p _site/data/v31
             for f in live.json backtest.json progress.json price-progress.json; do
               if [ -f "data/v31/$f" ]; then cp "data/v31/$f" _site/data/v31/; fi
+            done
+          fi
+          if [ -d data/v32 ]; then
+            mkdir -p _site/data/v32
+            for f in live.json backtest.json paper.json; do
+              if [ -f "data/v32/$f" ]; then cp "data/v32/$f" _site/data/v32/; fi
             done
           fi
           touch _site/.nojekyll
