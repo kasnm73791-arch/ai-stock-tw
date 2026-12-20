@@ -82,3 +82,30 @@ assert.equal(noChip.parts.find(p=>p.key==="chip").pass,null);
 const staleBar=timing({bars:obsBars.slice(0,-1),dates:obsDates});
 assert.equal(staleBar.price,null);assert.equal(staleBar.grade,"待確認");
 console.log("Timing UI: fee-adjusted 6670 scenario, strength/weakness, risk overrides, missing/stale inputs passed");
+
+// Combined UI-only screen: inclusive 90, independent old strategy, strict risk
+// and freshness, no fake missing scores, never promotes smaller/lower grades.
+const comboState=get("comboState"),comboCandidates=get("comboCandidates");
+const strong={grade:"強",known:6,passed:5,rr:1.25,warning:false,invalid:false,risk:"green",fresh:true};
+assert.equal(comboState({score:90},strong),"eligible");
+assert.equal(comboState({score:89},strong),"low");
+assert.equal(comboState({score:null},strong),"missing");
+assert.equal(comboState({score:93},{...strong,grade:"弱",rr:.82}),"notStrong");
+assert.equal(comboState({score:100},{...strong,known:5}),"pending");
+assert.equal(comboState({score:100},{...strong,rr:null}),"pending");
+assert.equal(comboState({score:100},{...strong,rr:1.24}),"notStrong");
+assert.equal(comboState({score:100},{...strong,warning:true}),"notStrong");
+assert.equal(comboState({score:100},{...strong,fresh:false}),"blocked");
+for(const risk of ["gray","red","orange","yellow",null])assert.equal(comboState({score:100},{...strong,risk}),"blocked");
+const combos=[["a",90,strong],["b",96,strong],["c",96,{...strong,rr:1.6}],["d",100,{...strong,risk:"gray"}],["e",89,strong],["f",null,null],["g",93,{...strong,grade:"弱"}],["h",93,{...strong,known:5}]];
+const items=combos.map(([id])=>({x:{id,code:id},pass:false}));
+const lookup=new Map(combos.map(([id,score,t])=>[id,{score,t}]));
+let called=[];const runCombo=watch=>comboCandidates(items,id=>({score:lookup.get(id).score}),id=>{called.push(id);return lookup.get(id).t},watch);
+const strict=runCombo(false);
+assert.deepEqual(Array.from(strict.rows,z=>z.x.id),["c","b","a"]);
+assert.equal(strict.counts.eligible,3);assert.equal(strict.counts.blocked,1);assert.equal(strict.counts.missing,1);assert.equal(strict.counts.pending,1);assert.equal(strict.counts.low,1);assert.equal(strict.counts.notStrong,1);assert.equal(strict.counts.total,8);
+assert.ok(!called.includes("e")&&!called.includes("f"));
+assert.deepEqual(Array.from(runCombo(true).rows,z=>[z.x.id,z.combo]),[["c","eligible"],["b","eligible"],["a","eligible"],["d","blocked"]]);
+assert.equal(comboCandidates([],()=>{throw Error("unexpected")},()=>{throw Error("unexpected")}).rows.length,0);
+const scripts=[...fs.readFileSync("index.html","utf8").matchAll(/<script>([\s\S]*?)<\/script>/g)];assert.equal(scripts.length,2);new vm.Script(scripts[1][1]);
+console.log("Combined screen: 90 inclusive, green/fresh eligibility, observed-but-blocked distinction, independent old gate, ordering, no-data and UI syntax passed");
