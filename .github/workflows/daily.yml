@@ -280,14 +280,19 @@ jobs:
         timeout-minutes: 8
         run: python -u update_macro_v32.py
 
-      - name: V3.1–V3.7 daily growth, relative strength and exit scan
+      - name: V3.7 refresh official corporate-action adjustment inputs
+        continue-on-error: true
+        timeout-minutes: 4
+        run: python -u update_actions_v37.py
+
+      - name: V3.1–V3.7 daily growth, strength, resonance, quality and exit scan
         continue-on-error: true
         timeout-minutes: 5
         run: node backtest_v31.cjs --live
 
       - name: Save V3.1 daily data
         run: |
-          if [ -f data/v31/live.json ] || [ -d data/v32 ] || [ -d data/v33 ] || [ -d data/v34 ] || [ -d data/v35 ]; then
+          if [ -f data/v31/live.json ] || [ -d data/v32 ] || [ -d data/v33 ] || [ -d data/v34 ] || [ -d data/v35 ] || [ -d data/v36 ] || [ -d data/v37 ]; then
             if [ -f data/v31/live.json ]; then git add data/v31/live.json; fi
             if [ -d data/v32 ]; then git add data/v32/; fi
             if [ -f data/v33/live.json ]; then git add data/v33/live.json; fi
@@ -295,8 +300,9 @@ jobs:
             if [ -f data/v35/live.json ]; then git add data/v35/live.json; fi
             if [ -f data/v36/live.json ]; then git add data/v36/live.json; fi
             if [ -f data/v37/live.json ]; then git add data/v37/live.json; fi
+            if [ -f data/v37/actions.json ]; then git add data/v37/actions.json; fi
             if ! git diff --cached --quiet; then
-              git commit -m "Save V31–V37 daily growth and relative strength scan"
+              git commit -m "Save V31–V37 daily growth, strength, resonance and quality scan"
               bash push_checkpoint.sh
             fi
           fi

@@ -1,0 +1,10 @@
+const assert=require("node:assert/strict"),V=require("./entry_v37.cjs");
+const base={id:"上市:1",stage:"confirm",officialRisk:"green",proxyRisk:"green",factors:{fund:true,relative:true,rel:.08},raw:{p:100,level:99,atr:2}},v34={score:82,parts:{},growth:{}},market={breadth:.6,median20:.02},macro={risk:"green",policyFlag:false},sector={industry:"24",strong:true,n:20,breadth:.7,ret20:.1};
+let z=V.assess(base,v34,market,macro,sector,"swing",{live:true});assert.equal(z.tier,"strong");assert.equal(z.entry,true);
+z=V.assess({...base,officialRisk:"gray"},v34,market,macro,sector,"swing",{live:true});assert.equal(z.tier,"candidate");assert.equal(z.entry,false);assert.equal(z.researchEntry,true);
+z=V.assess(base,v34,market,macro,{...sector,strong:false},"swing",{live:true});assert.equal(z.researchEntry,false);assert(z.failed.some(x=>x.startsWith("產業強度")));
+const rows=[];for(let i=0;i<20;i++)rows.push({...base,id:"上市:"+i,v37:{...V.assess(base,{...v34,score:100-i},market,macro,{...sector,industry:String(Math.floor(i/3))},"swing"),industry:String(Math.floor(i/3))}});
+const selected=V.select(rows);assert.equal(selected.length,10);assert([...new Set(selected.map(x=>x.v37.industry))].every(k=>selected.filter(x=>x.v37.industry===k).length<=2));
+const no=V.approval({trades:40},{trades:9,pnl:-1,payoffRatio:1.3,dd:-.1},{pnl:2});assert.equal(no.approved,false);assert(no.reasons.includes("後25%總盈虧未轉正"));
+const adjusted=V.adjustQuotes({"2026-01-02":[["1","甲","上市",100,101,99,100,1000]],"2026-01-05":[["1","甲","上市",50,51,49,50,2000]]},[{date:"2026-01-05",id:"上市:1",factor:.5}]);assert.equal(adjusted["2026-01-02"][0][6],50);assert.equal(adjusted["2026-01-05"][0][6],50);assert.equal(adjusted["2026-01-02"][0][7],1000);
+console.log("V3.7 quality gates, sector cap, no-fill selection and deployment approval passed");
