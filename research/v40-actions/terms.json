@@ -1,0 +1,63 @@
+{
+  "2025-03-03|上市:6854": {
+    "declineSubscription": true,
+    "source": "https://www.moneydj.com/kmdj/news/newsviewer.aspx?a=552ed11c-4f1e-4fb3-a64f-72a15e5b7400"
+  },
+  "2025-12-10|上市:6949": {
+    "declineSubscription": true,
+    "source": "https://www.moneydj.com/kmdj/news/newsviewer.aspx?a=bc1a8d3d-603c-4d6e-a012-410f073c1668"
+  },
+  "2026-08-26|上櫃:3234": {
+    "declineSubscription": true,
+    "source": "https://ww2.money-link.com.tw/realtimenews/NewsContent.aspx?PU=1002&SN=2405965002"
+  },
+  "2025-07-17|上市:3665": {
+    "ratio": 1.009883607,
+    "cash": 10.50548249,
+    "estimatedCash": true,
+    "shareDate": "2025-08-22",
+    "source": "https://www.moneydj.com/kmdj/news/newsviewer.aspx?a=9cc8c111-c468-4877-abe9-22a19f2b406f",
+    "shareSource": "https://www.moneydj.com/kmdj/news/newsviewer.aspx?a=0b7134f6-e848-4b21-8efd-e8ea30475008",
+    "note": "Ex-date estimate; settle final TWD amount only on payment date, round down to whole NT dollars.",
+    "payDate": "2025-08-22",
+    "finalCash": 10.77340974,
+    "finalCashSource": "https://www.moneydj.com/kmdj/news/newsviewer.aspx?a=837e9f2b-bd53-47ae-9d9d-21dc2cc18ea1",
+    "finalCashKnown": "2025-08-12"
+  },
+  "2025-09-08|上櫃:8932": {
+    "ratio": 1.0841412231,
+    "cash": 0.28194759,
+    "payDate": "2025-09-30",
+    "shareDate": "2025-10-30",
+    "source": "https://www.moneydj.com/kmdj/news/newsviewer.aspx?a=b2d238f8-037e-4e76-a33a-24bb58b27794",
+    "shareSource": "https://m.esunsec.com.tw/news/instant-detail.aspx?id=%7BB1E5DBBC-AE93-4F32-82AA-857B7CF93ED8%7D"
+  },
+  "2026-07-13|上市:7610": {
+    "ratio": 1.200059869,
+    "cash": 0.5,
+    "payDate": "2026-08-17",
+    "source": "https://news.cnyes.com/news/print/6514222",
+    "note": "Concurrent paid rights not exercised, no subscription cash or shares. Cancellation 2026-07-30 not used for earlier decisions.",
+    "subscriptionMarketRatio": 0.04116458309333333,
+    "subscriptionPrice": 1400,
+    "subscriptionSource": "https://stockluckydraw.com/stock/twse_rss_find.php?news_date=2026-07-06+18%3A37%3A58&stock_id=7610",
+    "shareDate": "2026-08-17",
+    "shareSource": "https://tw.stock.yahoo.com/quote/7610.TWO/profile"
+  },
+  "2026-08-13|上市:2880": {
+    "ratio": 1.01,
+    "cash": 1.35,
+    "payDate": "2026-08-28",
+    "shareDate": "2026-09-18",
+    "source": "https://news.cnyes.com/news/id/6546796",
+    "shareSource": "https://www.moneydj.com/kmdj/news/newsviewer.aspx?a=d3ea244a-4321-4a74-9aa7-f147c7d52a31"
+  },
+  "2026-08-27|上櫃:4707": {
+    "ratio": 1.025,
+    "cash": 0.25,
+    "payDate": "2026-10-01",
+    "shareDate": "2026-10-01",
+    "source": "https://tw.stock.yahoo.com/news/%E7%A3%90%E4%BA%9E-%E5%85%AC%E5%8F%B8%E7%9B%88%E9%A4%98%E8%BD%89%E5%A2%9E%E8%B3%87%E8%82%A1%E7%A5%A8%E8%A8%8210-1%E8%B5%B7%E7%99%BC%E6%94%BE%E4%B8%A6%E4%B8%8A%E6%AB%83%E8%B2%B7%E8%B3%A3-025000126.html",
+    "termsSource": "https://goodinfo.tw/tw/StockAnnounceDetail.asp?CLAIM_TIME=2026%2F08%2F10+17%3A51%3A53&STOCK_ID=4707"
+  }
+}
