@@ -280,7 +280,7 @@ jobs:
         timeout-minutes: 8
         run: python -u update_macro_v32.py
 
-      - name: V3.1–V3.6 daily growth, relative strength and exit scan
+      - name: V3.1–V3.7 daily growth, relative strength and exit scan
         continue-on-error: true
         timeout-minutes: 5
         run: node backtest_v31.cjs --live
@@ -294,8 +294,9 @@ jobs:
             if [ -f data/v34/live.json ]; then git add data/v34/live.json; fi
             if [ -f data/v35/live.json ]; then git add data/v35/live.json; fi
             if [ -f data/v36/live.json ]; then git add data/v36/live.json; fi
+            if [ -f data/v37/live.json ]; then git add data/v37/live.json; fi
             if ! git diff --cached --quiet; then
-              git commit -m "Save V31–V36 daily growth and relative strength scan"
+              git commit -m "Save V31–V37 daily growth and relative strength scan"
               bash push_checkpoint.sh
             fi
           fi
@@ -399,6 +400,12 @@ jobs:
             mkdir -p _site/data/v36
             for f in live.json backtest.json; do
               if [ -f "data/v36/$f" ]; then cp "data/v36/$f" _site/data/v36/; fi
+            done
+          fi
+          if [ -d data/v37 ]; then
+            mkdir -p _site/data/v37
+            for f in live.json backtest.json; do
+              if [ -f "data/v37/$f" ]; then cp "data/v37/$f" _site/data/v37/; fi
             done
           fi
           touch _site/.nojekyll
