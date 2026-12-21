@@ -1,0 +1,84 @@
+{
+  "2025-03-03|上市:6854": {
+    "ratio": 1,
+    "cash": 0,
+    "kind": "paidRightsDeclined",
+    "declinePaidRights": true,
+    "observedAt": "2025-02-21",
+    "source": "https://www.moneydj.com/kmdj/news/newsviewer.aspx?a=552ed11c-4f1e-4fb3-a64f-72a15e5b7400",
+    "note": "Paid subscription at NT$188, opt out, not free stock."
+  },
+  "2025-07-17|上市:3665": {
+    "ratio": 1.009883607,
+    "cash": 10.51084250328006,
+    "kind": "mixedDividend",
+    "quality": "fxReferenceEstimate",
+    "observedAt": "2025-06-30",
+    "source": "https://www.moneydj.com/kmdj/news/newsviewer.aspx?a=716ba54e-4acf-4b2f-b83b-bd42507730ec",
+    "note": "Stock dividend adjusted to NT$0.09883607 per share (10 par); USD cash dividend actual FX unknown, implied from official ex-reference and stock ratio. Cash not spendable without settlement amount."
+  },
+  "2025-09-08|上櫃:8932": {
+    "ratio": 1.0841412231,
+    "cash": 0.28194759,
+    "payDate": "2025-09-30",
+    "kind": "mixedDividend",
+    "observedAt": "2025-08-08",
+    "source": "https://www.moneydj.com/kmdj/news/newsviewer.aspx?a=b2d238f8-037e-4e76-a33a-24bb58b27794",
+    "note": "84.14122310 bonus shares per 1000."
+  },
+  "2026-07-13|上市:7610": {
+    "ratio": 1.200059869,
+    "cash": 0.5,
+    "payDate": "2026-08-17",
+    "kind": "paidRightsAndBonusDeclined",
+    "declinePaidRights": true,
+    "observedAt": "2026-06-26",
+    "source": "https://www.moneydj.com/kmdj/news/newsviewer.aspx?a=90380d0e-ed97-42ef-8cd8-9d0096c4c2f8",
+    "source2": "https://goodinfo.tw/tw/StockAnnounceDetail.asp?CLAIM_TIME=2026%2F06%2F26+17%3A26%3A33&STOCK_ID=7610&SUBJECT=%E5%85%AC%E5%91%8A%E6%9C%AC%E5%85%AC%E5%8F%B8%E8%BE%A6%E7%90%86115%E5%B9%B4%E7%8F%BE%E9%87%91%E5%A2%9E%E8%B3%87%E7%99%BC%E8%A1%8C%E6%96%B0%E8%82%A1%E8%A8%82%E5%AE%9A%E8%AA%8D%E8%82%A1%E5%9F%BA%E6%BA%96%E6%97%A5%E7%9B%B8%E9%97%9C%E4%BA%8B%E5%AE%9C",
+    "note": "Receive bonus and cash dividend, do not subscribe paid shares."
+  },
+  "2026-08-13|上市:2880": {
+    "ratio": 1.01,
+    "cash": 1.35,
+    "payDate": "2026-08-28",
+    "kind": "mixedDividend",
+    "observedAt": "2026-07-27",
+    "source": "https://news.cnyes.com/news/id/6546796",
+    "note": "NT$0.1 stock dividend at NT$10 par."
+  },
+  "2026-08-27|上櫃:4707": {
+    "ratio": 1.025,
+    "cash": 0.25,
+    "payDate": "2026-10-01",
+    "kind": "mixedDividend",
+    "observedAt": "2026-08-10",
+    "source": "https://tw.stock.yahoo.com/news/%E5%85%AC%E5%91%8A-%E7%A3%90%E4%BA%9E%E8%91%A3%E4%BA%8B%E6%9C%83%E6%B1%BA%E8%AD%B0%E8%A8%82%E5%AE%9A%E8%82%A1%E7%A5%A8%E8%82%A1%E5%88%A9%E5%8F%8A%E7%8F%BE%E9%87%91%E8%82%A1%E5%88%A9%E9%99%A4%E6%AC%8A%E6%9A%A8%E9%99%A4%E6%81%AF%E5%9F%BA%E6%BA%96%E6%97%A5-101051691.html",
+    "note": "25 bonus shares per 1000."
+  },
+  "2026-08-26|上櫃:3234": {
+    "ratio": 1,
+    "cash": 0,
+    "kind": "paidRightsDeclined",
+    "declinePaidRights": true,
+    "observedAt": "2026-08-18",
+    "source": "https://ww2.money-link.com.tw/realtimenews/NewsContent.aspx?PU=0010&SN=6274931001",
+    "note": "Paid rights, opt out."
+  },
+  "2025-12-10|上市:6949": {
+    "ratio": 1,
+    "cash": 0,
+    "kind": "paidRightsDeclined",
+    "declinePaidRights": true,
+    "observedAt": "2025-12-03",
+    "source": "https://www.moneydj.com/KMDJ/news/newsviewer.aspx?a=bc1a8d3d-603c-4d6e-a012-410f073c1668",
+    "note": "NT$310 subscription, opt out."
+  },
+  "2024-12-30|上市:1538": {
+    "ratio": 0.59993686,
+    "cash": 0,
+    "kind": "lossReduction",
+    "observedAt": "2024-11-29",
+    "source": "https://wwwc.twse.com.tw/zh/announcement/announcement/detail.html?AD3753D5AE2B11EFAC832D9568472C08=",
+    "note": "TWSE: each 1000 old shares exchanged for 599.93686 new shares; loss reduction, no refund."
+  }
+}
