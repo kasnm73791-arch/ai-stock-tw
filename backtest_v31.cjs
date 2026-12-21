@@ -1,4 +1,5 @@
 // V2.8 paired historical proxy comparison; official lights are live-only.
+const V40=require('./compare_v40.cjs');
 const Momentum=require("./momentum_v37.cjs");
 const V36=require("./resonance_v36.cjs");
 const V37=require("./entry_v37.cjs");
@@ -99,8 +100,14 @@ function daily29(book,i,dates,chips,snapshot,market,official=null,all=false){
 }
 function datesFor(raw,closed,end,start){const dates=[],d=new Date(end+"T00:00:00Z");for(let j=0;j<1300;j++,d.setUTCDate(d.getUTCDate()-1)){const x=d.toISOString().slice(0,10);if(start&&x<start)break;if(d.getUTCDay()===0||d.getUTCDay()===6)continue;if(raw[x])dates.push(x);else if(!closed.has(x))break}return dates.reverse()}
 async function main(){
- const live=process.argv.includes("--live")||process.argv.includes("--momentum-live"),p=read("data/v12/progress.json"),ctx=read("data/v07/context.json"),closed=new Set(p.closed||[]),book=new Map();
+ const live=process.argv.includes("--compare40-live")||process.argv.includes("--live")||process.argv.includes("--momentum-live"),p=read("data/v12/progress.json"),ctx=read("data/v07/context.json"),closed=new Set(p.closed||[]),book=new Map();
  if(process.argv.includes("--rank38")||process.argv.includes("--rank38-live"))return require("./recommend_v38.cjs").run({live:process.argv.includes("--rank38-live"),p,ctx,closed,book,read,months,datesFor,add,fund,annual:annual31,macro32,cfg:get("DEFAULTS")});
+ if(process.argv.includes("--compare40")){
+  const base=read("data/v39/backtest.json"),raw=months("quotes");
+  const dates=datesFor(raw,closed,base.actualEnd).slice(-(base.days+base.warmup));
+  const quotes=dates.map((d,i)=>q35(raw[d],i));
+  V40.save("backtest",V40.report({dates,quotes},base));return;
+ }
  if(process.argv.includes("--momentum")){
   const base=read("data/v36/backtest.json"),raw=months("quotes");
   if(!base.complete)throw Error("V3.6 incomplete");
@@ -115,6 +122,10 @@ async function main(){
   const hist35=datesFor(raw,closed,end,cutoff).slice(-242),engine35=V35.create();let liveRS;
   for(let j=0;j<hist35.length;j++)liveRS=engine35.snapshot(q35(raw[hist35[j]],j),j,j===hist35.length-1);
   const dates=hist35.slice(-220),quotes=[];if(dates.length<65)throw Error("有效行情不足65日");
+  if(process.argv.includes("--compare40-live")){
+   const source={...annual.days,...months("quotes",cutoff),...current.days};
+   V40.live(dates.map((d,j)=>add(book,source[d],j)),dates,book,current.complete===true&&ctx.date===end);return;
+  }
   if(process.argv.includes("--momentum-live")){
    const rawLive={...annual.days,...months("quotes",cutoff),...current.days};
    Momentum.live(dates.map((d,j)=>add(book,rawLive[d],j)),dates,book,current.complete===true&&ctx.date===end);return;

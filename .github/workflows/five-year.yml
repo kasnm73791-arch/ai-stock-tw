@@ -1,8 +1,8 @@
-name: V3.9 Allocation and exits paired two-year backtest
+name: V4.0 Momentum A-E paired two-year backtest
 on:
   push:
     branches: [main]
-    paths: ['.github/workflows/five-year.yml', 'index.html', 'backtest_v12.cjs', 'test_v15.cjs', 'test_v16.cjs', 'test_v17.cjs', 'test_v18.cjs', 'test_v19.cjs', 'test_v20.cjs', 'test_v21.cjs', 'test_v22.cjs', 'test_v23.cjs', 'test_v24.cjs', 'test_v25.cjs', 'test_screen_tiers.cjs', 'backtest_v26.cjs', 'test_v26.cjs', 'backtest_v27.cjs', 'strategy_v27.cjs', 'test_v27.cjs', 'macro_v32.cjs', 'paper_v32.cjs', 'update_macro_v32.py', 'test_v32.cjs', 'test_macro_v32.py', 'backtest_v31.cjs', 'growth_v31.cjs', 'entry_v34.cjs', 'test_entry_v34.cjs', 'relative_v35.cjs', 'test_relative_v35.cjs', 'resonance_v36.cjs', 'test_resonance_v36.cjs', 'entry_v37.cjs', 'test_entry_v37.cjs', 'momentum_v37.cjs', 'test_momentum_v37.cjs', 'recommend_v38.cjs', 'test_recommend_v38.cjs', 'allocation_v39.cjs', 'test_allocation_v39.cjs', 'update_actions_v37.py', 'test_actions_v37.py', 'backfill_growth_v31.py', 'test_v31.cjs', 'backtest_v30.cjs', 'strategy_v30.cjs', 'update_events_v30.py', 'update_revenue_radar.py', 'test_v30.cjs', 'test_events_v30.py', 'backtest_v29.cjs', 'launch_v29.cjs', 'test_v29.cjs', 'backtest_v28.cjs', 'risk_v28.cjs', 'test_v28.cjs', 'test_risk_v28.py', 'update_risk_v08.py', 'update_context_v07.py', 'test_fundamental_v19.py', 'backfill_fundamental_v19.py', 'fundamental_v19.cjs', 'backfill_fiveyear_v12.py', 'backfill_context_v10.py', 'push_checkpoint.sh', 'test_archive_repair.py', 'exit_v33.cjs', 'test_exit_v33.cjs']
+    paths: ['.github/workflows/five-year.yml', 'index.html', 'backtest_v12.cjs', 'test_v15.cjs', 'test_v16.cjs', 'test_v17.cjs', 'test_v18.cjs', 'test_v19.cjs', 'test_v20.cjs', 'test_v21.cjs', 'test_v22.cjs', 'test_v23.cjs', 'test_v24.cjs', 'test_v25.cjs', 'test_screen_tiers.cjs', 'backtest_v26.cjs', 'test_v26.cjs', 'backtest_v27.cjs', 'strategy_v27.cjs', 'test_v27.cjs', 'macro_v32.cjs', 'paper_v32.cjs', 'update_macro_v32.py', 'test_v32.cjs', 'test_macro_v32.py', 'backtest_v31.cjs', 'growth_v31.cjs', 'entry_v34.cjs', 'test_entry_v34.cjs', 'relative_v35.cjs', 'test_relative_v35.cjs', 'resonance_v36.cjs', 'test_resonance_v36.cjs', 'entry_v37.cjs', 'test_entry_v37.cjs', 'momentum_v37.cjs', 'test_momentum_v37.cjs', 'recommend_v38.cjs', 'test_recommend_v38.cjs', 'allocation_v39.cjs', 'test_allocation_v39.cjs', 'compare_v40.cjs', 'test_compare_v40.cjs', 'update_actions_v37.py', 'test_actions_v37.py', 'backfill_growth_v31.py', 'test_v31.cjs', 'backtest_v30.cjs', 'strategy_v30.cjs', 'update_events_v30.py', 'update_revenue_radar.py', 'test_v30.cjs', 'test_events_v30.py', 'backtest_v29.cjs', 'launch_v29.cjs', 'test_v29.cjs', 'backtest_v28.cjs', 'risk_v28.cjs', 'test_v28.cjs', 'test_risk_v28.py', 'update_risk_v08.py', 'update_context_v07.py', 'test_fundamental_v19.py', 'backfill_fundamental_v19.py', 'fundamental_v19.cjs', 'backfill_fiveyear_v12.py', 'backfill_context_v10.py', 'push_checkpoint.sh', 'test_archive_repair.py', 'exit_v33.cjs', 'test_exit_v33.cjs']
   workflow_dispatch:
   schedule:
     - cron: '23 1,7,13,19 * * *'
@@ -15,7 +15,7 @@ concurrency:
   cancel-in-progress: false
 jobs:
   radar-package:
-    if: github.event_name == 'push' && (startsWith(github.event.head_commit.message, 'Fix radar lookup only:') || startsWith(github.event.head_commit.message, 'Release V3.7:') || startsWith(github.event.head_commit.message, 'Release V3.8:') || startsWith(github.event.head_commit.message, 'Release V3.9:'))
+    if: github.event_name == 'push' && (startsWith(github.event.head_commit.message, 'Fix radar lookup only:') || startsWith(github.event.head_commit.message, 'Release V3.7:') || startsWith(github.event.head_commit.message, 'Release V3.8:') || startsWith(github.event.head_commit.message, 'Release V3.9:') || startsWith(github.event.head_commit.message, 'Release V4.0:'))
     runs-on: ubuntu-latest
     timeout-minutes: 25
     steps:
@@ -68,6 +68,22 @@ jobs:
           git add data/v39/
           if ! git diff --cached --quiet; then
             git commit -m "Save V3.9 allocation and exit comparison"
+            git push origin HEAD:main
+          fi
+      - name: V4.0 paired simulation against completed V3.9 archive
+        if: startsWith(github.event.head_commit.message, 'Release V4.0:')
+        env:
+          NODE_OPTIONS: --max-old-space-size=4608
+        run: |
+          node test_momentum_v37.cjs && node test_compare_v40.cjs
+          node backtest_v31.cjs --compare40
+          node backtest_v31.cjs --compare40-live
+          node -e 'const r=require("./data/v40/backtest.json"),l=require("./data/v40/live.json");if(r.engineVersion!==40||!r.complete||!l.complete||!l.total||!l.picks.length||l.picks.length>10||l.engineVersion!==40||Object.keys(r.strategies).length!==4)process.exit(1)'
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add data/v40/
+          if ! git diff --cached --quiet; then
+            git commit -m "Save V4.0 A-E comparison and scan"
             git push origin HEAD:main
           fi
       - uses: actions/configure-pages@v5
@@ -194,6 +210,12 @@ jobs:
               if [ -f "data/v39/$f" ]; then cp "data/v39/$f" _site/data/v39/; fi
             done
           fi
+          if [ -d data/v40 ]; then
+            mkdir -p _site/data/v40
+            for f in live.json backtest.json comparison.csv; do
+              if [ -f "data/v40/$f" ]; then cp "data/v40/$f" _site/data/v40/; fi
+            done
+          fi
           touch _site/.nojekyll
 
       - uses: actions/upload-pages-artifact@v3
@@ -213,7 +235,7 @@ jobs:
         uses: actions/deploy-pages@v4
 
   fiveyear:
-    if: github.event_name != 'push' || !(startsWith(github.event.head_commit.message, 'Fix radar lookup only:') || startsWith(github.event.head_commit.message, 'Release V3.7:') || startsWith(github.event.head_commit.message, 'Release V3.8:') || startsWith(github.event.head_commit.message, 'Release V3.9:'))
+    if: github.event_name != 'push' || !(startsWith(github.event.head_commit.message, 'Fix radar lookup only:') || startsWith(github.event.head_commit.message, 'Release V3.7:') || startsWith(github.event.head_commit.message, 'Release V3.8:') || startsWith(github.event.head_commit.message, 'Release V3.9:') || startsWith(github.event.head_commit.message, 'Release V4.0:'))
     runs-on: ubuntu-latest
     timeout-minutes: 355
     outputs:
@@ -240,7 +262,7 @@ jobs:
           node-version: '22'
       - name: Validate V1.4–V2.5 strategy rules
         if: steps.check.outputs.work == 'true'
-        run: node test_v14.cjs && node test_v15.cjs && node test_v16.cjs && node test_v17.cjs && node test_v18.cjs && node test_v19.cjs && node test_v20.cjs && node test_v21.cjs && node test_v22.cjs && node test_v23.cjs && node test_v24.cjs && node test_v25.cjs && node test_screen_tiers.cjs && node test_v26.cjs && node test_v27.cjs && node test_v28.cjs && node test_v29.cjs && node test_v31.cjs && node test_v32.cjs && python test_macro_v32.py && node test_v30.cjs && python test_events_v30.py && python test_risk_v28.py && python test_fundamental_v19.py && python test_archive_repair.py && node test_exit_v33.cjs && node test_entry_v34.cjs && node test_relative_v35.cjs && node test_resonance_v36.cjs && node test_entry_v37.cjs && node test_momentum_v37.cjs && node test_recommend_v38.cjs && node test_allocation_v39.cjs && python test_actions_v37.py && bash -n push_checkpoint.sh
+        run: node test_v14.cjs && node test_v15.cjs && node test_v16.cjs && node test_v17.cjs && node test_v18.cjs && node test_v19.cjs && node test_v20.cjs && node test_v21.cjs && node test_v22.cjs && node test_v23.cjs && node test_v24.cjs && node test_v25.cjs && node test_screen_tiers.cjs && node test_v26.cjs && node test_v27.cjs && node test_v28.cjs && node test_v29.cjs && node test_v31.cjs && node test_v32.cjs && python test_macro_v32.py && node test_v30.cjs && python test_events_v30.py && python test_risk_v28.py && python test_fundamental_v19.py && python test_archive_repair.py && node test_exit_v33.cjs && node test_entry_v34.cjs && node test_relative_v35.cjs && node test_resonance_v36.cjs && node test_entry_v37.cjs && node test_momentum_v37.cjs && node test_recommend_v38.cjs && node test_allocation_v39.cjs && node test_compare_v40.cjs && python test_actions_v37.py && bash -n push_checkpoint.sh
       - name: Collect two-year monthly quote and chip shards
         if: steps.check.outputs.work == 'true'
         continue-on-error: true
@@ -321,6 +343,8 @@ jobs:
           node backtest_v31.cjs --momentum
           node backtest_v31.cjs --rank38
           node backtest_v31.cjs --rank38-live
+          node backtest_v31.cjs --compare40
+          node backtest_v31.cjs --compare40-live
           node -e 'const r=require("./data/v36/backtest.json");if(r.engineVersion!==36)process.exit(1)'
           node -e 'const r=require("./data/v37/backtest.json");if(r.engineVersion!==37)process.exit(1)'
 
@@ -340,6 +364,7 @@ jobs:
             if [ -d data/v37m ]; then git add data/v37m/; fi
             if [ -d data/v38 ]; then git add data/v38/; fi
             if [ -d data/v39 ]; then git add data/v39/; fi
+            if [ -d data/v40 ]; then git add data/v40/; fi
             if ! git diff --cached --quiet; then
               git commit -m "Save V31–V37 growth, strength, resonance, quality and paired exit reports"
               bash push_checkpoint.sh
@@ -653,6 +678,12 @@ jobs:
             mkdir -p _site/data/v39
             for f in live.json backtest.json; do
               if [ -f "data/v39/$f" ]; then cp "data/v39/$f" _site/data/v39/; fi
+            done
+          fi
+          if [ -d data/v40 ]; then
+            mkdir -p _site/data/v40
+            for f in live.json backtest.json comparison.csv; do
+              if [ -f "data/v40/$f" ]; then cp "data/v40/$f" _site/data/v40/; fi
             done
           fi
           touch _site/.nojekyll

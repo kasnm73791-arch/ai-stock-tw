@@ -291,6 +291,7 @@ jobs:
         run: |
           node backtest_v31.cjs --live
           node backtest_v31.cjs --rank38-live
+          node backtest_v31.cjs --compare40-live
 
       - name: Save V3.1 daily data
         run: |
@@ -305,6 +306,7 @@ jobs:
             if [ -f data/v37m/live.json ]; then git add data/v37m/live.json; fi
             if [ -f data/v38/live.json ]; then git add data/v38/live.json; fi
             if [ -f data/v39/live.json ]; then git add data/v39/live.json; fi
+            if [ -f data/v40/live.json ]; then git add data/v40/live.json; fi
             if [ -f data/v37/actions.json ]; then git add data/v37/actions.json; fi
             if ! git diff --cached --quiet; then
               git commit -m "Save V31–V37 daily growth, strength, resonance and quality scan"
@@ -435,6 +437,12 @@ jobs:
             mkdir -p _site/data/v39
             for f in live.json backtest.json; do
               if [ -f "data/v39/$f" ]; then cp "data/v39/$f" _site/data/v39/; fi
+            done
+          fi
+          if [ -d data/v40 ]; then
+            mkdir -p _site/data/v40
+            for f in live.json backtest.json comparison.csv; do
+              if [ -f "data/v40/$f" ]; then cp "data/v40/$f" _site/data/v40/; fi
             done
           fi
           touch _site/.nojekyll
