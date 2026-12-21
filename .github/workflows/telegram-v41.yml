@@ -1,0 +1,47 @@
+name: V4.1 Telegram Alerts
+on:
+  workflow_run:
+    workflows: ["Daily Taiwan Stock Update V03"]
+    types: [completed]
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: 'pair=私人配對；test=測試通知；dry_run=只驗證資料；auto=今日正式預警'
+        required: true
+        type: choice
+        default: dry_run
+        options: [dry_run, pair, test, auto]
+
+permissions:
+  contents: write
+concurrency:
+  group: telegram-v41
+  cancel-in-progress: false
+
+jobs:
+  notify:
+    if: >-
+      (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main') ||
+      (github.event_name == 'workflow_run' && github.event.workflow_run.conclusion == 'success' &&
+       github.event.workflow_run.head_branch == 'main' &&
+       github.event.workflow_run.head_repository.full_name == github.repository)
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          ref: main
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Unit tests
+        run: node --test telegram-v41/notify.test.cjs
+      - name: Telegram alert adapter
+        env:
+          MODE: ${{ inputs.mode || 'auto' }}
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+          TELEGRAM_PAIR_CODE: ${{ secrets.TELEGRAM_PAIR_CODE }}
+          TELEGRAM_WATCHLIST: ${{ secrets.TELEGRAM_WATCHLIST }}
+        run: node telegram-v41/notify.cjs "$MODE"
