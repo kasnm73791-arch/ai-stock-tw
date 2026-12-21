@@ -30,8 +30,10 @@ function assess(x,series,macro={}){
  score+=proxy==="green"?5:proxy==="yellow"?2:0;
  score+=macro.risk==="green"?10:macro.risk==="yellow"?4:macro.risk==="unknown"?1:0;
  score=Math.max(0,Math.min(100,Math.round(score)));
- const tier=score>=PARAM.strong?"strong":score>=PARAM.candidate?"candidate":score>=PARAM.watch?"watch":"reject";
- const entry=!hard.length&&(tier==="strong"||tier==="candidate");
+ const ranked=score>=PARAM.strong?"strong":score>=PARAM.candidate?"candidate":score>=PARAM.watch?"watch":"reject";
+ // Near-breakout setups are useful observations, but the paired test showed that entering them directly destroys holdout quality.
+ const tier=x?.stage==="watch"&&ranked!=="reject"?"watch":ranked;
+ const entry=!hard.length&&x?.stage!=="watch"&&(tier==="strong"||tier==="candidate");
  const missing=[];if(revenue.coverage<.75)missing.push("營收年度資料不足");if(eps.coverage<.75)missing.push("EPS年度資料不足");if(official==="gray")missing.push("官方風控待確認");if(macro.risk==="unknown")missing.push("總體資料不足");
  return {score,tier,entry,hard,missing,parts:{timing,revenue:revenue.score,eps:eps.score,fund:factors.fund===true?10:factors.fund===false?2:0,relative:factors.relative===true?8:factors.relative===false?1:0,risk:(official==="green"?5:official==="yellow"?2:0)+(proxy==="green"?5:proxy==="yellow"?2:0),macro:macro.risk==="green"?10:macro.risk==="yellow"?4:macro.risk==="unknown"?1:0},growth:{revenue,eps}};
 }
