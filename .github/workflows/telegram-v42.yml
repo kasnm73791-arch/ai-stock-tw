@@ -1,7 +1,7 @@
 name: V4.2 Telegram Stock Query
 on:
   schedule:
-    - cron: '3-59/5 * * * *'
+    - cron: '*/5 * * * *'
   workflow_dispatch:
   push:
     branches: [main]
@@ -34,11 +34,14 @@ jobs:
       - run: node --test telegram-v41/notify.test.cjs telegram-v42/query.test.cjs
 
   poll:
-    # Public repositories use standard GitHub-hosted runners for free.
-    # If repository visibility changes, stop polling rather than consume paid minutes.
+    needs: verify
+    # Bootstrap once after a trusted main deployment passes tests; also poll on schedule or manual request.
+    # Stop polling if repository visibility changes rather than consume paid runner minutes.
     if: >-
-      (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch') &&
-      github.ref == 'refs/heads/main' && github.event.repository.private == false
+      always() && !cancelled() &&
+      github.ref == 'refs/heads/main' && github.event.repository.private == false &&
+      (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch' ||
+        (github.event_name == 'push' && needs.verify.result == 'success'))
     permissions:
       contents: write
     runs-on: ubuntu-latest
