@@ -300,6 +300,7 @@ jobs:
             if [ -f data/v35/live.json ]; then git add data/v35/live.json; fi
             if [ -f data/v36/live.json ]; then git add data/v36/live.json; fi
             if [ -f data/v37/live.json ]; then git add data/v37/live.json; fi
+            if [ -f data/v37m/live.json ]; then git add data/v37m/live.json; fi
             if [ -f data/v37/actions.json ]; then git add data/v37/actions.json; fi
             if ! git diff --cached --quiet; then
               git commit -m "Save V31–V37 daily growth, strength, resonance and quality scan"
@@ -412,6 +413,12 @@ jobs:
             mkdir -p _site/data/v37
             for f in live.json backtest.json; do
               if [ -f "data/v37/$f" ]; then cp "data/v37/$f" _site/data/v37/; fi
+            done
+          fi
+          if [ -d data/v37m ]; then
+            mkdir -p _site/data/v37m
+            for f in live.json backtest.json; do
+              if [ -f "data/v37m/$f" ]; then cp "data/v37m/$f" _site/data/v37m/; fi
             done
           fi
           touch _site/.nojekyll

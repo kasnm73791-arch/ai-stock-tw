@@ -1,4 +1,5 @@
 // V2.8 paired historical proxy comparison; official lights are live-only.
+const Momentum=require("./momentum_v37.cjs");
 const V36=require("./resonance_v36.cjs");
 const V37=require("./entry_v37.cjs");
 const V33=require("./exit_v33.cjs");
@@ -98,7 +99,14 @@ function daily29(book,i,dates,chips,snapshot,market,official=null,all=false){
 }
 function datesFor(raw,closed,end,start){const dates=[],d=new Date(end+"T00:00:00Z");for(let j=0;j<1300;j++,d.setUTCDate(d.getUTCDate()-1)){const x=d.toISOString().slice(0,10);if(start&&x<start)break;if(d.getUTCDay()===0||d.getUTCDay()===6)continue;if(raw[x])dates.push(x);else if(!closed.has(x))break}return dates.reverse()}
 async function main(){
- const live=process.argv.includes("--live"),p=read("data/v12/progress.json"),ctx=read("data/v07/context.json"),closed=new Set(p.closed||[]),book=new Map();
+ const live=process.argv.includes("--live")||process.argv.includes("--momentum-live"),p=read("data/v12/progress.json"),ctx=read("data/v07/context.json"),closed=new Set(p.closed||[]),book=new Map();
+ if(process.argv.includes("--momentum")){
+  const base=read("data/v36/backtest.json"),raw=months("quotes");
+  if(!base.complete)throw Error("V3.6 incomplete");
+  const dates=datesFor(raw,closed,base.actualEnd).slice(-(base.days+base.warmup));
+  const quotes=dates.map((d,i)=>q35(raw[d],i));
+  Momentum.save("backtest",Momentum.report({dates,quotes},base));return;
+ }
  if(live){
   const current=read("data/v03/history.json"),annual=read("data/v11/history.json"),end=Object.keys(current.days||{}).sort().at(-1)||p.end;if(!end)throw Error("行情未取得");
   const cutoff=new Date(Date.parse(end)-460*86400000).toISOString().slice(0,10),raw=V37.adjustQuotes({...annual.days,...months("quotes",cutoff),...current.days},actions37.rows);
@@ -106,6 +114,10 @@ async function main(){
   const hist35=datesFor(raw,closed,end,cutoff).slice(-242),engine35=V35.create();let liveRS;
   for(let j=0;j<hist35.length;j++)liveRS=engine35.snapshot(q35(raw[hist35[j]],j),j,j===hist35.length-1);
   const dates=hist35.slice(-220),quotes=[];if(dates.length<65)throw Error("有效行情不足65日");
+  if(process.argv.includes("--momentum-live")){
+   const rawLive={...annual.days,...months("quotes",cutoff),...current.days};
+   Momentum.live(dates.map((d,j)=>add(book,rawLive[d],j)),dates,book,current.complete===true&&ctx.date===end);return;
+  }
   for(let i=0;i<dates.length;i++)quotes.push(add(book,raw[dates[i]],i));const i=dates.length-1,q=quotes[i],chips=months("chips",cutoff);
   for(const [d,v] of Object.entries(ctx.chips||{}))for(const [m,rs] of Object.entries(v)) {chips[d]??={};chips[d][m]={...chips[d][m],...rs};}
   const features=[...book.values()].filter(x=>x.bars.at(-1)?.[0]===i).map(x=>F.features(x,i,false)).filter(Boolean);
@@ -144,6 +156,8 @@ async function main(){
   const v35Rows=Object.values(v34ById).map(x=>{const rs=liveRS?.rows.get(x.id),ms={};for(const m of modes){const b=x.modes[m],z=V35.assess(rs,{...b,entry:b?.entry&&confirmed35[x.id]?.[m],hard:[...new Set([...(b?.hard||[]),...(["red","orange"].includes(b?.officialRisk)?["官方重大風險"]:[]),...(["red","orange"].includes(b?.proxyRisk)?["量價法人重大風險"]:[]),...(macro.risk==="red"?["總體風險紅燈"]:[]),...(macro.policyFlag?["重大政策事件待複核"]:[])])]},m);const {rank,excess,leader,resilient,vcp,overheat,trend,...rest}=z;ms[m]={...rest,stage:b?.stage,exitAction:b?.exitAction,selected:false}}return {id:x.id,name:x.name,p:x.p,rank:rs?.rank||{},excess:rs?.excess||{},leader:rs?.leader??null,resilient:rs?.resilient??null,vcp:rs?.vcp??null,overheat:rs?.overheat??null,trend:rs?.trend??null,modes:ms}});
   const counts35={};for(const m of modes){const eligible=v35Rows.filter(x=>x.modes[m].entry).sort((a,b)=>b.modes[m].score-a.modes[m].score||b.modes[m].rsScore-a.modes[m].rsScore||a.id.localeCompare(b.id));for(const x of eligible.slice(0,V35.PARAM.maxPerMode))x.modes[m].selected=true;counts35[m]={...Object.fromEntries(["strong","candidate","watch","reject"].map(k=>[k,v35Rows.filter(x=>x.modes[m].tier===k).length])),selected:Math.min(eligible.length,V35.PARAM.maxPerMode)};}
   save35("live",{engineVersion:35,date:end,complete:currentComplete,market,macro,benchmarks:liveRS?.market,coverage:liveRS?.coverage,warmup:hist35.length,limits:V35.PARAM,counts:counts35,rows:v35Rows,method:METHOD35+"盤後研究，不下單。"});console.log("V35 live",end,v35Rows.length,counts35);
+  const unadjusted={...annual.days,...months("quotes",cutoff),...current.days};
+  Momentum.live(dates.map((d,j)=>q35(unadjusted[d],j)),dates,book,currentComplete);
   V36.live(v35Rows,modes,book,fund.snapshot(end,q,{}),end,currentComplete);
   save37("live",{engineVersion:37,date:end,complete:currentComplete,formalDeployment:false,market,macro,limits:V37.PARAM,dataQuality:{officialCorporateActions:actions37.complete===true,corporateActionStatus:actions37.status,pointInTimeIndustry:false},counts:Object.fromEntries(modes.map(m=>[m,Object.fromEntries(["strong","candidate","watch","reject"].map(k=>[k,Object.values(v37ById).filter(x=>x.modes[m]?.tier===k).length]))])),rows:Object.values(v37ById).filter(x=>modes.some(m=>x.modes[m]?.tier!=="reject")),method:"V3.7研究版：確認突破、近期基本面催化、相對強度、量價法人代理綠燈、大盤狀態、強勢產業與V3.4品質底線均為不可互相補償的硬門檻；正式強進場另需官方風控綠燈。每週期最多10檔、同產業最多2檔、不強制湊數。目前尚未通過後25%、雙倍滑價與逐日產業分類完整性驗收，因此不取代V3.4、不下單。"});
   console.log("V33 live",end,exitRows.length);

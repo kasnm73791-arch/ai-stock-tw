@@ -3,8 +3,8 @@ const fs=require('node:fs');
 const horizons={short:5,swing:15,long60:60,long120:120},capital=1000000;
 const splits={'2025-03-31':['上櫃:5314',20],'2025-07-21':['上市:6919',10],'2026-09-07':['上市:6949',20]};
 function save(name,data){
- fs.mkdirSync('data/v37',{recursive:true});
- const file='data/v37/'+name+'.json';
+ fs.mkdirSync('data/v37m',{recursive:true});
+ const file='data/v37m/'+name+'.json';
  fs.writeFileSync(file+'.tmp',JSON.stringify({engineVersion:37,...data})+'\n');
  fs.renameSync(file+'.tmp',file);
 }
