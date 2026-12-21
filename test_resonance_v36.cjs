@@ -1,0 +1,14 @@
+const assert=require('node:assert/strict'),V=require('./resonance_v36.cjs');
+const a=Array.from({length:220},(_,i)=>[i,1,1,1,81+i,1e6]);
+const f={quarterAvailable:'2025-04-30',quarter:'2024-12-31',equity:1e6,bvps:30};
+const run=(maBars,date='2025-05-01')=>V.features({maBars},f,date),x=run(a);
+assert.equal(x.cap,100);assert.equal(x.ma[200],200.5);assert(x.rising&&x.long&&x.short&&x.mid&&x.above);
+assert.equal(run(a,f.quarterAvailable).cap,null);assert.equal(run(a.slice(-199)).above,null);
+assert.equal(run(a.filter(b=>b[0]!==180)).long,null);
+const pool=[{id:'z',v35:{score:90,rsScore:95}},{id:'a',v35:{score:88,rsScore:90}}];
+const d=V.split(pool,'long60',id=>id==='z'?{...x,cap:null,short:false,above:false}:x);
+assert.deepEqual(d.A,pool);assert.deepEqual(d.B,[pool[1]]);assert.deepEqual(d.C,d.B);assert.deepEqual(d.D,d.B);assert.equal(d.D300.length,0);assert.equal(d.E[0].id,'a');
+assert.equal(V.grade({...x,mid:false},pool[0].v35,'short').pass.C,true);
+assert.equal(V.grade({...x,mid:false},pool[0].v35,'swing').pass.C,false);
+assert.equal(V.grade({...x,turn:29999999},pool[0].v35,'short').pass.D,false);
+assert.equal(V.split([],'short',()=>x).E.length,0);console.log('V3.6 tests passed');

@@ -37,7 +37,7 @@ function createFundamentals(dir="data/v19/archive"){
   const eps=ttm("eps"),epsPrev=p?trailing("income",market,old(p,1),date,id,"eps"):null;
   const op=ratio(inc?.op,inc?.revenue),gross=ratio(inc?.gross,inc?.revenue),roe=ratio(ttm("net"),bal?.equity),debt=ratio(bal?.liabilities,bal?.assets),current=ratio(bal?.ca,bal?.cl);
   const ocf=p?trailing("cash",market,p,date,id,"ocf"):null,capex=p?trailing("cash",market,p,date,id,"capex"):null;
-  return {revDate:r?.period||null,revAvailable:r?.available||null,quarter:p,quarterAvailable:p?[i.available,b.available].sort().at(-1):null,revYoY:finite(rev?.revYoY)?rev.revYoY:null,eps,epsGrowth:delta(eps,epsPrev),gross,op,roe,debt,current,bvps:finite(bal?.bvps)?bal.bvps:null,fcf:finite(ocf)&&finite(capex)&&capex>=0?ocf-capex:null};
+  return {equity:finite(bal?.equity)?bal.equity:null,revDate:r?.period||null,revAvailable:r?.available||null,quarter:p,quarterAvailable:p?[i.available,b.available].sort().at(-1):null,revYoY:finite(rev?.revYoY)?rev.revYoY:null,eps,epsGrowth:delta(eps,epsPrev),gross,op,roe,debt,current,bvps:finite(bal?.bvps)?bal.bvps:null,fcf:finite(ocf)&&finite(capex)&&capex>=0?ocf-capex:null};
  }
  function snapshot(date,quotes,profiles){
   const byId={};const groups=new Map();
