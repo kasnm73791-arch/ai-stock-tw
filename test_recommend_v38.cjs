@@ -1,0 +1,18 @@
+'use strict';
+const A=require('node:assert/strict'),V=require('./recommend_v38.cjs');
+const rows=Array.from({length:20},(_,i)=>({id:String(i),sector:Math.floor(i/3)+1,raw:90-i,bucket:'80+',rs:90,veto:i===0?['風險']:[],confirm:true,verified:true}));
+const top=V.rank(rows,{'80+':{trades:19,win:.9,payoffRatio:2}});
+A.equal(top.length,10);A.equal(top[0].score,89);A.equal(top[0].id,'1');
+A.equal(rows.find(x=>x.id==='0').entry,false);
+for(const x of top)A.ok(top.filter(y=>y.sector===x.sector).length<=2);
+A.equal(V.stats([]).win,null);
+const cfg={slip:0,fee:0,tax:0},make=()=>V.portfolio('short',cfg);
+const item={id:'a',p:100,entry:true,weight:.03,bucket:'80+',...V.plan(100,2,'short')};
+const q=(o,c)=>new Map([['a',[0,o,110,80,c,10000]]]);
+let f=make();f.order([item]);f.step(q(105,100),'d',1);A.equal(f.result().open,0);
+f.order([item]);f.step(q(100,106),'d',2);A.equal(f.result().open,1);A.equal(f.history()['80+'],undefined);
+f.step(q(104,105),'d',3);A.equal(f.result().pnl,1200);A.equal(f.result().trades,1);
+f=make();f.order([item]);f.step(q(100,96),'d',1);f.step(q(85,86),'d',2);
+A.equal(f.result().blocked,1);A.equal(f.result().open,1);
+f.step(q(86,87),'d',3);A.equal(f.result().pnl,-4200);
+console.log('V3.8 tests passed');

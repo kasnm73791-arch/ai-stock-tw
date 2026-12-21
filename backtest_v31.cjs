@@ -100,6 +100,7 @@ function daily29(book,i,dates,chips,snapshot,market,official=null,all=false){
 function datesFor(raw,closed,end,start){const dates=[],d=new Date(end+"T00:00:00Z");for(let j=0;j<1300;j++,d.setUTCDate(d.getUTCDate()-1)){const x=d.toISOString().slice(0,10);if(start&&x<start)break;if(d.getUTCDay()===0||d.getUTCDay()===6)continue;if(raw[x])dates.push(x);else if(!closed.has(x))break}return dates.reverse()}
 async function main(){
  const live=process.argv.includes("--live")||process.argv.includes("--momentum-live"),p=read("data/v12/progress.json"),ctx=read("data/v07/context.json"),closed=new Set(p.closed||[]),book=new Map();
+ if(process.argv.includes("--rank38")||process.argv.includes("--rank38-live"))return require("./recommend_v38.cjs").run({live:process.argv.includes("--rank38-live"),p,ctx,closed,book,read,months,datesFor,add,fund,annual:annual31,macro32,cfg:get("DEFAULTS")});
  if(process.argv.includes("--momentum")){
   const base=read("data/v36/backtest.json"),raw=months("quotes");
   if(!base.complete)throw Error("V3.6 incomplete");

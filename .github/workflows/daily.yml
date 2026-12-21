@@ -288,7 +288,9 @@ jobs:
       - name: V3.1–V3.7 daily growth, strength, resonance, quality and exit scan
         continue-on-error: true
         timeout-minutes: 5
-        run: node backtest_v31.cjs --live
+        run: |
+          node backtest_v31.cjs --live
+          node backtest_v31.cjs --rank38-live
 
       - name: Save V3.1 daily data
         run: |
@@ -301,6 +303,7 @@ jobs:
             if [ -f data/v36/live.json ]; then git add data/v36/live.json; fi
             if [ -f data/v37/live.json ]; then git add data/v37/live.json; fi
             if [ -f data/v37m/live.json ]; then git add data/v37m/live.json; fi
+            if [ -f data/v38/live.json ]; then git add data/v38/live.json; fi
             if [ -f data/v37/actions.json ]; then git add data/v37/actions.json; fi
             if ! git diff --cached --quiet; then
               git commit -m "Save V31–V37 daily growth, strength, resonance and quality scan"
@@ -419,6 +422,12 @@ jobs:
             mkdir -p _site/data/v37m
             for f in live.json backtest.json; do
               if [ -f "data/v37m/$f" ]; then cp "data/v37m/$f" _site/data/v37m/; fi
+            done
+          fi
+          if [ -d data/v38 ]; then
+            mkdir -p _site/data/v38
+            for f in live.json backtest.json; do
+              if [ -f "data/v38/$f" ]; then cp "data/v38/$f" _site/data/v38/; fi
             done
           fi
           touch _site/.nojekyll
