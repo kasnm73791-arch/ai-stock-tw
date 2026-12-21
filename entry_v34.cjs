@@ -22,7 +22,8 @@ function assess(x,series,macro={}){
  if(["red","orange"].includes(proxy))hard.push("量價法人重大風險");
  if(macro.risk==="red")hard.push("總體風險紅燈");
  if(macro.policyFlag===true)hard.push("重大政策事件待複核");
- let score=30+revenue.score+eps.score;
+ const timing=x?.stage==="watch"?22:30;
+ let score=timing+revenue.score+eps.score;
  score+=factors.fund===true?10:factors.fund===false?2:0;
  score+=factors.relative===true?8:factors.relative===false?1:0;
  score+=official==="green"?5:official==="yellow"?2:0;
@@ -32,11 +33,11 @@ function assess(x,series,macro={}){
  const tier=score>=PARAM.strong?"strong":score>=PARAM.candidate?"candidate":score>=PARAM.watch?"watch":"reject";
  const entry=!hard.length&&(tier==="strong"||tier==="candidate");
  const missing=[];if(revenue.coverage<.75)missing.push("營收年度資料不足");if(eps.coverage<.75)missing.push("EPS年度資料不足");if(official==="gray")missing.push("官方風控待確認");if(macro.risk==="unknown")missing.push("總體資料不足");
- return {score,tier,entry,hard,missing,parts:{timing:30,revenue:revenue.score,eps:eps.score,fund:factors.fund===true?10:factors.fund===false?2:0,relative:factors.relative===true?8:factors.relative===false?1:0,risk:(official==="green"?5:official==="yellow"?2:0)+(proxy==="green"?5:proxy==="yellow"?2:0),macro:macro.risk==="green"?10:macro.risk==="yellow"?4:macro.risk==="unknown"?1:0},growth:{revenue,eps}};
+ return {score,tier,entry,hard,missing,parts:{timing,revenue:revenue.score,eps:eps.score,fund:factors.fund===true?10:factors.fund===false?2:0,relative:factors.relative===true?8:factors.relative===false?1:0,risk:(official==="green"?5:official==="yellow"?2:0)+(proxy==="green"?5:proxy==="yellow"?2:0),macro:macro.risk==="green"?10:macro.risk==="yellow"?4:macro.risk==="unknown"?1:0},growth:{revenue,eps}};
 }
 
 function select(rows,limit=PARAM.maxPerMode){
- return (rows||[]).filter(x=>x.v34?.entry).sort((a,b)=>b.v34.score-a.v34.score||a.id.localeCompare(b.id)).slice(0,limit);
+ return (rows||[]).filter(x=>x.v34?.entry).sort((a,b)=>b.v34.score-a.v34.score||a.id.localeCompare(b.id)).slice(0,limit).map(x=>({...x,entry:true}));
 }
 
 module.exports={PARAM,metric,assess,select};
