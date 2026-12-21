@@ -1,0 +1,18 @@
+'use strict';
+const A=require('node:assert/strict'),V=require('./allocation_v39.cjs');
+const cfg={fee:0,slip:0,tax:0},make=()=>V.portfolio('swing',cfg,{}),x={id:'a',entry:true,weight:.03,p:100,lo:98,hi:102,unit:4};
+const order=f=>f.order({cap:.45,list:[x]});
+const day=(f,i,o,c)=>f.step(new Map([['a',[i,o,0,0,c,1]]]),String(i),i);
+A.deepEqual([.15,.25,.4,.6].map(V.allocation),[0,.2,.45,.75]);
+let f=make();order(f);day(f,0,103,100);A.equal(f.result().entries,0);
+order(f);day(f,1,100,107);A.equal(f.result().partials,0);
+day(f,2,106,115);let z=f.result();A.equal(z.partials,1);A.equal(z.trades,0);A.equal(z.positions[0].stop,107);
+day(f,3,114,106);order(f);day(f,4,105,109);z=f.result();A.equal(z.trades,1);A.equal(z.win,1);A.equal(z.open,0);A.equal(z.pnl,1650);
+A.equal(z.reasons['移動出場'],1);
+f=make();order(f);day(f,1,100,95);day(f,2,85,86);A.equal(f.result().blocked,1);
+day(f,3,87,87);A.equal(f.result().pnl,-3900);A.equal(f.result().reasons['初始停損'],1);
+f=make();order(f);for(let i=1;i<=4;i++)day(f,i,100,97);A.equal(f.result().reasons['弱勢退出'],1);
+f=make();order(f);for(let i=1;i<=16;i++)day(f,i,100,100);
+A.equal(f.result().reasons['到期'],1);A.ok(Math.abs(f.result().meanInvested-.03*15/16)<1e-10);
+f=make();order(f);day(f,1,100,100);f.step(new Map(),'d',2);A.equal(f.result().stale,1);
+console.log('V3.9 portfolio checks passed');

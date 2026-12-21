@@ -1,5 +1,6 @@
 'use strict';
 const fs=require('node:fs'),R=require('./risk_v28.cjs'),L=require('./launch_v29.cjs'),C=require('./strategy_v30.cjs'),X=require('./exit_v33.cjs'),Q=require('./entry_v34.cjs'),RS=require('./relative_v35.cjs'),MA=require('./resonance_v36.cjs'),G=require('./entry_v37.cjs'),M=require('./momentum_v37.cjs');
+const V39=require('./allocation_v39.cjs');
 const days={short:5,swing:15,long60:60,long120:120},modes=Object.keys(days),capital=1e6;
 const finite=Number.isFinite,round=x=>Math.round(x*100)/100;
 function save(file,data){
@@ -71,7 +72,7 @@ function candidates({book,q,i,date,dates,chips,snap,profiles,macro,annual,rs}){
    if(market.breadth<.35)veto.push('市場偏弱');
    if(flow!==null&&flow<=-3)veto.push('法人偏空');
    if(!parts.timing)veto.push('等待轉強');
-   out[m].push({id,name:item.name,p,raw,parts,bucket:raw>=80?'80+':raw>=68?'68–79':'<68',
+   out[m].push({id,name:item.name,p,atr:risk.atr,raw,parts,bucket:raw>=80?'80+':raw>=68?'68–79':'<68',
     confirm,verified:px.level==='green'&&macro.gate&&sector?.strong===true&&fac.fund===true,
     rs:strength.rsScore,mom,vol,sector:sector?.industry||null,flow,rev:fac.revYoY,bias:ma.bias,
     missing:[...(!known?['法人']:[]),...(!sector?.known?['產業']:[]),...(fac.fund===null?['近期財報']:[]),...(macro.risk==='unknown'?['總經']:[])],
@@ -83,6 +84,7 @@ function candidates({book,q,i,date,dates,chips,snap,profiles,macro,annual,rs}){
 const splits={'2025-03-31':['上櫃:5314',20],'2025-07-21':['上市:6919',10],'2026-09-07':['上市:6949',20]};
 function portfolio(m,cfg){
  const pos=new Map(),closed=[],buckets={},buy=(1+cfg.fee)*(1+cfg.slip),sell=(1-cfg.fee-cfg.tax)*(1-cfg.slip);
+ let invested=0,sessions=0;
  let cash=capital,eq=capital,peak=capital,dd=0,blocked=0,stale=0,next=[],cool=0,armed=true;
  const jumps=[];
  function step(q,date,i){
@@ -110,13 +112,13 @@ function portfolio(m,cfg){
    val+=h.qty*h.mark*sell;
    h.exit=h.exit||h.mark<=h.stop||h.mark>=h.target||i-h.start+1>=days[m];
   }
-  eq=cash+val;peak=Math.max(peak,eq);dd=Math.min(dd,eq/peak-1);
+  eq=cash+val;invested+=val/eq;sessions++;peak=Math.max(peak,eq);dd=Math.min(dd,eq/peak-1);
   if(eq/peak<=.90&&armed){cool=i+11;armed=false}
   if(eq/peak>.94)armed=true;
   next=[];
  }
  const history=()=>Object.fromEntries(Object.entries(buckets).map(([k,a])=>[k,stats(a)]));
- return {step,history,order:rows=>{next=rows},result:()=>({...stats(closed),pnl:eq-capital,dd,open:pos.size,blocked,stale,jumps,history:history()})};
+ return {step,history,order:rows=>{next=rows},result:()=>({...stats(closed),meanInvested:sessions?invested/sessions:null,pnl:eq-capital,dd,open:pos.size,blocked,stale,jumps,history:history()})};
 }
 function run({live,p,ctx,closed,book,read,months,datesFor,add,fund,annual,macro32,cfg}){
  const base=read('data/v37m/backtest.json'),quality=read('data/v37/backtest.json'),prior=read('data/v38/backtest.json');
@@ -132,9 +134,10 @@ function run({live,p,ctx,closed,book,read,months,datesFor,add,fund,annual,macro3
  const dates=datesFor(raw,closed,end,cutoff).slice(-(live?242:base.days+242));
  const hi=dates.length-1,lo=live?hi:dates.indexOf(base.actualFrom),cut=dates.indexOf(base.split);
  if(lo<120||(!live&&(hi-lo+1!==base.days||cut<=lo||cut>hi)))throw Error('Unmatched V3.7 calendar');
- const engine=RS.create(),state={};
+ const engine=RS.create(),state={},accounts={};
  for(const m of modes){
-  state[m]={};
+  state[m]={};accounts[m]={};
+  for(const k of ['full','test'])accounts[m][k]={v39:V39.portfolio(m,cfg,splits),stress39:V39.portfolio(m,{...cfg,slip:2*cfg.slip},splits)};
   for(const k of ['full','test'])state[m][k]={v38:portfolio(m,cfg),stress38:portfolio(m,{...cfg,slip:2*cfg.slip})};
  }
  for(let i=0;i<=hi;i++){
@@ -142,7 +145,10 @@ function run({live,p,ctx,closed,book,read,months,datesFor,add,fund,annual,macro3
   const rs=engine.snapshot(q,i,live?i===hi:i>=lo-1);
   if(!rs)continue;
   const {market,out}=candidates({book,q,i,date,dates,chips,snap:fund.snapshot(date,q,{}),profiles:ctx.profiles,macro:macro32.assess(date),annual,rs});
+  const ready=!live||(current.complete===true&&ctx.date===date&&q.size>=500);
+  const signals=Object.fromEntries(modes.map(m=>[m,V39.select(m,out[m],market,ready)]));
   if(live){
+   V39.save('live',{date,complete:ready,total:q.size,market,signals});
    const complete=current.complete===true&&ctx.date===date&&q.size>=500;
    const histOK=prior.complete&&prior.actualEnd<=date;
    const lists={};
@@ -154,6 +160,10 @@ function run({live,p,ctx,closed,book,read,months,datesFor,add,fund,annual,macro3
   }
   for(const m of modes)for(const period of ['full','test']){
    const start=period==='full'?lo:cut;if(i<start-1)continue;
+   for(const account of Object.values(accounts[m][period])){
+    if(i>=start)account.step(q,date,i);
+    account.order(signals[m]);
+   }
    const pair=state[m][period];
    for(const port of Object.values(pair))if(i>=start)port.step(q,date,i);
    // A single signal stream per period isolates the impact of fills and costs.
@@ -172,6 +182,16 @@ function run({live,p,ctx,closed,book,read,months,datesFor,add,fund,annual,macro3
    strategies[m][k]=rows;
   }
  }
+ const results={};
+ for(const m of modes){
+  results[m]={};
+  for(const k of ['full','test']){
+   const start=dates[k==='full'?lo:cut],rows={...strategies[m][k]};
+   for(const [name,a] of Object.entries(accounts[m][k]))rows[name]=M.measure(a.result(),start,end,base.complete&&p.quoteComplete===true);
+   results[m][k]=rows;
+  }
+ }
+ V39.save('backtest',{actualFrom:dates[lo],actualEnd:end,split:dates[cut],warmup:lo,days:hi-lo+1,complete:base.complete&&p.quoteComplete===true,chipComplete:p.complete===true,capital,assumptions:{...cfg,slots:10},strategies:results});
  save('backtest',{actualFrom:dates[lo],actualEnd:end,split:dates[cut],warmup:lo,days:hi-lo+1,complete:base.complete&&p.quoteComplete===true,chipComplete:p.complete===true,capital,assumptions:{...cfg,slots:10},strategies});
 }
 module.exports={run,rank,plan,portfolio,stats};
