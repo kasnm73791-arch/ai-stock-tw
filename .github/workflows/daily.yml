@@ -280,19 +280,21 @@ jobs:
         timeout-minutes: 8
         run: python -u update_macro_v32.py
 
-      - name: V3.1–V3.3 daily growth and exit scan
+      - name: V3.1–V3.5 daily growth, relative strength and exit scan
         continue-on-error: true
         timeout-minutes: 5
         run: node backtest_v31.cjs --live
 
       - name: Save V3.1 daily data
         run: |
-          if [ -f data/v31/live.json ] || [ -d data/v32 ] || [ -d data/v33 ]; then
+          if [ -f data/v31/live.json ] || [ -d data/v32 ] || [ -d data/v33 ] || [ -d data/v34 ] || [ -d data/v35 ]; then
             if [ -f data/v31/live.json ]; then git add data/v31/live.json; fi
             if [ -d data/v32 ]; then git add data/v32/; fi
             if [ -f data/v33/live.json ]; then git add data/v33/live.json; fi
+            if [ -f data/v34/live.json ]; then git add data/v34/live.json; fi
+            if [ -f data/v35/live.json ]; then git add data/v35/live.json; fi
             if ! git diff --cached --quiet; then
-              git commit -m "Save V31 daily growth scan"
+              git commit -m "Save V31–V35 daily growth and relative strength scan"
               bash push_checkpoint.sh
             fi
           fi
@@ -378,6 +380,18 @@ jobs:
             mkdir -p _site/data/v33
             for f in live.json backtest.json; do
               if [ -f "data/v33/$f" ]; then cp "data/v33/$f" _site/data/v33/; fi
+            done
+          fi
+          if [ -d data/v34 ]; then
+            mkdir -p _site/data/v34
+            for f in live.json backtest.json; do
+              if [ -f "data/v34/$f" ]; then cp "data/v34/$f" _site/data/v34/; fi
+            done
+          fi
+          if [ -d data/v35 ]; then
+            mkdir -p _site/data/v35
+            for f in live.json backtest.json; do
+              if [ -f "data/v35/$f" ]; then cp "data/v35/$f" _site/data/v35/; fi
             done
           fi
           touch _site/.nojekyll

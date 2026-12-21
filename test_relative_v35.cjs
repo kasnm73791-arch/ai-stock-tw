@@ -1,0 +1,10 @@
+const assert=require('node:assert/strict'),V=require('./relative_v35.cjs');
+const e=V.create();let s;
+function q(i,missing=false){const m=new Map();for(let k=0;k<600;k++){const market=k<300?'上市':'上櫃';if(missing&&k<300)continue;const id=market+':'+(1000+k),rate=.0001+(k%300)*.000012,p=30*(1+rate)**i;m.set(id,[i,p*.998,p*1.005,p*.995,p,1000000]);}return m}
+for(let i=0;i<=241;i++){s=e.snapshot(q(i),i,i>=239);if(i===240)assert.equal(s.rows.get('上市:1299').rank[240],null);}
+const best=s.rows.get('上市:1299'),worst=s.rows.get('上市:1000');assert.equal(s.coverage[240],600);assert(best.rank[60]>99);assert(worst.rank[60]<1);assert(best.excess[60]>0&&worst.excess[60]<0);assert(best.trend);assert.equal(s.market['上市'].count,300);
+const base={score:79,tier:'strong',entry:true,hard:[],missing:[]};const z=V.assess(best,base,'swing');assert(z.entry);assert(z.score>=79);assert(!V.assess(best,{...base,entry:false},'swing').entry);assert(!V.assess(best,{...base,hard:['重大風險']},'swing').entry);assert(!V.assess({...best,overheat:true},base,'short').entry);assert(!V.assess(worst,base,'swing').entry);assert(!V.assess({...best,rank:{...best.rank,240:null}},base,'long120').entry);assert(!V.assess({...best,rank:{...best.rank,60:null}},base,'short').entry);assert.equal(V.assess({...best,leader:true},null,'swing').tier,'watch');
+const chosen=V.select(Array.from({length:30},(_,i)=>({id:String(i),v35:{entry:true,score:i,rsScore:99}})));assert.equal(chosen.length,20);assert.equal(chosen[0].id,'29');assert.equal(chosen.at(-1).id,'10');assert.equal(V.select([{id:'a',v35:{entry:false,score:99}}]).length,0);
+s=e.snapshot(q(242,true),242);assert.equal(s.market['上市'].value,null);assert.equal(s.coverage[60],300);assert.equal(s.rows.get('上櫃:1599').rank[60],null);s=e.snapshot(q(243),243);assert.equal(s.rows.get('上市:1299').excess[20],null,'missing day resets stock history');assert.equal(s.rows.get('上市:1299').rank[20],null);
+assert.throws(()=>e.snapshot(q(245),245),/ordered/);
+console.log('V3.5 rank, 240-day warmup, risk veto, no forced quota, missing-data and ordered-time tests passed');
