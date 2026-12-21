@@ -171,7 +171,7 @@ async function run(){
   const today=taipei(), data=readData();
   if(!validData(data,today)){console.log('資料非今日、版本不符或完整性未通過；不推送、不變更狀態');return;}
   // V4.2 personal watchlist overrides the initial Secret only after owner commands.
-  const watchlist=require('../telegram-v42/state.cjs').watchlistForAlerts(e), c=collect(data,today,watchlist);
+  const watchlist=await require('../telegram-v43/bridge.cjs').watchlistForAlerts(e,api), c=collect(data,today,watchlist);
   if(!c.valid){console.log('資料非今日、版本不符或完整性未通過；不推送、不變更狀態');return;}
   const store=stateStore();
   const p=plan(c,store.state,today,e.TELEGRAM_BOT_TOKEN+':'+chat);
@@ -190,7 +190,7 @@ async function run(){
 }
 if(require.main===module)run().catch(err=>{ // Never expose HTTP URLs, payloads, incoming messages, or secret values.
   const message=err instanceof SyntaxError?'通知資料 JSON 無效；停止推送':err.message;
-  console.error(/^(TELEGRAM_|Telegram |Git |通知狀態|未找到|無法讀取|未知模式|觀察清單|V4\.2 )/.test(message)?message:'通知執行失敗；停止推送，請檢查資料及設定');
+  console.error(/^(TELEGRAM_|Telegram |Git |通知狀態|未找到|無法讀取|未知模式|觀察清單|V4\.[23] )/.test(message)?message:'通知執行失敗；停止推送，請檢查資料及設定');
   process.exitCode=1;
 });
 module.exports={parseWatchlist,taipei,validData,collect,emptyState,checkState,plan,batches,botApi,pair,stateStore};

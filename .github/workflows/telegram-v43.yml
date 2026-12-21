@@ -1,0 +1,78 @@
+name: V4.3 Telegram Webhook
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'telegram-v43/**'
+      - '.github/workflows/telegram-v43.yml'
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: 'deploy=建立免費 Worker/D1、遷移監控、同步行情與啟用 Webhook；sync=只同步行情'
+        required: true
+        type: choice
+        default: deploy
+        options: [deploy, sync]
+  workflow_run:
+    workflows: ["Daily Taiwan Stock Update V03"]
+    types: [completed]
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    if: github.ref == 'refs/heads/main' && github.event_name == 'push'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+          sparse-checkout: |
+            telegram-v41
+            telegram-v42
+            telegram-v43
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node --test telegram-v41/notify.test.cjs telegram-v42/query.test.cjs telegram-v43/worker.test.cjs
+  deploy_sync:
+    if: >-
+      github.event.repository.private == false &&
+      ((github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main') ||
+      (github.event_name == 'workflow_run' && github.event.workflow_run.conclusion == 'success' &&
+       github.event.workflow_run.head_branch == 'main' &&
+       github.event.workflow_run.head_repository.full_name == github.repository))
+    concurrency:
+      group: telegram-v42-query
+      cancel-in-progress: false
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          ref: main
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /telegram-v41/
+            /telegram-v42/
+            /telegram-v43/
+            /data/v30/live.json
+            /data/v33/live.json
+            /data/v35/live.json
+            /data/v37/live.json
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node --test telegram-v41/notify.test.cjs telegram-v42/query.test.cjs telegram-v43/worker.test.cjs
+      - name: Deploy or refresh private Worker
+        env:
+          MODE: ${{ inputs.mode || 'sync' }}
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+          TELEGRAM_WATCHLIST: ${{ secrets.TELEGRAM_WATCHLIST }}
+        run: node telegram-v43/deploy.cjs "$MODE"

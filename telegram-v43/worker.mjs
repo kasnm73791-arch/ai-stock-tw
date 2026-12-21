@@ -1,0 +1,57 @@
+// Private, read-only Telegram webhook. Market answers are produced by existing V4.2 code.
+const MODE={short:'短線',swing:'波段',long60:'長線60日',long120:'長線120日'};
+const ITEM=/^\d{4}:(short|swing|long60|long120)$/;
+const HELP='台股 AI V4.3｜即時回覆\n直接輸入股票代號（例如 2356）\n/top 起漲預警榜\n/watch 2356:swing 加入賣出監控\n/list 我的監控\n/remove 2356 移除該股全部週期\n/remove 2356:short 移除短線\n/status 資料狀態\n/resetwatch 恢復初始清單\n週期：short、swing、long60、long120。即時回覆使用已驗證的盤後資料；不是即時行情，不下單。';
+const day=now=>new Date(now+8*3600000).toISOString().slice(0,10);
+const json=(x,status=200)=>new Response(JSON.stringify(x),{status,headers:{'content-type':'application/json','cache-control':'no-store'}});
+function eq(a,b){if(typeof a!=='string'||typeof b!=='string'||!b||a.length!==b.length)return false;let diff=0;for(let i=0;i<a.length;i++)diff|=a.charCodeAt(i)^b.charCodeAt(i);return diff===0;}
+const query=(db,sql,...params)=>db.prepare(sql).bind(...params);
+async function list(db){return (await query(db,'SELECT code,mode FROM v43_watch ORDER BY code,mode').all()).results.map(r=>r.code+':'+r.mode);}
+function show(l){return l.length?['個人賣出監控（'+l.length+' 組）',...l.map(x=>x.slice(0,4)+'｜'+MODE[x.slice(5)]),'僅供提醒，不代表實際交易。'].join('\n'):'目前沒有賣出監控。輸入 /watch 2356:swing 加入。';}
+function stamp(r,today,answer){
+  if(!r||!/^\d{4}-\d{2}-\d{2}$/.test(r.trade_date)||r.trade_date>today)return '尚無可用的已驗證行情快照，請稍後再試。';
+  return String(answer||'未在已驗證台股資料中找到此代號。').replaceAll('台股 AI V4.2','台股 AI V4.3').replace('免費輪詢版；排程可能延遲。','Webhook 即時回覆；行情為盤後快照。').replace('台北日期：','快照檢查日期：').replace('當日自動預警資料門檻：','快照產生時自動預警資料門檻：')+(r.trade_date!==today?'\n⚠️ 非今日行情；當日自動預警資料門檻尚未確認。':'')+'\n資料日期：'+r.trade_date+'｜盤後資料，非即時報價。';
+}
+async function command(db,text,now){
+  const t=text.trim(),today=day(now),stock=/^(?:\/stock\s+)?(\d{4})$/.exec(t);
+  if(stock){const r=await query(db,'SELECT a.trade_date,b.answer FROM v43_active a LEFT JOIN v43_answers b ON a.snapshot=b.snapshot AND b.code=? WHERE a.id=1',stock[1]).first();return stamp(r,today,r?.answer);}
+  if(t==='/top'||t==='/status'){const r=await query(db,'SELECT trade_date,status,top FROM v43_active WHERE id=1').first();return stamp(r,today,t==='/top'?r?.top:r?.status?.replace('個人監控：0 組','個人監控：'+(await list(db)).length+' 組'));}
+  if(t==='/list')return show(await list(db));
+  const w=/^\/watch\s+(\d{4})(?::(short|swing|long60|long120))?$/.exec(t);
+  if(w){
+    const r=await query(db,'SELECT a.trade_date FROM v43_active a JOIN v43_answers b ON a.snapshot=b.snapshot WHERE a.id=1 AND b.code=?',w[1]).first();
+    if(!r||r.trade_date>today)return '未找到已驗證的台股代號，未加入監控。';
+    const mode=w[2]||'swing';await query(db,'INSERT OR IGNORE INTO v43_watch(code,mode) SELECT ?,? WHERE (SELECT count(*) FROM v43_watch)<50',w[1],mode).run();
+    const l=await list(db);return l.includes(w[1]+':'+mode)?'已設定賣出監控。\n'+show(l):'監控上限 50 組，請先移除一組。';
+  }
+  const rm=/^\/remove\s+(\d{4})(?::(short|swing|long60|long120))?$/.exec(t);
+  if(rm){await (rm[2]?query(db,'DELETE FROM v43_watch WHERE code=? AND mode=?',rm[1],rm[2]):query(db,'DELETE FROM v43_watch WHERE code=?',rm[1])).run();return '已更新賣出監控。\n'+show(await list(db));}
+  if(t==='/resetwatch'){
+    const r=await query(db,"SELECT value FROM v43_meta WHERE key='baseline'").first(),l=JSON.parse(r?.value||'[]');
+    if(!Array.isArray(l)||l.length>50||l.some(x=>!ITEM.test(x)))throw Error('invalid list');
+    await db.batch([query(db,'DELETE FROM v43_watch'),query(db,'INSERT OR IGNORE INTO v43_watch(code,mode) SELECT substr(value,1,4),substr(value,6) FROM json_each(?)',JSON.stringify(l))]);
+    return '已恢復初始清單。\n'+show(await list(db));
+  }
+  return HELP;
+}
+function owner(u,chat,now){const m=u?.message;return m?.chat?.type==='private'&&String(m.chat.id)===chat&&String(m.from?.id)===chat&&m.from?.is_bot!==true&&typeof m.text==='string'&&Number.isFinite(m.date)&&m.date*1000>=now-3600000&&m.date*1000<=now+60000;}
+async function send(env,text,fetcher){const r=await fetcher('https://api.telegram.org/bot'+env.TELEGRAM_BOT_TOKEN+'/sendMessage',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({chat_id:env.TELEGRAM_CHAT_ID,text:text.slice(0,3900)}),signal:AbortSignal.timeout(15000)});if(!r.ok||(await r.json()).ok!==true)throw Error('send failed');}
+async function handle(req,env,{fetcher=fetch,now=Date.now()}={}){
+  const path=new URL(req.url).pathname;
+  if(path==='/health'&&req.method==='GET'){try{const r=await query(env.DB,'SELECT id FROM v43_active WHERE id=1').first();return json({version:'4.3',ready:!!r});}catch{return json({ready:false},503);}}
+  if(path==='/internal/watchlist'&&req.method==='GET'){
+    if(!eq(req.headers.get('authorization'),'Bearer '+env.INTERNAL_SECRET)||!env.INTERNAL_SECRET)return json({error:'unauthorized'},403);
+    try{return json({watchlist:await list(env.DB)});}catch{return json({error:'unavailable'},503);}
+  }
+  if(path!=='/telegram'||req.method!=='POST')return json({error:'not found'},404);
+  if(!eq(req.headers.get('x-telegram-bot-api-secret-token'),env.WEBHOOK_SECRET))return json({error:'unauthorized'},403);
+  let u;try{if(Number(req.headers.get('content-length'))>32768)return json({error:'too large'},413);const raw=await req.text();if(raw.length>32768)return json({error:'too large'},413);u=JSON.parse(raw);}catch{return json({error:'invalid'},400);}
+  if(!owner(u,env.TELEGRAM_CHAT_ID,now)||!Number.isSafeInteger(u.update_id)||u.update_id<0)return json({ok:true});
+  // Reserve before replying or changing watchlist. Ambiguous Telegram delivery is not retried.
+  try{const r=await query(env.DB,'INSERT OR IGNORE INTO v43_seen(update_id,received_at) VALUES(?,?)',u.update_id,now).run();if(!r.meta.changes)return json({ok:true});}catch{return json({error:'unavailable'},503);}
+  let answer;try{answer=await command(env.DB,u.message.text,now);}catch{answer='暫時無法處理，請重新輸入指令。';}
+  try{await send(env,answer,fetcher);}catch{/* never log credentials or private messages */}
+  return json({ok:true});
+}
+export {handle,command,day,owner};
+export default {fetch(req,env){return handle(req,env);}};

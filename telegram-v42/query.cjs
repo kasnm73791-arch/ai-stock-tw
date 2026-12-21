@@ -130,7 +130,11 @@ async function run(){
   if(!/^[1-9]\d{0,15}$/.test(chat))throw new Error('V4.2 CHAT_ID 設定無效');
   // Fail early if the initial watchlist is malformed, without printing its contents.
   S.parseList(e.TELEGRAM_WATCHLIST||'');
-  const store=S.open(e),api=V41.botApi(token);
+  const api=V41.botApi(token);
+  const webhook=await api('getWebhookInfo',{});
+  if(webhook?.url){console.log('Webhook 已啟用；不再輪詢 Telegram');return;}
+  if(webhook?.url!=='')throw new Error('V4.2 無法確認 Webhook 狀態');
+  const store=S.open(e);
   const result=await poll({api,store,chat,raw:e.TELEGRAM_WATCHLIST||'',data:readData()});
   console.log(result.replied?'V4.2 已處理私人查詢':'V4.2 無新私人查詢');
 }
