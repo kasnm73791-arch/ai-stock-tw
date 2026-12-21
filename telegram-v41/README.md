@@ -31,3 +31,6 @@ node telegram-v41/notify.cjs dry_run
 ```
 
 測試不會傳送真實 Telegram 訊息或修改正式資料。真實傳送需使用者設定 Secrets，並執行 test 確認。
+
+## V4.2 個股直接查詢
+已配對的私人 Telegram 可使用股票代號、/top、/watch、/list、/remove、/status。V4.1 盤後通知沿用同一份加密持股清單；詳見 [V4.2 使用說明](../telegram-v42/README.md)。

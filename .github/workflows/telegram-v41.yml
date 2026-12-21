@@ -36,7 +36,7 @@ jobs:
         with:
           node-version: '22'
       - name: Unit tests
-        run: node --test telegram-v41/notify.test.cjs
+        run: node --test telegram-v41/notify.test.cjs telegram-v42/query.test.cjs
       - name: Telegram alert adapter
         env:
           MODE: ${{ inputs.mode || 'auto' }}

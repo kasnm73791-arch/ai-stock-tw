@@ -1,0 +1,68 @@
+name: V4.2 Telegram Stock Query
+on:
+  schedule:
+    - cron: '3-59/5 * * * *'
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - 'telegram-v42/**'
+      - 'telegram-v41/notify.cjs'
+      - '.github/workflows/telegram-v42.yml'
+
+permissions:
+  contents: read
+concurrency:
+  group: telegram-v42-query
+  cancel-in-progress: false
+
+jobs:
+  verify:
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          sparse-checkout: |
+            telegram-v41
+            telegram-v42
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node --test telegram-v41/notify.test.cjs telegram-v42/query.test.cjs
+
+  poll:
+    # Public repositories use standard GitHub-hosted runners for free.
+    # If repository visibility changes, stop polling rather than consume paid minutes.
+    if: >-
+      (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch') &&
+      github.ref == 'refs/heads/main' && github.event.repository.private == false
+    permissions:
+      contents: write
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          ref: main
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /telegram-v41/
+            /telegram-v42/
+            /data/v30/live.json
+            /data/v33/live.json
+            /data/v35/live.json
+            /data/v37/live.json
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Unit tests
+        run: node --test telegram-v41/notify.test.cjs telegram-v42/query.test.cjs
+      - name: Check private Telegram messages
+        env:
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+          TELEGRAM_WATCHLIST: ${{ secrets.TELEGRAM_WATCHLIST }}
+        run: node telegram-v42/query.cjs
