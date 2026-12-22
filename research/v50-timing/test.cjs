@@ -1,0 +1,14 @@
+'use strict';const assert=require('node:assert/strict'),G=require('./gates.cjs');
+assert.equal(G.marketFactor(Array.from({length:60},(_,i)=>100+i)),1);
+assert.equal(G.marketFactor(Array.from({length:60},(_,i)=>200-i)),0);
+assert.equal(G.marketFactor([100]),0);
+assert.equal(G.sentimentFactor(.55,.60),1);
+assert.equal(G.sentimentFactor(.45,.55),.5);
+assert.equal(G.sentimentFactor(.30,.8),0);
+assert.equal(G.peerSummary(Array(5).fill({ret20:.1,above:true}),.05).strong,true);
+assert.equal(G.peerSummary(Array(4).fill({ret20:.1,above:true}),.05).strong,false);
+assert.equal(G.timing({ret1:.01,bias:.05,shrink:true,closeAbove:true}),true);
+assert.equal(G.timing({ret1:.01,bias:.25,shrink:true,closeAbove:true}),false);
+const sig=[{state:{上市:{marketFactor:.5,sentimentFactor:.5}},candidates:{'上市:1234':{timing:true,peer:{strong:true},sector:{strong:false}}}}],x={id:'上市:1234'};
+assert.deepEqual(['A','B','C','D','D_static'].map(g=>G.multiplier(g,sig,0,x)),[1,.5,.25,.25,0]);
+console.log('Gate boundary tests passed');
