@@ -1,0 +1,67 @@
+name: 20-session Telegram performance
+on:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/telegram-performance20.yml'
+      - 'research/telegram-performance20/**'
+  workflow_run:
+    workflows: ["Daily Taiwan Stock Update V03"]
+    types: [completed]
+    branches: [main]
+  schedule:
+    - cron: '0 11 * * 1-5'
+    - cron: '17 13 * * 1-5'
+    - cron: '17 23 * * 0-5'
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: telegram-performance20
+  cancel-in-progress: false
+jobs:
+  paper:
+    if: >-
+      github.ref == 'refs/heads/main' &&
+      (github.event_name != 'workflow_run' ||
+      (github.event.workflow_run.conclusion == 'success' &&
+      github.event.workflow_run.head_branch == 'main' &&
+      github.event.workflow_run.head_repository.full_name == github.repository))
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          ref: main
+          path: current
+          persist-credentials: false
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /research/telegram-performance20/
+            /research/v49-daily/
+            /data/v03/history.json
+            /data/v12/quotes/
+            /data/v37/actions.json
+            /update_actions_v37.py
+      - uses: actions/checkout@v5
+        with:
+          ref: research/telegram-performance20-results
+          path: results
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /research/telegram-performance20-results/
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
+      - name: Validate paper replay
+        run: python -m unittest discover -s current/research/telegram-performance20 -p 'test_*.py'
+      - name: Replay and deliver private Telegram notifications
+        env:
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+        run: |
+          git -C results config user.name 'github-actions[bot]'
+          git -C results config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          python current/research/telegram-performance20/run.py current results/research/telegram-performance20-results
