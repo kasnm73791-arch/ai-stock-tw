@@ -1,0 +1,67 @@
+name: Daily Telegram ranking changes
+on:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/telegram-rank-changes.yml'
+      - 'research/telegram-rank-changes/**'
+  workflow_run:
+    workflows: ["Daily Taiwan Stock Update V03"]
+    types: [completed]
+    branches: [main]
+  schedule:
+    - cron: '0 11 * * 1-5'
+    - cron: '17 13 * * 1-5'
+    - cron: '17 23 * * 0-5'
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: telegram-rank-changes
+  cancel-in-progress: false
+jobs:
+  notify:
+    if: >-
+      github.ref == 'refs/heads/main' &&
+      (github.event_name != 'workflow_run' ||
+      (github.event.workflow_run.conclusion == 'success' &&
+      github.event.workflow_run.head_branch == 'main' &&
+      github.event.workflow_run.head_repository.full_name == github.repository))
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          ref: main
+          path: current
+          fetch-depth: 35
+          persist-credentials: false
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /research/telegram-rank-changes/
+            /data/v03/history.json
+            /data/v37m/live.json
+            /data/v38/live.json
+            /data/v40/live.json
+      - uses: actions/checkout@v5
+        with:
+          ref: research/telegram-rank-changes-results
+          path: results
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /research/telegram-rank-changes-results/
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
+      - name: Test rank comparison
+        run: python -m unittest discover -s current/research/telegram-rank-changes -p 'test_*.py'
+      - name: Deliver read-only ranking differences
+        env:
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+        run: |
+          git -C results config user.name 'github-actions[bot]'
+          git -C results config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          python current/research/telegram-rank-changes/run.py current results/research/telegram-rank-changes-results/state.json
