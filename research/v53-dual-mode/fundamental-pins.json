@@ -1,0 +1,290 @@
+{
+  "data/v19/archive/income-2024-12-31-otc.json": {
+    "sourceSha": "b26916926c2b9716f0b45b0debffb137375c89e6",
+    "projectionSha": "e952a894a72a6c8bcf023c14524f9b88fc22bd7a1da46f3d8212cd3d1292bd8e"
+  },
+  "data/v19/archive/income-2024-09-30-otc.json": {
+    "sourceSha": "e19e4c9f61a7e7bb3880c0fe68f3d1c6172daaae",
+    "projectionSha": "c193bfe295c0a6f40bc109979a65d7556b9a19ba9d152c50875755eab4186ff3"
+  },
+  "data/v19/archive/income-2024-09-30-sii.json": {
+    "sourceSha": "c873a764fdba57f2998f94136c4dfa1682b7b375",
+    "projectionSha": "cf97ff6eabf3b9fd32d92879227313f88f4645004271df9f86fe28d2caac67ec"
+  },
+  "data/v19/archive/income-2025-06-30-sii.json": {
+    "sourceSha": "a7193f5c1e274ccf771c9f582c4cff4d35701b0d",
+    "projectionSha": "1894433293d53fc51661d67194f453051edcacd074ae35945865cb4d98f0dbf2"
+  },
+  "data/v19/archive/income-2025-06-30-otc.json": {
+    "sourceSha": "adad496381a2a9d6fe9b320add9bcf539e8ff331",
+    "projectionSha": "c43a8d50a8871fe3215a61adfd3a09907b5bc8831d8c9879703d49773bcce2e6"
+  },
+  "data/v19/archive/income-2024-12-31-sii.json": {
+    "sourceSha": "c7e8b1d9ed74c7350922a482a8d40845e8cf07b3",
+    "projectionSha": "fc55acdf8c328dcb9b2b22503bb321b804a4f4afb9391e651f7990e0c07a73a7"
+  },
+  "data/v19/archive/income-2025-03-31-sii.json": {
+    "sourceSha": "65dce5d439133ffa0f99cbc31e3cdff61d77f416",
+    "projectionSha": "7473f00f8919a85f159c787716f866312f9ffb1597a6a78c4d00121bb19a780a"
+  },
+  "data/v19/archive/income-2025-03-31-otc.json": {
+    "sourceSha": "def3c575858aced7f7f08ccd5173be16b6a6134e",
+    "projectionSha": "c9e181946ed0e9d004c5c96445d26cc0749aa8ad5cf4df24e5309982df548519"
+  },
+  "data/v19/archive/income-2026-03-31-otc.json": {
+    "sourceSha": "940c3a58f3d282444a056d58f96cb2f0c059d163",
+    "projectionSha": "42b2c1a6c091ec40186c2b24d60bf7dc0cc01ca831cbddd4a5e85c7222e3a9d1"
+  },
+  "data/v19/archive/income-2026-03-31-sii.json": {
+    "sourceSha": "b7946007343cc6a0da756e54f001c4c684885a27",
+    "projectionSha": "9db1e737dbaad9467bf3aec7c4189e2a5a4a9a5bb65bfc1e7a028c8292563555"
+  },
+  "data/v19/archive/income-2025-12-31-otc.json": {
+    "sourceSha": "ea2f2e252ad12df2ed85bd88e210662d33fc41b4",
+    "projectionSha": "6494f33515550a88cbd104d91214e8314ab5f9373ccbd147af85984bd5864f7d"
+  },
+  "data/v19/archive/income-2025-12-31-sii.json": {
+    "sourceSha": "0b40a10d643f89930dc885efab77f2590f9f5061",
+    "projectionSha": "ec446aa3f10af7855f9169e0baf31dc9d2a0df8fd8e06023de03b8af81202505"
+  },
+  "data/v19/archive/income-2026-06-30-otc.json": {
+    "sourceSha": "e118efeed81222f648349d53201a812eb499f99d",
+    "projectionSha": "798ee7a899652d0dbe87786b5cf78fac24dd6e133ec486789a33b1fd51409220"
+  },
+  "data/v19/archive/income-2025-09-30-otc.json": {
+    "sourceSha": "df327efe85be8e2bd297db98b64f423f3fe5e5d7",
+    "projectionSha": "d64cf41105a50b656020333348c543ce15d74bb67a5bea7ce20b4350207a73db"
+  },
+  "data/v19/archive/income-2026-06-30-sii.json": {
+    "sourceSha": "bc91e9a5f96132fd137007fe2cb7ba9b9c588ef2",
+    "projectionSha": "93382e5b59358949a0cff8447c95023b9a0cc7df345e146ffc3237b2e1f7ad2c"
+  },
+  "data/v19/archive/income-2025-09-30-sii.json": {
+    "sourceSha": "3910abb9586fb6ac4dfb999548681700c5b2f50d",
+    "projectionSha": "06981b049385ad949e5abc02e5852200b8f291f51ac71e082900ffba1c0b95d9"
+  },
+  "data/v19/archive/revenue-2024-11-30-otc.json": {
+    "sourceSha": "72f067e63d06d7d234dc445f9b9d8ded8adf60f2",
+    "projectionSha": "7b472bf0f0f8cb1bfc904868b6af3fae5b02fcdb137264a93c3ac0f1be0bf585"
+  },
+  "data/v19/archive/income-2026-09-30-otc.json": {
+    "sourceSha": "5a544b1040ab788e56d8836a314ec74117b3f701",
+    "projectionSha": "6f2232359200c681c49d0039327878d9a9f9633ba4cdeaaddc7693127e63bee0"
+  },
+  "data/v19/archive/revenue-2024-09-30-sii.json": {
+    "sourceSha": "61640b1c2b9ed24c79986245d31cc971c7ab36c4",
+    "projectionSha": "e9cecbb2ebd94c18830f931b8610ed55e94be03e2e0f096cbca96ebc944a1fe6"
+  },
+  "data/v19/archive/revenue-2024-10-31-sii.json": {
+    "sourceSha": "c9bad5ced09f46e9c70890f245ff9abedea9e83f",
+    "projectionSha": "8f5f6f5b8bb233bb47ea4d1a83f516c2a1a1f8d7ca92cab82a42eb2e2f217fa6"
+  },
+  "data/v19/archive/revenue-2024-11-30-sii.json": {
+    "sourceSha": "16b7d21f1b90e57a5bbbefc3184f82f441f86a49",
+    "projectionSha": "b34d8618819f5df88f86eeb1d2e5922c024d7b6af6699ea1d1badf313c6062a1"
+  },
+  "data/v19/archive/revenue-2024-09-30-otc.json": {
+    "sourceSha": "bb3795190075a414e768972445226600a61edcb2",
+    "projectionSha": "f0399dced6620112476ae2024714963dcaa3ff196c9d0e9aac1aad0747c5fcde"
+  },
+  "data/v19/archive/revenue-2024-10-31-otc.json": {
+    "sourceSha": "8c598f36dc34ff1a8179969a9abb0bdbdf2163da",
+    "projectionSha": "c7b42412eca9fd0618178b2667209187f9be904dcbdab936f398608a6f8a1cf6"
+  },
+  "data/v19/archive/income-2026-09-30-sii.json": {
+    "sourceSha": "77d1b0880fdfc4fad489f724354eed9a39ad3e80",
+    "projectionSha": "0e7a4027691dbf8dac980f5cefc53fbd93fe84ac35d47beab3a86ffa23837760"
+  },
+  "data/v19/archive/revenue-2025-02-28-otc.json": {
+    "sourceSha": "5f561e84d7957eb12b227e52ff6d7643e01e5452",
+    "projectionSha": "a8077c07011e6935a6328f17f51dc5d0935011d501cd7b49c8c0b1d3039cc1e5"
+  },
+  "data/v19/archive/revenue-2025-01-31-sii.json": {
+    "sourceSha": "f438a09d75c726c52e7b5f936521fb83f1a230af",
+    "projectionSha": "85ce8645518fd11474d7b5867d1dca3163d65ecf9d9a9ce7f79ec2703d93cb26"
+  },
+  "data/v19/archive/revenue-2024-12-31-otc.json": {
+    "sourceSha": "4a8b579d428c12064fcf5f5dd45ed4efb67383fe",
+    "projectionSha": "353e2f9e9211524399f86c958777944315daff5f78cacef2add2ff94d84f62ee"
+  },
+  "data/v19/archive/revenue-2025-01-31-otc.json": {
+    "sourceSha": "caedd9241e1d9de19d84ec17408645ffae5f985b",
+    "projectionSha": "c9d2077e39c2b71dcdeefdafbeae7cabd2b7d0d351b36a2b3f623a08ef992051"
+  },
+  "data/v19/archive/revenue-2025-03-31-otc.json": {
+    "sourceSha": "2d96ff43144e4d89546483c1b711f258d4b98e5a",
+    "projectionSha": "6bee37950595fbf49f0e6f7a037e5be54753b025fa280352d696fccfb523f78e"
+  },
+  "data/v19/archive/revenue-2024-12-31-sii.json": {
+    "sourceSha": "c9aa7b6a5091505f5b6fbea06b9709bb29e69713",
+    "projectionSha": "718a7e71e50729a4c0678d9ee80cf5656162d73c64920fa9c3f05774cc338ee3"
+  },
+  "data/v19/archive/revenue-2025-02-28-sii.json": {
+    "sourceSha": "84c2e156a306ef752cfe95a0d1736cbd03b53212",
+    "projectionSha": "8bff6b3459ba4577a113c0adfc7ac66760c4d53e13094ed68a49aca02d66020c"
+  },
+  "data/v19/archive/revenue-2025-03-31-sii.json": {
+    "sourceSha": "c0b2da7eebba36e6b7bc9a0aef91389923710ecc",
+    "projectionSha": "302a3808bd6862ae052a9ee3dcd8da15de190505f69d3b0db067bcfd003ccec1"
+  },
+  "data/v19/archive/revenue-2025-07-31-sii.json": {
+    "sourceSha": "31d713d93ed9747b7dfe744d11f5395b0eee4b20",
+    "projectionSha": "bd82cf23d52918be82ac8d398516aa2d4ef4a3c7d13b0a224447cd990d71aec5"
+  },
+  "data/v19/archive/revenue-2025-06-30-otc.json": {
+    "sourceSha": "608e849d55f81ed76c29fbdfc3afeade95d2bb16",
+    "projectionSha": "89c2a5d6e8b2fc72fc10b5e017bb2d728a7df8f43377d781088f226cabda2952"
+  },
+  "data/v19/archive/revenue-2025-04-30-sii.json": {
+    "sourceSha": "31345e1387c34d05f023be78fa36f68097b1ca16",
+    "projectionSha": "a9c72808477a30784107fc7c2ee75430f7d47a077e1f720108f172a0f3977f32"
+  },
+  "data/v19/archive/revenue-2025-04-30-otc.json": {
+    "sourceSha": "f88c77d1efeaafc10c85bdd8822b5d78a6643c97",
+    "projectionSha": "cb22162622f32507dd66ff6e65a8b4ae1df23f5909f14d5e556231894d2dcbd3"
+  },
+  "data/v19/archive/revenue-2025-05-31-sii.json": {
+    "sourceSha": "550e0c1b2430e3ed54c4e3e951dbf7ffd7f78bbc",
+    "projectionSha": "813653661d97472443b47558b30a1ea4d3f78e37fc0bac98eb914d439fca9c05"
+  },
+  "data/v19/archive/revenue-2025-07-31-otc.json": {
+    "sourceSha": "fc081742cca488aa14696e9e87836da750b7f720",
+    "projectionSha": "ec2b68bec3c75a6621daf282b7400c5843b05e0dc3eabea39a7543aca3759b88"
+  },
+  "data/v19/archive/revenue-2025-06-30-sii.json": {
+    "sourceSha": "68c7783fa7c041630aa815c63d73363e22b1b6c0",
+    "projectionSha": "da0ce171dd3bd2cab120be1b0f7f95e8c0924609e5736686a0a4fb28b7e20a93"
+  },
+  "data/v19/archive/revenue-2025-05-31-otc.json": {
+    "sourceSha": "4e69751f82ae07f2acd11fab47e5fbd40ed8c1d6",
+    "projectionSha": "8adc47a17fb171226c7d43aa355ce7f8695e18eb3dec129fddd163b66863b91a"
+  },
+  "data/v19/archive/revenue-2025-11-30-sii.json": {
+    "sourceSha": "8e93d47757cae199cc35b0af61f0ca73cc19a2da",
+    "projectionSha": "9a6441868acda2539b02b8e96d230b545c6880653f056484ea9440baf7ae9f5d"
+  },
+  "data/v19/archive/revenue-2025-09-30-sii.json": {
+    "sourceSha": "af6ee53e715264932e6a833fc7c9b46e8ef10e90",
+    "projectionSha": "77e0eac5f109a7ec113e8baadd3bf3bbd502669848a09d5fa23165164b874cbd"
+  },
+  "data/v19/archive/revenue-2025-09-30-otc.json": {
+    "sourceSha": "8893cbbfaf0396b7f56b3789f4313cccd7f1fb0d",
+    "projectionSha": "76ec071188f6b0e6a1c4c58733dfbba309c9d54ed1a76d67eb6047bff2a6f0c8"
+  },
+  "data/v19/archive/revenue-2025-08-31-sii.json": {
+    "sourceSha": "72647ae4d33566d2301328217a812f0894120861",
+    "projectionSha": "fc514b8e67becb78cbd302869c8a2838b4ae904640388ad408953f806f45c9bb"
+  },
+  "data/v19/archive/revenue-2025-10-31-sii.json": {
+    "sourceSha": "1909bbea52e9d616844eeb64fe17165d419ceea1",
+    "projectionSha": "8c56c8f371a00ed33a03876fc6ead5d11ebaa4c665bdbfa46740f11199c4868d"
+  },
+  "data/v19/archive/revenue-2025-10-31-otc.json": {
+    "sourceSha": "7e86f61143bf4321630644d012f2182ba8cda5a1",
+    "projectionSha": "d699de116737b7a9cabd03b56c67d3e115cc312511d7fe20c27834a2020677f5"
+  },
+  "data/v19/archive/revenue-2025-11-30-otc.json": {
+    "sourceSha": "7715249892f3149855db4dfd9d3b23e445b85f39",
+    "projectionSha": "f897d1750bcf22886982566942a10482623cced6da29eb2c7cdd15135bde45b0"
+  },
+  "data/v19/archive/revenue-2025-08-31-otc.json": {
+    "sourceSha": "d1ddb42dba90070a5ac34ab9ba8664bef62ec5d2",
+    "projectionSha": "525140fd57d49667d01f7545b86f7eedf9ded95a1b568d077fe1366de66d5f83"
+  },
+  "data/v19/archive/revenue-2026-01-31-otc.json": {
+    "sourceSha": "97d4714131bc26c6a30eb2e892b86b263ae77723",
+    "projectionSha": "6078c4e57cc5d27d905fb133d35ea6e4536e0449b27a2999f9f862fc899e40d2"
+  },
+  "data/v19/archive/revenue-2026-03-31-sii.json": {
+    "sourceSha": "597c91c19fbaf8d5207eaafbd81dec58689baac6",
+    "projectionSha": "b5de224e7108f81d93d9f4a45a451c806c65d8f6544ebb85a2730bd60da53027"
+  },
+  "data/v19/archive/revenue-2026-03-31-otc.json": {
+    "sourceSha": "64c1973874d1c5e96cdb757d4e454808650cba95",
+    "projectionSha": "fbeef414bcf886d718678067298b8e93cd36c154150c93657385e5386c3e2565"
+  },
+  "data/v19/archive/revenue-2026-01-31-sii.json": {
+    "sourceSha": "2b8d496dcba85613315d23ddfcff68d8563878b1",
+    "projectionSha": "57ebcabe89ca2ab624695c2c472855447b5d74a3ac8109d12470bd19955b885c"
+  },
+  "data/v19/archive/revenue-2025-12-31-otc.json": {
+    "sourceSha": "1c3e57cf2cea25a2de32d6f6850f6749c79eccfa",
+    "projectionSha": "f03a25a97b1a65571311fcf9201978615fbd06638c272ddeee7b6f16eda72273"
+  },
+  "data/v19/archive/revenue-2025-12-31-sii.json": {
+    "sourceSha": "d72a081faf0bdfacbf5f1941571909a84c34ae96",
+    "projectionSha": "4138bff210feb2fe0db56f536e1f2d004edb84e0d2dbe024d59a0c9ffa437839"
+  },
+  "data/v19/archive/revenue-2026-02-28-otc.json": {
+    "sourceSha": "1f9800b17f2f524c32da5f164eb15007a9871274",
+    "projectionSha": "04fc13496e11acd4ad0fc25d1c321140b128ce70e35788186b4bb9f362c8ff1f"
+  },
+  "data/v19/archive/revenue-2026-02-28-sii.json": {
+    "sourceSha": "2d8714d0010e6fd90bfee84a6d035e679ee4b1ae",
+    "projectionSha": "588fe087a79f724c08efb12534b1949c80c645bfd979bc8156a9d5e63e2eed10"
+  },
+  "data/v19/archive/revenue-2026-06-30-otc.json": {
+    "sourceSha": "b0e40b670a1dfa371a782d77b502531d0835b723",
+    "projectionSha": "af95f0cd1162f0e7b084902abe842a5c18360de579aee387f282094a801e9453"
+  },
+  "data/v19/archive/revenue-2026-06-30-sii.json": {
+    "sourceSha": "33f3b431db672d106d79093dd0baf06735857c3d",
+    "projectionSha": "6bd31cd930717568a1cfce2f1da562d45b801196f58c93ff4fda84d13e9cd7bd"
+  },
+  "data/v19/archive/revenue-2026-04-30-sii.json": {
+    "sourceSha": "3b46629ca827d69f487bf498ad882b9375438cbf",
+    "projectionSha": "a9ec21578c0e50a7708722c99582ea73454899a8f7d9b6d25c641849aaa37dd6"
+  },
+  "data/v19/archive/revenue-2026-05-31-sii.json": {
+    "sourceSha": "046c58ec1c9c53d966770be2f9930574218538c6",
+    "projectionSha": "9b53e18e50bcb946453a6181439376ffe6970a02daaab0e11373f2301e5655b8"
+  },
+  "data/v19/archive/revenue-2026-04-30-otc.json": {
+    "sourceSha": "167524cbb3389cec5792363caea8be188f420035",
+    "projectionSha": "2a71785d79ff285c3413de70d220994233bdc04acbc1c1bffed337697e34f30a"
+  },
+  "data/v19/archive/revenue-2026-07-31-sii.json": {
+    "sourceSha": "f4c36f729f8faabee24aeb225bb4d584241f24c6",
+    "projectionSha": "2cb9770a298b10ced4b014b440af6b2a29b4866986e7f4ad9afa95bdb6d1e3c0"
+  },
+  "data/v19/archive/revenue-2026-07-31-otc.json": {
+    "sourceSha": "a24685fecc23dc3d64270660a36abfd565dd3b9f",
+    "projectionSha": "56ce31e09b2a5dba152d4ef4fd4c9912f9bfe09a0c47697490de4c6bd12512aa"
+  },
+  "data/v19/archive/revenue-2026-05-31-otc.json": {
+    "sourceSha": "560f7b8f3fa9c749cea20b435703b57da93cfc9f",
+    "projectionSha": "904f477d440a1199d2a328762b05d25432865c3636c1cbbd0d5ddabc71bb3ccb"
+  },
+  "data/v19/archive/revenue-2026-10-31-sii.json": {
+    "sourceSha": "8370d8a891d72c266615d6debe9414666ecc376a",
+    "projectionSha": "eab3ec98f77b46a7e4c573b94a8c8fd30abb52e87ef4b2195f689378b76ffc89"
+  },
+  "data/v19/archive/revenue-2026-10-31-otc.json": {
+    "sourceSha": "02d5cea4c367334c2ca1647d95bcfb4da5abe5fe",
+    "projectionSha": "9aca2bd71b39ae76b9a682fba660251e98e2af282e8a2ca388b126cf5adab68c"
+  },
+  "data/v19/archive/revenue-2026-09-30-otc.json": {
+    "sourceSha": "5a93accfba0c28e4ab29946cf06e24a113d0717d",
+    "projectionSha": "46b4285048f3dd3c50f0db8cb88c76ebbdcd27d641f75fdab7939f7f4844da33"
+  },
+  "data/v19/archive/revenue-2026-11-30-sii.json": {
+    "sourceSha": "7d14f7bba51be76593d70b2e7e443306a62c9ec3",
+    "projectionSha": "e616db908da9d6038a187eeb19f91ed597a23c784ee813106594970b0b6fcfd3"
+  },
+  "data/v19/archive/revenue-2026-09-30-sii.json": {
+    "sourceSha": "790a470c9049bb9dce3489f66ddde7e30fcaa388",
+    "projectionSha": "842d07d0f1f236cb36df8aa768097753a15392291c2bc5d2e425431609a4df9f"
+  },
+  "data/v19/archive/revenue-2026-08-31-otc.json": {
+    "sourceSha": "d5e76a95609cd01bbb4381d78a60d4d8c40a47af",
+    "projectionSha": "534db5dae389c807b9470718c9b96075b617f9872f057b13bd7e9cd713dba145"
+  },
+  "data/v19/archive/revenue-2026-11-30-otc.json": {
+    "sourceSha": "0db8f26c46d9429657bce0df55c70b12a66b9452",
+    "projectionSha": "850aec2e8a771c24130cf4b7bfe8208607c986f5e148cbcfb53631402918a5be"
+  },
+  "data/v19/archive/revenue-2026-08-31-sii.json": {
+    "sourceSha": "3486794b90b044c51698a588733f2bf5ddd27fa9",
+    "projectionSha": "e6be6df40fa51d12ccbea1d26a6834f5bfbca3795568b991532e97787a151563"
+  }
+}

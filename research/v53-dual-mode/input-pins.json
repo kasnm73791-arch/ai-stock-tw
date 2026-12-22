@@ -1,0 +1,27 @@
+{
+  "base": "ff5e67414a7fcc977ab4459c43b3d04a06cc6f37",
+  "files": {
+    "research/v44-regime-review/engine.cjs": "d7f4eae9e9ca39a3b70c92bc190ca4b615a0543d",
+    "research/v40-integrated-validation/policy.cjs": "de22e3b15a0ee256be30944c02453efb5632b7b3",
+    "data/v12/progress.json": "e09438b4f4f6441f8baafccb07c490304f4797fa",
+    "research/v49-volume-add/pins.json": "d067fb7d4c1ed2a2066d72f13d925993c8838a5f",
+    "research/v40-integrated-validation/supplement.json": "3c4e09d80520083e6ac5b7b34b873c0245fbcfe9",
+    "research/v40-integrated-validation/integrated.cjs": "08b343964870bc234ab24a45577855d2ecb38f15",
+    "research/v40-actions/terms.json": "643b27080586544d8c0d062bd70e1a93140885ea",
+    "momentum_v37.cjs": "adeef91a7b556202456df8087300bdb59cad21da",
+    "data/v40/backtest.json": "082d3c3d7e36e85908e406e7cefad1ded650000e",
+    "data/v07/context.json": "6bcdeaaa1d555b1df80877113525085c529e5283",
+    "data/v37/actions.json": "b69e912c59bc5dbc76cdb3b9f063779db9366311",
+    "compare_v40.cjs": "3fad97824a4c62956004a0a005d781ebd999876e",
+    "research/v51-entry/summary.json": "f2f047f2a300055bcf5ee27cee3de013c47e3db8",
+    "research/v51-entry/signals.cjs": "37401bd272092abde8e4e78b6309f9913734f123",
+    "research/v49-volume-add/outputs/summary.json": "040d936fd00308f7f6df2063639be57c9d32e050",
+    "research/v49-volume-add/simulator.cjs": "6af41306a6a701a22324aaf41f66b39434cfa889",
+    "research/v49-volume-add/signals.cjs": "4964101f0c6e44951f4115a5f6a933caf8fd8f48",
+    "research/v45-recent-allocation/portfolio.cjs": "8a2627f1b6391addd436384d0df033bc93a9f10c",
+    "research/v52-regime/rank.cjs": "5049db65723f27a36a16e3ee996b63b775b24303",
+    "research/v52-regime/regime.cjs": "f44a233237e293100bb0c2ca3c7b3e264541d6b3",
+    "research/v52-regime/simulator.cjs": "0e994cc638d8f49c836949733481713dbfbc7f9a",
+    "research/v52-regime/results-v52.json": "435f921b9bb4d42f1b0ad5b0a19d8f97b0a95b3e"
+  }
+}
