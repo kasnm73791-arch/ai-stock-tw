@@ -7,6 +7,7 @@ import json
 import math
 import re
 import sys
+import time
 from collections import Counter
 from pathlib import Path
 from urllib.parse import urlencode
@@ -76,9 +77,10 @@ def load_calendar(year, fetch=None):
     return closed,url
 
 def validate_actions(a,through,frozen):
-    require(a.get("complete") is True and a.get("start","")<=CUTOFF and a.get("end","")>=through and isinstance(a.get("rows"),list),"公司行動資料尚未完整或日期未更新")
     st=a.get("status",{})
-    require(set(st)==SOURCES and all(v.get("state")=="ok" for v in st.values()),"六個官方公司行動來源尚未全部通過")
+    require(a.get("start","")<=CUTOFF and a.get("end","")>=through and isinstance(a.get("rows"),list),"公司行動資料日期未更新")
+    require(a.get("complete") is True and set(st)==SOURCES and all(v.get("state")=="ok" for v in st.values()),"官方公司行動未通過："+",".join(sorted(k for k in SOURCES if st.get(k,{}).get("state")!="ok")))
+
     # Ensure the same date-range response did not silently drop recent known historical events.
     before=(dt.date.fromisoformat(CUTOFF)-dt.timedelta(days=45)).isoformat()
     keys=lambda xs:{(r["date"],r["id"],r["source"],r["previous"],r["reference"]) for r in xs if before<=r["date"]<=CUTOFF}
@@ -145,6 +147,14 @@ def prepare(current,pinned,previous,output,now):
     except Pending:
         mod=import_file(current/"update_actions_v37.py","official_actions")
         mod.OUT=output/"action-refresh.json";mod.PROGRESS=output/"action-progress.json"
+        original_fetch=mod.fetch
+        def retry_fetch(url):
+            for attempt in range(3):
+                try: return original_fetch(url)
+                except Exception:
+                    if attempt==2: raise
+                    time.sleep((5,15)[attempt])
+        mod.fetch=retry_fetch
         write(mod.PROGRESS,{"start":frozen_archive["start"],"end":last})
         mod.main()
         a=read(mod.OUT)
