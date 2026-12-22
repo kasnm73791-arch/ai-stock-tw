@@ -11,13 +11,27 @@ const SCHEMA=[
  'CREATE TABLE IF NOT EXISTS v43_seen(update_id INTEGER PRIMARY KEY,received_at INTEGER NOT NULL)'
 ];
 const stmt=(sql,...params)=>({sql,params:params.map(String)});
+// Reflect the exact V4.0 website ranking (default A group), not the V4.1 alert gate.
+function momentumTop(v,today){
+  const unavailable='台股 AI V4.0｜盤後動能前十名\nV4.0 盤後動能資料尚未完整，請稍後再試。';
+  const num=Number.isFinite, pct=n=>(n*100).toFixed(2)+'%';
+  if(v?.engineVersion!==40||v.complete!==true||!/^\d{4}-\d{2}-\d{2}$/.test(v.date)||v.date>today||!Number.isInteger(v.total)||v.total<=0||!num(v.breadth)||v.breadth<0||v.breadth>1||!Array.isArray(v.picks)||v.picks.length>10)return unavailable;
+  const seen=new Set();
+  if(v.picks.some(p=>{if(!p||!/^(上市|上櫃):\d{4}$/.test(p.id)||seen.has(p.id)||typeof p.name!=='string'||!p.name.trim()||!num(p.p)||p.p<=0||!num(p.mom)||!num(p.normal)||p.normal<0||p.normal>0.03)return true;seen.add(p.id);return false;}))return unavailable;
+  const clean=s=>s.replace(/[\r\n\t\u0000-\u001f]/g,' ').slice(0,40);
+  const lines=['台股 AI V4.0｜盤後動能前十名',v.date+'｜'+v.total+' 檔｜廣度 '+pct(v.breadth),'A 組｜單檔最高 3%'];
+  for(const [i,p] of v.picks.entries())lines.push('',(i+1)+'. '+p.id+' '+clean(p.name)+'｜'+p.p.toFixed(2)+' 元','動能 '+pct(p.mom)+'｜新倉上限 '+pct(p.normal));
+  if(!v.picks.length)lines.push('無候選資料');
+  lines.push('','資料來源：V4.0 網站盤後動能排名（A 組）；非即時行情、非正式起漲訊號或下單指令。');
+  return lines.join('\n');
+}
 function buildSnapshot(data,today,minimum=500){
   const v=data.v33;
   if(v?.engineVersion!==33||v.complete!==true||!/^\d{4}-\d{2}-\d{2}$/.test(v.date)||v.date>today||!Array.isArray(v.rows))throw Error('V4.3 V3.3 行情快照未驗證');
   const codes=v.rows.filter(r=>/^(上市|上櫃):\d{4}$/.test(r?.id)).map(r=>r.id.slice(-4));
   const count=new Map();for(const c of codes)count.set(c,(count.get(c)||0)+1);const unique=[...count].filter(([,n])=>n===1).map(([c])=>c);
   if(unique.length<minimum)throw Error('V4.3 市場資料覆蓋不足；保留原有快照');
-  return {id:crypto.randomUUID(),date:v.date,at:new Date().toISOString(),rows:unique.map(code=>({code,answer:Q.quote(data,today,code)})),status:Q.status(data,today,[]),top:Q.top(data,today)};
+  return {id:crypto.randomUUID(),date:v.date,at:new Date().toISOString(),rows:unique.map(code=>({code,answer:Q.quote(data,today,code)})),status:Q.status(data,today,[]),top:momentumTop(data.v40,today)};
 }
 function cloud(e,fetcher=fetch){
   if(!/^[a-f0-9]{32}$/i.test(e.CLOUDFLARE_ACCOUNT_ID||''))throw Error('V4.3 Cloudflare Account ID 格式錯誤');
@@ -74,7 +88,9 @@ async function run(mode,e=process.env){
   if(!/^[a-z0-9-]+$/.test(sub?.subdomain||''))throw Error('V4.3 請先在 Cloudflare Workers & Pages 免費方案建立 workers.dev 子網域');
   const origin='https://'+NAME+'.'+sub.subdomain+'.workers.dev',url=origin+'/telegram';
   if(info.url&&info.url!==url)throw Error('V4.3 已存在其他 Webhook；不覆寫');
-  const snapshot=buildSnapshot(Q.readData(),V.taipei());
+  const data=Q.readData();
+  try{data.v40=JSON.parse(fs.readFileSync('data/v40/live.json','utf8'));}catch{data.v40=null;}
+  const snapshot=buildSnapshot(data,V.taipei());
   const id=await database(api,mode==='deploy'),sql=sqlClient(api,id);
   await sql(SCHEMA.map(s=>stmt(s)));
   await migrate(sql,e,mode==='deploy'&&!info.url);
@@ -97,4 +113,4 @@ async function run(mode,e=process.env){
   if(!info.url)await tg('sendMessage',{chat_id:e.TELEGRAM_CHAT_ID,text:'✅ V4.3 即時回覆 Webhook 已啟用。請輸入 /status、2356 或 /top 測試。行情為最新同步盤後資料，並非即時行情。此訊息不是股票訊號。'});
 }
 if(require.main===module)run(process.argv[2]||'deploy').catch(err=>{console.error(/^(V4\.3 |Telegram |TELEGRAM_|V4\.2 |觀察清單)/.test(err.message)?err.message:'V4.3 部署/同步失敗；請檢查設定');process.exitCode=1;});
-module.exports={SCHEMA,buildSnapshot,syncSnapshot,sqlClient,migrate};
+module.exports={SCHEMA,buildSnapshot,syncSnapshot,sqlClient,migrate,momentumTop};

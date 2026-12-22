@@ -46,3 +46,23 @@ test('bridge refuses untrusted hostname and authenticates private list',async()=
  const result=await B.watchlistForAlerts({TELEGRAM_BOT_TOKEN:token},async()=>({url}),async(u,r)=>{assert.equal(u,url.replace('/telegram','/internal/watchlist'));assert.equal(r.headers.authorization,'Bearer '+B.derive(token,'internal'));return new Response('{"watchlist":["2356:swing"]}');});
  assert.deepEqual(result,[{code:'2356',mode:'swing'}]);
 });
+
+test('V4.0 website momentum top is independent from V4.1 alert quality gate',async()=>{
+ const v={engineVersion:40,date:'2026-12-21',complete:true,total:1601,breadth:0.1930043722673329,picks:[
+  {id:'上櫃:3685',name:'元創精密',p:38.5,mom:1.1029783779923856,normal:0.015,dynamic:0.01},
+  {id:'上櫃:6690',name:'安碁資訊',p:366,mom:.7283199123047792,normal:.011966135180908964}
+ ]};
+ const expected=D.momentumTop(v,'2026-12-22');
+ assert.match(expected,/2026-12-21｜1601 檔｜廣度 19\.30%/);
+ assert.match(expected,/1\. 上櫃:3685 元創精密｜38\.50 元\n動能 110\.30%｜新倉上限 1\.50%/);
+ assert.match(expected,/2\. 上櫃:6690 安碁資訊｜366\.00 元\n動能 72\.83%｜新倉上限 1\.20%/);
+ assert.match(D.momentumTop({...v,complete:false},'2026-12-22'),/尚未完整/);
+ assert.match(D.momentumTop({...v,date:'2026-12-23'},'2026-12-22'),/尚未完整/);
+ assert.match(D.momentumTop({...v,picks:[]},'2026-12-22'),/無候選資料/);
+ assert.match(D.momentumTop({...v,picks:[v.picks[0],v.picks[0]]},'2026-12-22'),/尚未完整/);
+ const {handle}=await import('./worker.mjs'),f=fixture();f.snap.top=expected;await f.ready();
+ await handle(f.update(1,'/top'),f.env,f.opts);
+ assert.equal(f.replies[0].text,expected);
+ await handle(f.update(2,'/status'),f.env,f.opts);
+ assert.match(f.replies[1].text,/未通過/);
+});

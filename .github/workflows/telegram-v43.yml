@@ -63,6 +63,7 @@ jobs:
             /data/v33/live.json
             /data/v35/live.json
             /data/v37/live.json
+            /data/v40/live.json
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
