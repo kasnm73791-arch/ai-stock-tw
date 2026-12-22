@@ -1,0 +1,207 @@
+{
+  "baseBranch": "research/v46-response-experiment-20261222",
+  "inputCommit": "a3586f2fb3037640817fdde7adc538cd2790be99",
+  "inputs": {
+    "data/v40/backtest.json": "082d3c3d7e36e85908e406e7cefad1ded650000e",
+    "data/v37/actions.json": "b69e912c59bc5dbc76cdb3b9f063779db9366311",
+    "data/v12/progress.json": "e09438b4f4f6441f8baafccb07c490304f4797fa",
+    "research/v40-actions/terms.json": "643b27080586544d8c0d062bd70e1a93140885ea",
+    "research/v40-integrated-validation/policy.cjs": "de22e3b15a0ee256be30944c02453efb5632b7b3",
+    "research/v40-integrated-validation/supplement.json": "3c4e09d80520083e6ac5b7b34b873c0245fbcfe9",
+    "research/v40-integrated-validation/integrated.cjs": "08b343964870bc234ab24a45577855d2ecb38f15",
+    "research/v40-integrated-validation/report.json": "07d389d1f2cd8784a2275d8e1332585f574cafe6",
+    "research/v44-regime-review/engine.cjs": "d7f4eae9e9ca39a3b70c92bc190ca4b615a0543d",
+    "research/v45-recent-allocation/portfolio.cjs": "8a2627f1b6391addd436384d0df033bc93a9f10c",
+    "research/v45-recent-allocation/report.json": "09f425794162a818c683c1aad9ba37d14f464d0f",
+    "research/v45-recent-allocation/README.md": "e6ac6dd4e579b336649b5e6d2c5fef7521b3641f",
+    "research/v45-recent-allocation/allocation.csv": "42afa18ef7008d7d6ec9105e8c67d0631b93ae14",
+    "research/v46-response-experiment/experiment.cjs": "94d7a175c49e0caba8c25a22054fe29f95978c71",
+    "research/v46-response-experiment/policy.cjs": "80cdc30be0ff1604354001cbcedc29f06c16b16d",
+    "research/v46-response-experiment/outputs/report.json": "f1f202cf8b4b72ffb309888562bb6400bcea3e3c",
+    "research/v46-response-experiment/pins.json": "85e94b6b429189531426aa64b259e010c4e5b8a7",
+    "research/v46-response-experiment/run.cjs": "ae5f14fb78f51e68b571f223f802766e4e80b96f"
+  },
+  "quotes": {
+    "data/v12/quotes/2024-01.json": {
+      "sourceSha": "2e64c915cd0d2db20422d400eee9069526fdca5f",
+      "normalizedSha": "5cfcb6f5313086134d60e462b28e43c78e72cb50",
+      "days": 10
+    },
+    "data/v12/quotes/2024-02.json": {
+      "sourceSha": "eca2af44591a69acbb16026894a5a47629607e5d",
+      "normalizedSha": "ada6569d3b107293ac8951076676b59a138042cd",
+      "days": 13
+    },
+    "data/v12/quotes/2024-03.json": {
+      "sourceSha": "860b822658bbcb06a0aa88101fdc9a0576f078d6",
+      "normalizedSha": "cbc48e7072379dd242ec356f0e0fc280dc8bed6f",
+      "days": 21
+    },
+    "data/v12/quotes/2024-04.json": {
+      "sourceSha": "75fb15bf42a0871b7c3ff415cd43b0b7c0ae7884",
+      "normalizedSha": "aebf5185c6e2d847cc9b29cb03c3a1c8903678d9",
+      "days": 20
+    },
+    "data/v12/quotes/2024-05.json": {
+      "sourceSha": "06ae3a89e2559718b1c9f85f31dc13f32d9a78e3",
+      "normalizedSha": "d17fe3eb50912276101af00bb3f15820076dcf15",
+      "days": 22
+    },
+    "data/v12/quotes/2024-06.json": {
+      "sourceSha": "78c3e567e9946942a343c9c62507f40977b460f6",
+      "normalizedSha": "62c3706e6ac05a6db5d9bdb3dd2a8dfdeee3361b",
+      "days": 19
+    },
+    "data/v12/quotes/2024-07.json": {
+      "sourceSha": "e28ac604b9dfbf30e70b5743ab20f62bc22b042b",
+      "normalizedSha": "347254f6d5ee1aef9b3b397c338428bc587e2a0c",
+      "days": 21
+    },
+    "data/v12/quotes/2024-08.json": {
+      "sourceSha": "47e3282b7ae24d7d4ebb9bf8783b1282ced044b5",
+      "normalizedSha": "6b09e51208f0e40e766da9713f007a422806d963",
+      "days": 22
+    },
+    "data/v12/quotes/2024-09.json": {
+      "sourceSha": "f24651d184d10a43d979e7e42d934d09f6c7fd66",
+      "normalizedSha": "2a4cfa1509134e18067fadb471c3d580cea80190",
+      "days": 20
+    },
+    "data/v12/quotes/2024-10.json": {
+      "sourceSha": "beb01d4587b9b13d15d8428bea35e737571fe682",
+      "normalizedSha": "b36280c4c04a20ecc2720936a3d7ba1113f627c7",
+      "days": 19
+    },
+    "data/v12/quotes/2024-11.json": {
+      "sourceSha": "6cfdcdfb83d3b72ecaa896b8dbca845036e74554",
+      "normalizedSha": "3db28f144130e7ed6271c49886a36fef8aeb2f53",
+      "days": 21
+    },
+    "data/v12/quotes/2024-12.json": {
+      "sourceSha": "44e369b99a87f53ba822fc60b29a43a874217ef3",
+      "normalizedSha": "9685a131f0630a98bb97d8b9f2f4c706efa77cb8",
+      "days": 22
+    },
+    "data/v12/quotes/2025-01.json": {
+      "sourceSha": "a801d9b05e7c8bdd7453e663189b007ada640ba4",
+      "normalizedSha": "b7cb6da4d427ed37b98d72ee42b3062de84e9855",
+      "days": 15
+    },
+    "data/v12/quotes/2025-02.json": {
+      "sourceSha": "10d4914e7ca8132d6a1c8b7a0d8d07b771e825a3",
+      "normalizedSha": "a1de968962b6c5163295527a7e06166cda98c69d",
+      "days": 19
+    },
+    "data/v12/quotes/2025-03.json": {
+      "sourceSha": "b2269cf0553b483a8327c33774cbfd606be78ebf",
+      "normalizedSha": "43e97d0cb7230f13016f24692e19439fd02f3c63",
+      "days": 21
+    },
+    "data/v12/quotes/2025-04.json": {
+      "sourceSha": "48be34ead132ae82bd95a6dfa305757c11783941",
+      "normalizedSha": "e8b20ca814061874aec880ff243f16989bcd2b6f",
+      "days": 20
+    },
+    "data/v12/quotes/2025-05.json": {
+      "sourceSha": "39f2fb2e9ce7753f844f7e6e94a8465faeaa2ad2",
+      "normalizedSha": "4c2d2820afc7c1879dcd3dcd312c7fd56e0232b0",
+      "days": 20
+    },
+    "data/v12/quotes/2025-06.json": {
+      "sourceSha": "c87223ac6d43e6af3bbcc53ddf38667ee1c0e1da",
+      "normalizedSha": "7d7e4fdc21230b64a77d9b1129d0d77a4142f1ea",
+      "days": 21
+    },
+    "data/v12/quotes/2025-07.json": {
+      "sourceSha": "e75741eac46f691b92be196f5b287f1fba281f0a",
+      "normalizedSha": "dd21aad6eecd5608c32fdb2cc39a7e7854366e08",
+      "days": 23
+    },
+    "data/v12/quotes/2025-08.json": {
+      "sourceSha": "a25b3de383a82285718265b0fd7fa65dc50e8a7c",
+      "normalizedSha": "b4ec522f2b85857b42aa2ff26486fe0abc230d1c",
+      "days": 21
+    },
+    "data/v12/quotes/2025-09.json": {
+      "sourceSha": "00d39d014ea04a3315a0ec56c95ab13c7edb42cf",
+      "normalizedSha": "2902868c6442a9426c1747d717c1cb802ce032be",
+      "days": 21
+    },
+    "data/v12/quotes/2025-10.json": {
+      "sourceSha": "46b23f8f3888546024bd4b9cb2f341f29fca4f3a",
+      "normalizedSha": "a1eb04f744d07ab242fafa6ceba767b01881d13c",
+      "days": 20
+    },
+    "data/v12/quotes/2025-11.json": {
+      "sourceSha": "953aa6506e541e24fbdfca724fd48655fe29b918",
+      "normalizedSha": "f333b1d9d801af7ef269b3d53c0dafd428662f80",
+      "days": 20
+    },
+    "data/v12/quotes/2025-12.json": {
+      "sourceSha": "181bd2f4b22987c1c3fc01d546f201d93749df74",
+      "normalizedSha": "820c893cb1a5f92c50e17cfadc9e0adbfbab0d92",
+      "days": 22
+    },
+    "data/v12/quotes/2026-01.json": {
+      "sourceSha": "058f198168228fbf5bcdf26a49ab75b4a36343ed",
+      "normalizedSha": "f762b55ce72484c4e39683c6630719960677f94b",
+      "days": 21
+    },
+    "data/v12/quotes/2026-02.json": {
+      "sourceSha": "7d1a0e01f86509bbdd3731e50a8a2018fe1f55d7",
+      "normalizedSha": "a260a4c226c341db476dbac5b111aecd5f8ae9ae",
+      "days": 12
+    },
+    "data/v12/quotes/2026-03.json": {
+      "sourceSha": "450cfba02c0a1e54b776846f47033d59dc556503",
+      "normalizedSha": "66e1b143d4e439c80e0dc4320f7086c33af42073",
+      "days": 22
+    },
+    "data/v12/quotes/2026-04.json": {
+      "sourceSha": "619a6df1e58a440f4d6eff8a3bef4ef5a4980114",
+      "normalizedSha": "deda11bb308b94a9583f37052d46afe6911679fa",
+      "days": 20
+    },
+    "data/v12/quotes/2026-05.json": {
+      "sourceSha": "d1238e3614694ed80982112a0d7df75126967f17",
+      "normalizedSha": "3fabdfbf4cbf60c456604a471981355d264e2cb1",
+      "days": 20
+    },
+    "data/v12/quotes/2026-06.json": {
+      "sourceSha": "cce397650a66af41f80bd0d76392310861aa03a2",
+      "normalizedSha": "358ed7e92ef4f25919fef8583a4b414af02b07b7",
+      "days": 21
+    },
+    "data/v12/quotes/2026-07.json": {
+      "sourceSha": "796b805753b5fc9d2bc908743f86916f315b5fc6",
+      "normalizedSha": "5a0d68deaaacd97424bd4db80cfdb8d7b0968e19",
+      "days": 22
+    },
+    "data/v12/quotes/2026-08.json": {
+      "sourceSha": "00b20bd3b7d9b712c47cf6f3a8898be7012a1c58",
+      "normalizedSha": "f95e692c245dfc53722aa28524346116293125cc",
+      "days": 21
+    },
+    "data/v12/quotes/2026-09.json": {
+      "sourceSha": "edaafe9313536c44479d987e89b38b18a2046164",
+      "normalizedSha": "3cd8781a21ed309c0b123b5a81133355f8e8a798",
+      "days": 20
+    },
+    "data/v12/quotes/2026-10.json": {
+      "sourceSha": "1e86d919987860d1f96ca95259da3bd94e64f474",
+      "normalizedSha": "01e56647172f4d0ab4bf914ccc5967a8404ecf63",
+      "days": 19
+    },
+    "data/v12/quotes/2026-11.json": {
+      "sourceSha": "860af62e0abc82f8d1f03973dc9904aa7bccc8d5",
+      "normalizedSha": "aaf698cae6fffa9bfcb4fd2cb2b1390e3de7f97b",
+      "days": 21
+    },
+    "data/v12/quotes/2026-12.json": {
+      "sourceSha": "528bbb87728cb12bd91d84984e328428583fbd11",
+      "normalizedSha": "514134c89dd7c5a23591fed40079b10fe3f7be3c",
+      "days": 14
+    }
+  },
+  "baseBranchHead": "bd4a154e67881554c543ddaad631eb3499657919"
+}
