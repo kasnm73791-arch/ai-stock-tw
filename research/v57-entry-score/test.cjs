@@ -1,0 +1,10 @@
+'use strict';
+const assert=require('node:assert/strict'),S=require('./score.cjs');
+const a=Array.from({length:66},(_,i)=>{const c=80+i*.5;return [i,c-.2,c+.2,c-.5,c,1e6,c*1e6]});
+const s=S.score(a,.02);assert.ok(s&&s.score>50&&s.score<100);assert.equal(s.rr,null);assert.equal(s.parts.rewardRisk,0);assert.ok(Math.abs(Object.values(s.parts).reduce((a,b)=>a+b,0)-s.score)<1e-9);
+for(const [k,v] of Object.entries(s.parts))assert.ok(v>=0&&v<=S.P.weights[k]+1e-9);
+assert.equal(S.score(a.slice(1),.02),null);assert.equal(S.score(a,NaN),null);
+assert.equal(S.score(a.map(b=>{let c=[...b];c[5]=100;c[6]=b[4]*100;return c}),.02),null);
+const picks=[{...s,id:'上市:1234',score:65},{...s,id:'上市:5678',score:85}];const rank=[{s:{breadth:.5,scale:1},mRank:picks,scoreRank:[...picks].reverse()}];
+assert.deepEqual(S.signals(rank,'S70')[0].picks.map(x=>x.entryAllowed),[true,false]);assert.ok(S.signals(rank,'S0')[0].picks.every(x=>x.entryAllowed));assert.ok(S.signals(rank,'M')[0].picks.every(x=>x.entryAllowed));
+console.log('Standalone score: bounded components, unknown target, low liquidity, history and threshold fixture checks passed');
