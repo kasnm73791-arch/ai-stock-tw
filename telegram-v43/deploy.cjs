@@ -2,7 +2,7 @@
 // Run only in trusted main-branch Actions. Never print credentials, private state, API response bodies or URLs.
 const fs=require('node:fs'),crypto=require('node:crypto');
 const Q=require('../telegram-v42/query.cjs'),S=require('../telegram-v42/state.cjs'),V=require('../telegram-v41/notify.cjs'),B=require('./bridge.cjs');
-const O=require('./observations.cjs');
+const O=require('./observations.cjs'),A=require('./adaptive.cjs');
 const NAME='ai-stock-tw-telegram-v43';
 const SCHEMA=[
  'CREATE TABLE IF NOT EXISTS v43_answers(snapshot TEXT NOT NULL,code TEXT NOT NULL,answer TEXT NOT NULL,PRIMARY KEY(snapshot,code))',
@@ -38,7 +38,7 @@ function buildSnapshot(data,today,minimum=500){
   const codes=v.rows.filter(r=>/^(上市|上櫃):\d{4}$/.test(r?.id)).map(r=>r.id.slice(-4));
   const count=new Map();for(const c of codes)count.set(c,(count.get(c)||0)+1);const unique=[...count].filter(([,n])=>n===1).map(([c])=>c);
   if(unique.length<minimum)throw Error('V4.3 市場資料覆蓋不足；保留原有快照');
-  return {id:crypto.randomUUID(),date:v.date,at:new Date().toISOString(),rows:unique.map(code=>({code,answer:Q.quote(data,today,code)})),status:Q.status(data,today,[]),top:momentumTop(data.v40,today),extras:{top34:O.qualityTop(data.v34,today,v.date,data.v30)}};
+  return {id:crypto.randomUUID(),date:v.date,at:new Date().toISOString(),rows:unique.map(code=>({code,answer:Q.quote(data,today,code)})),status:Q.status(data,today,[]),top:momentumTop(data.v40,today),extras:{top34:O.qualityTop(data.v34,today,v.date,data.v30),adaptive:A.build(data.research,data.researchStatus,data.market,today,v.date)}};
 }
 function cloud(e,fetcher=fetch){
   if(!/^[a-f0-9]{32}$/i.test(e.CLOUDFLARE_ACCOUNT_ID||''))throw Error('V4.3 Cloudflare Account ID 格式錯誤');
@@ -82,6 +82,25 @@ async function migrate(sql,e,refresh=false){
   const list=copy?S.effectiveList(S.open(e).state,e.TELEGRAM_WATCHLIST||''):[];
   await sql([...(copy?[stmt('DELETE FROM v43_watch'),...list.map(x=>stmt('INSERT OR IGNORE INTO v43_watch(code,mode) VALUES(?,?)',x.slice(0,4),x.slice(5)))]:[]),stmt("INSERT OR REPLACE INTO v43_meta(key,value) VALUES('baseline',?)",JSON.stringify(baseline)),stmt("INSERT OR IGNORE INTO v43_meta(key,value) VALUES('initialized','1')")]);
 }
+// Reserve a single fresh adaptive report per trading date before sending.
+// Existing risk notifications and watchlists are independent; an ambiguous send is never replayed.
+async function notifyAdaptive(sql,snapshot,tg,e,today=V.taipei()){
+  const x=snapshot.extras?.adaptive;
+  if(!x?.fresh||x.date!==snapshot.date||x.date!==today){console.log('V5.3 自適應推播：等待當日已驗證資料');return false;}
+  const active=await sql([stmt('SELECT snapshot FROM v43_active WHERE id=1')]);
+  if(active[0]?.results?.[0]?.snapshot!==snapshot.id)return false;
+  const previous=await sql([stmt("SELECT value FROM v43_meta WHERE key='adaptive_notice'")]);
+  let prior=null;try{prior=JSON.parse(previous[0]?.results?.[0]?.value||'null');}catch{}
+  if(prior?.date>=x.date)return false;
+  const state={date:x.date,group:x.group,state:x.state,rows:x.rows,status:'reserved'};
+  const reserve=await sql([stmt("INSERT INTO v43_meta(key,value) VALUES('adaptive_notice',?) ON CONFLICT(key) DO UPDATE SET value=excluded.value WHERE json_extract(v43_meta.value,'$.date') < ?",JSON.stringify(state),x.date)]);
+  if(Number(reserve[0]?.meta?.changes)!==1)return false;
+  let msg=x.answer+A.changes(prior,x);
+  if(msg.length>3900)msg=x.answer+'\n\n榜單異動請查看網頁。';
+  try{await tg('sendMessage',{chat_id:e.TELEGRAM_CHAT_ID,text:msg});
+    state.status='sent';await sql([stmt("UPDATE v43_meta SET value=? WHERE key='adaptive_notice' AND json_extract(value,'$.date')=?",JSON.stringify(state),x.date)]);console.log('V5.3 自適應日報 Telegram accepted '+x.date);return true;
+  }catch{console.log('V5.3 自適應日報傳送未確認，保留日期預約避免重複');return false;}
+}
 async function run(mode,e=process.env){
   if(!['deploy','sync'].includes(mode))throw Error('V4.3 部署模式錯誤');
   if(!e.CLOUDFLARE_API_TOKEN||!e.CLOUDFLARE_ACCOUNT_ID||!e.TELEGRAM_BOT_TOKEN||!e.TELEGRAM_CHAT_ID){
@@ -102,13 +121,14 @@ async function run(mode,e=process.env){
   const data=Q.readData();
   try{data.v40=JSON.parse(fs.readFileSync('data/v40/live.json','utf8'));}catch{data.v40=null;}
   try{data.v34=JSON.parse(fs.readFileSync('data/v34/live.json','utf8'));}catch{data.v34=null;}
+  for(const [key,file] of Object.entries({research:'latest.json',researchStatus:'status.json',market:'market.json'})){try{data[key]=JSON.parse(fs.readFileSync('data/research-web/'+file,'utf8'));}catch{data[key]=null;}}
   const snapshot=buildSnapshot(data,V.taipei());
   const id=await database(api,mode==='deploy'),sql=sqlClient(api,id);
   await sql(SCHEMA.map(s=>stmt(s)));
   await migrate(sql,e,mode==='deploy'&&!info.url);
   await syncSnapshot(sql,snapshot);
   console.log('V4.3 已驗證並同步 '+snapshot.rows.length+' 檔盤後個股快照（'+snapshot.date+'）');
-  if(mode==='sync')return;
+  if(mode==='sync'){await notifyAdaptive(sql,snapshot,tg,e);return;}
   const wSecret=B.derive(e.TELEGRAM_BOT_TOKEN,'webhook'),iSecret=B.derive(e.TELEGRAM_BOT_TOKEN,'internal');
   const metadata={main_module:'worker.mjs',compatibility_date:'2025-12-01',bindings:[{name:'DB',type:'d1',id},...Object.entries({TELEGRAM_BOT_TOKEN:e.TELEGRAM_BOT_TOKEN,TELEGRAM_CHAT_ID:e.TELEGRAM_CHAT_ID,WEBHOOK_SECRET:wSecret,INTERNAL_SECRET:iSecret}).map(([name,text])=>({name,type:'secret_text',text}))]};
   // Cloudflare upload metadata uses id for a D1 binding, not Wrangler's database_id.
@@ -121,12 +141,14 @@ async function run(mode,e=process.env){
   if(!privateCheck.ok||!Array.isArray((await privateCheck.json()).watchlist))throw Error('V4.3 私人監控檢查失敗；不切換');
   const obs=await fetch(origin+'/internal/observation-check',{headers:{authorization:'Bearer '+iSecret},signal:AbortSignal.timeout(10000),redirect:'error'});
   const checks=await obs.json();
-  if(!obs.ok||checks.top34!==true||checks.top!==true||checks.hold49Removed!==true)throw Error('V4.3 新觀察指令健康檢查未通過');
-  console.log('V4.3 /top 與 /top34 私人讀取及停利停損測試通過；/hold49 已移除');
+  if(!obs.ok||checks.top34!==true||checks.top!==true||checks.adaptive!==true||checks.hold49Removed!==true)throw Error('V4.3 新觀察指令健康檢查未通過');
+  console.log('V4.3 /top 自適應、/top40 與 /top34 私人讀取測試通過；/hold49 已移除');
   const result=await tg('setWebhook',{url,secret_token:wSecret,allowed_updates:['message'],drop_pending_updates:false,max_connections:1});
   if(result!==true||(await tg('getWebhookInfo',{}))?.url!==url)throw Error('V4.3 Webhook 未驗證；請檢查部署');
   console.log('V4.3 Webhook 已確認；V4.2 輪詢自動略過');
+  if(info.url)await notifyAdaptive(sql,snapshot,tg,e);
   if(!info.url)await tg('sendMessage',{chat_id:e.TELEGRAM_CHAT_ID,text:'✅ V4.3 即時回覆 Webhook 已啟用。請輸入 /status、2356 或 /top 測試。行情為最新同步盤後資料，並非即時行情。此訊息不是股票訊號。'});
 }
 if(require.main===module)run(process.argv[2]||'deploy').catch(err=>{console.error(/^(V4\.3 |Telegram |TELEGRAM_|V4\.2 |觀察清單)/.test(err.message)?err.message:'V4.3 部署/同步失敗；請檢查設定');process.exitCode=1;});
-module.exports={SCHEMA,buildSnapshot,syncSnapshot,sqlClient,migrate,momentumTop};
+module.exports={SCHEMA,buildSnapshot,syncSnapshot,sqlClient,migrate,momentumTop,notifyAdaptive};
+

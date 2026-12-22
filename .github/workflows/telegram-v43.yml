@@ -15,6 +15,9 @@ on:
         type: choice
         default: deploy
         options: [deploy, sync]
+  schedule:
+    - cron: '0 11 * * 1-5' # 19:00 Taiwan, after daily processing
+    - cron: '0 13 * * 1-5' # 21:00 Taiwan, retry only
   workflow_run:
     workflows: ["Daily Taiwan Stock Update V03"]
     types: [completed]
@@ -49,6 +52,7 @@ jobs:
       always() && github.event.repository.private == false &&
       ((github.event_name == 'push' && github.ref == 'refs/heads/main' && needs.verify.result == 'success') ||
       (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main') ||
+      (github.event_name == 'schedule' && github.ref == 'refs/heads/main') ||
       (github.event_name == 'workflow_run' && github.event.workflow_run.conclusion == 'success' &&
        github.event.workflow_run.head_branch == 'main' &&
        github.event.workflow_run.head_repository.full_name == github.repository))
@@ -73,6 +77,9 @@ jobs:
             /data/v35/live.json
             /data/v37/live.json
             /data/v40/live.json
+            /data/research-web/latest.json
+            /data/research-web/status.json
+            /data/research-web/market.json
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
@@ -86,3 +93,4 @@ jobs:
           TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
           TELEGRAM_WATCHLIST: ${{ secrets.TELEGRAM_WATCHLIST }}
         run: node telegram-v43/deploy.cjs "$MODE"
+
