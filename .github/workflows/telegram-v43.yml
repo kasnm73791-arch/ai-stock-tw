@@ -39,9 +39,12 @@ jobs:
           node-version: '22'
       - run: node --test telegram-v41/notify.test.cjs telegram-v42/query.test.cjs telegram-v43/worker.test.cjs
   deploy_sync:
+    # Only tested trusted main pushes may publish code. Daily runs still sync data only.
+    needs: verify
     if: >-
-      github.event.repository.private == false &&
-      ((github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main') ||
+      always() && github.event.repository.private == false &&
+      ((github.event_name == 'push' && github.ref == 'refs/heads/main' && needs.verify.result == 'success') ||
+      (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main') ||
       (github.event_name == 'workflow_run' && github.event.workflow_run.conclusion == 'success' &&
        github.event.workflow_run.head_branch == 'main' &&
        github.event.workflow_run.head_repository.full_name == github.repository))
@@ -53,7 +56,7 @@ jobs:
     steps:
       - uses: actions/checkout@v5
         with:
-          ref: main
+          ref: ${{ github.event_name == 'push' && github.sha || 'main' }}
           sparse-checkout-cone-mode: false
           sparse-checkout: |
             /telegram-v41/
@@ -70,7 +73,7 @@ jobs:
       - run: node --test telegram-v41/notify.test.cjs telegram-v42/query.test.cjs telegram-v43/worker.test.cjs
       - name: Deploy or refresh private Worker
         env:
-          MODE: ${{ inputs.mode || 'sync' }}
+          MODE: ${{ github.event_name == 'push' && 'deploy' || inputs.mode || 'sync' }}
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
           TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
