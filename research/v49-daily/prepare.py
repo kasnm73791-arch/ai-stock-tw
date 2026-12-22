@@ -92,6 +92,17 @@ def validate_actions(a,through,frozen):
         require(r["previous"]>0 and r["reference"]>0 and abs(r["factor"]-r["reference"]/r["previous"])<1e-10 and r["source"] in {v["source"] for v in st.values()}, "公司行動欄位不完整")
     return rows
 
+def confirmed_suspensions(records,day,missing,present):
+    approved={}
+    for record in records:
+        if record["start"]<=day<=record["end"]:
+            id=record["id"]
+            require(isinstance(record["source"],str) and record["source"].startswith("https://") and record["announced"]<=day,"停牌公告來源未驗證")
+            require(id not in present,"停牌公告與行情不符："+id+" "+day)
+            if id in missing: approved[id]=record
+    require(missing<=set(approved),"固定股票行情缺漏："+day+" "+",".join(sorted(missing-set(approved))))
+    return approved
+
 def prepare(current,pinned,previous,output,now):
     through=expected_date(now)
     require(through>CUTOFF,"尚未到第一個追蹤交易日")
@@ -104,7 +115,9 @@ def prepare(current,pinned,previous,output,now):
     # Previous report input is preserved only after a successful pinned replay.
     old=read(previous) if previous.exists() else {}
     require(not old or old.get("confirmedComplete") is True and old.get("through","")<=through and old.get("sourceCommit")==PIN,"既有續算輸入版本不符")
-    quotes={};closed=[];cal={};urls=[]
+    quotes={};closed=[];cal={};urls=[];suspensions={}
+    susp_path=current/"research/v49-daily/verified-suspensions.json"
+    suspension_records=read(susp_path) if susp_path.exists() else []
     for d in dates_through(through):
         day=d.isoformat()
         if d.weekday()>=5: continue
@@ -118,8 +131,10 @@ def prepare(current,pinned,previous,output,now):
             require(day in cal[d.year] and (day in raw.get("closed",[]) or day in old.get("closed",[])),"未取得已核實開盤行情／休市："+day)
             closed.append(day);continue
         keys=validate_rows(rows,counts)
-        # Require quotes on all fixed names, rather than silently using stale marks; suspension needs manual evidence.
-        require(holdings<=keys,"固定股票行情缺漏："+day+" "+",".join(sorted(holdings-keys)))
+        # Known exchange-announced suspension is not a fabricated quote. The unchanged
+        # simulator carries its last mark and cannot trade without an actual price.
+        approved=confirmed_suspensions(suspension_records,day,holdings-keys,keys)
+        if approved: suspensions[day]=approved
         quotes[day]=rows
     require(bool(quotes),"尚無完整追蹤行情")
     last=max(quotes)
@@ -144,12 +159,19 @@ def prepare(current,pinned,previous,output,now):
         if r["id"] in holdings:
             k=r["date"]+"|"+r["id"]
             require(k in terms and isinstance(terms[k].get("source"),str) and terms[k]["source"].startswith("https://"),"固定持股公司行動條款待核對："+k)
+    # If an already announced par change becomes effective, the official reference row
+    # must exist before allowing the newly split prices. Do not apply future terms early.
+    for rec in suspension_records:
+        effective=rec.get("resume")
+        if rec["id"] in holdings and effective and CUTOFF<effective<=last:
+            require(any(r["date"]==effective and r["id"]==rec["id"] and r["source"]=="TPEx pvChgRslt" for r in rows),"面額變更官方參考價未確認："+rec["id"]+" "+effective)
     selected_terms={k:v for k,v in terms.items() if any(k==r["date"]+"|"+r["id"] for r in rows)}
     f={"sourceCommit":PIN,"confirmedComplete":True,"through":through,"provenance":{
       "quotes":"GitHub main data/v03/history.json, TWSE MI_INDEX / TPEx dailyQuotes date-validated official data; prior verified input retained",
       "calendar":"Actual dated official prices; missing weekdays must match TWSE calendar and two-market closed record; "+", ".join(urls),
       "actions":"TWSE TWT49U/TWTAUU/TWTB8U; TPEx exDailyQ/revivt/pvChgRslt; six sources complete and freeze overlap checked; non-held action reference estimates per original model",
-      "calendar_urls":urls,"actionStatus":a["status"],"latestTradingDate":last},
+      "calendar_urls":urls,"actionStatus":a["status"],"latestTradingDate":last,
+      "verifiedSuspensions":suspensions,"suspendedValuation":"公告停牌期間無成交，沿用原模擬器最後實際成交價估值、不模擬成交；不代表當日新行情"},
       "quotes":quotes,"closed":closed,"actionArchive":{"complete":True,"start":CUTOFF,"end":through,"rows":rows},"terms":selected_terms}
     # End of a holiday is not a trading date; actions are checked through last trading day.
     f["through"]=last
