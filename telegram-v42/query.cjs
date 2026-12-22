@@ -46,7 +46,7 @@ function quote(data,today,code){
   const date=data.v33.date, v30=same(data.v30,30,date,today)?data.v30:null,v35=same(data.v35,35,date,today)?unique(data.v35.rows,code):null,v37=same(data.v37,37,date,today)?unique(data.v37.rows,code):null;
   const gate=V41.validData(data,date);
   const onset=gate?V41.collect(data,date,[]).events.filter(e=>codeOf(e)===code):[];
-  const lines=['台股 AI V4.2｜'+code+' '+clean(r.name,30),'行情日期 '+date+(date!==today?'（非今日；最近已載入盤後資料）':'（盤後，非即時）'),
+  const lines=['台股 AI V4.2｜'+r.id+' '+clean(r.name,30),'行情日期 '+date+(date!==today?'（非今日；最近已載入盤後資料）':'（盤後，非即時）'),
     '收盤 '+(num(r.p)&&r.p>0?r.p+' 元':'未知'),
     '整體預警資料：'+(gate?'通過當期完整性與日期檢查':'未通過；下列僅為各資料源研究快照，不能作為已確認預警'),
     '起漲推播門檻：'+(gate?(onset.length?onset.map(x=>MODES[x.mode]+(['','觀察','突破','研究強'][x.level])).join('、'):'未達'):'暫不判定')];
@@ -68,7 +68,7 @@ function top(data,today){
   const picks=V41.collect(data,date,[]).events.filter(x=>x.type==='onset').slice(0,10);
   const header=['台股 AI V4.2｜起漲預警排行榜',date+' 盤後'+(date!==today?'（非今日）':'')];
   if(!picks.length)return [...header,'目前沒有符合 V4.1 起漲推播門檻的股票，不強制湊數。'].join('\n');
-  return [...header,...picks.map((p,i)=>String(i+1)+'. '+p.id.split(':')[1]+' '+clean(p.name,30)+'｜'+MODES[p.mode]+'｜'+['','觀察','突破確認','研究強訊號'][p.level]+' '+score(p.score)+'｜收盤 '+p.price+' 元'),'按訊號等級再按原策略分數排列；非獲利排名或交易建議。'].join('\n');
+  return [...header,...picks.map((p,i)=>String(i+1)+'. '+p.id+' '+clean(p.name,30)+'｜'+MODES[p.mode]+'｜'+['','觀察','突破確認','研究強訊號'][p.level]+' '+score(p.score)+'｜收盤 '+p.price+' 元'),'按訊號等級再按原策略分數排列；非獲利排名或交易建議。'].join('\n');
 }
 const HELP='台股 AI V4.2｜使用方式\n直接輸入 2356（股票代號）查詢訊號\n/top 起漲預警榜\n/watch 2356:swing 加入賣出監控（預設波段）\n/list 我的監控\n/remove 2356 移除該股全部週期\n/remove 2356:short 僅移除短線\n/status 行情與預警狀態\n/resetwatch 恢復 GitHub Secret 的初始清單\n週期：short、swing、long60、long120。此為免費盤後資料輪詢版，回覆可能延遲。';
 function showList(list){return list.length?['個人賣出監控（'+list.length+' 組）',...list.map(x=>{const [code,m]=x.split(':');return code+'｜'+MODES[m];}),'清單僅供本人提醒，不代表實際交易。'].join('\n'):'目前沒有賣出監控。輸入 /watch 2356:swing 加入（格式示例）。';}

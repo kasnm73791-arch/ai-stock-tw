@@ -16,7 +16,7 @@ function data(date=DAY){
 }
 test('stock query uses only genuine source fields, zero is distinct from missing',()=>{
   const d=data();d.v33.rows[0].modes.short.risk=0;
-  const s=Q.quote(d,DAY,CODE);assert.match(s,/4763 測試股/);assert.match(s,/收盤 100 元/);assert.match(s,/評分 90\/100/);assert.match(s,/V3.5 綜合 未知/);assert.match(s,/相對強度 85\/100/);assert.match(s,/賣出風險 0\/100/);assert.match(s,/賣出風險 未知｜資料覆蓋 40%/);assert.match(s,/起漲推播門檻：短線觀察/);
+  const s=Q.quote(d,DAY,CODE);assert.match(s,/上市:4763 測試股/);assert.match(s,/收盤 100 元/);assert.match(s,/評分 90\/100/);assert.match(s,/V3.5 綜合 未知/);assert.match(s,/相對強度 85\/100/);assert.match(s,/賣出風險 0\/100/);assert.match(s,/賣出風險 未知｜資料覆蓋 40%/);assert.match(s,/起漲推播門檻：短線觀察/);
 });
 test('future, incomplete, stale and mismatched source data fail closed for confirmation',()=>{
   assert.match(Q.quote(data('2026-12-22'),DAY,CODE),/暫停/);
@@ -26,7 +26,7 @@ test('future, incomplete, stale and mismatched source data fail closed for confi
   d.v33.complete=false;assert.match(Q.quote(d,DAY,CODE),/暫停/);
 });
 test('top ranks actual qualifying rows, never forces picks',()=>{
-  const d=data();assert.match(Q.top(d,DAY),/4763 測試股/);
+  const d=data();assert.match(Q.top(d,DAY),/上市:4763 測試股/);
   d.v30.modes.short.rows[0].officialRisk='gray';assert.match(Q.top(d,DAY),/沒有符合/);
   assert.match(Q.top(data('2026-12-18'),DAY),/非今日/);
 });
@@ -94,4 +94,10 @@ test('Git state remains encrypted on independent branch, V4.1 reads same effecti
     assert.throws(()=>S.open({...ENV,TELEGRAM_BOT_TOKEN:TOKEN+'A'}),/無法解密/);
     one.save({...state,watchlist:[]});assert.deepEqual(S.watchlistForAlerts(ENV),[]);
   }finally{process.chdir(cwd);fs.rmSync(parent,{recursive:true,force:true});}
+});
+
+test('market labels reflect the verified stock ID and never guess from code',()=>{
+  const d=data();const r=d.v33.rows[0];r.id='上櫃:'+CODE;
+  assert.match(Q.quote(d,DAY,CODE),/上櫃:4763 測試股/);
+  r.id='未知:'+CODE;assert.match(Q.quote(d,DAY,CODE),/未在已驗證/);
 });

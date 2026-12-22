@@ -33,7 +33,7 @@ test('confirm requires actual eligibility, V3.7 research strong takes precedence
   assert.equal(collect(d,DAY,[]).events.length,0);
   Object.assign(r,{v30Eligible:true,entry:true});assert.equal(collect(d,DAY,[]).events[0].level,2);
   d.v37.rows.push({id,name:'測試股',p:100,modes:{short:{tier:'strong',entry:true,researchEntry:true,officialVerified:true,officialRisk:'green',proxyRisk:'green',score:95}}});
-  const c=collect(d,DAY,[]);assert.equal(c.events.length,1);assert.equal(c.events[0].level,3);assert.match(batches(c.events,DAY)[0].text,/研究/);
+  const c=collect(d,DAY,[]);assert.equal(c.events.length,1);assert.equal(c.events[0].level,3);assert.match(batches(c.events,DAY)[0].text,/研究/);assert.match(batches(c.events,DAY)[0].text,/上市:4763 測試股/);
 });
 test('sell only monitored stock and mode; conflicting onset blocked; coverage unknown suppressed',()=>{
   const d=fixture();Object.assign(d.v33.rows[0].modes.short,{action:'exit',risk:85,why:['趨勢轉弱']});

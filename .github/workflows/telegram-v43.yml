@@ -3,6 +3,8 @@ on:
   push:
     branches: [main]
     paths:
+      - 'telegram-v41/**'
+      - 'telegram-v42/**'
       - 'telegram-v43/**'
       - '.github/workflows/telegram-v43.yml'
   workflow_dispatch:

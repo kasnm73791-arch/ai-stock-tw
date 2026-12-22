@@ -96,7 +96,7 @@ function plan(collected,state,today,secret){
 }
 function line(e){
   const label=e.type==='exit'?(e.level===2?'🔴 賣出風險':'🟠 減碼風險'):['','🟡 起漲觀察','🟢 突破確認','🟢 起漲研究強訊號'][e.level];
-  return label+'｜'+clean(e.id.split(':')[1],10)+' '+clean(e.name,30)+'（'+MODES[e.mode]+'）\n收盤 '+e.price+' 元｜'+(e.type==='exit'?'風險':'評分')+' '+e.score+'\n'+clean(e.reason,200)+(e.extra?'｜'+clean(e.extra):'');
+  return label+'｜'+clean(e.id,10)+' '+clean(e.name,30)+'（'+MODES[e.mode]+'）\n收盤 '+e.price+' 元｜'+(e.type==='exit'?'風險':'評分')+' '+e.score+'\n'+clean(e.reason,200)+(e.extra?'｜'+clean(e.extra):'');
 }
 function batches(events,date){
   const header='台股 AI V4.1｜'+date+' 盤後預警\n';
