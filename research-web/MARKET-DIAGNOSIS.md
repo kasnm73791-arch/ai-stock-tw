@@ -1,0 +1,6 @@
+# Independent closing market diagnosis
+- Schedule: weekdays 17:05 Taiwan time; on release push and manual dispatch as well. Same concurrency group as the formal daily workflow. Actual time can vary with Actions queue.
+- Official TWSE TAIEX monthly daily closing history, 24 months cached; refresh current and prior months and check against known V03 dates. Retain last valid snapshot if source fails; never send stale dates as today's.
+- Bear: below MA60 and either below MA240 or at least 20% below the last 252-session closing peak. Extreme: additionally drawdown >=30% and below MA20/240. Bull: above all 20/60/240-day averages with drawdown less than 20%; strong if MA60 rising over five sessions. Other: neutral. Two consecutive daily raw directions confirm; alert once when bull confirmed after last confirmed bear (neutral may intervene). Independent fixed rules, not a prediction or a change to V4.0/V4.9/V5.1/V5.2.
+- Telegram uses existing private chat secrets; date reservation saved before sending, duplicate and stale dates suppressed. Definite rejection permits retry; ambiguous response requires manual review rather than duplicate send.
+- Tests: synthetic bull/bear/neutral, causal prefix, date integrity and notification deduplication. Actual source and Telegram delivery must be verified in Actions.

@@ -1,16 +1,20 @@
 name: Publish research dashboard
 on:
+  schedule:
+    - cron: '5 9 * * 1-5' # 17:05 Asia/Taipei
   push:
     branches: [main]
     paths:
       - 'research.html'
       - 'research-web.js'
+      - 'market-diagnosis.js'
+      - 'index.html'
       - 'research-web/**'
       - '.github/workflows/research-web-release.yml'
   workflow_dispatch:
 
 permissions:
-  contents: read
+  contents: write
   pages: write
   id-token: write
 concurrency:
@@ -23,6 +27,29 @@ jobs:
       - uses: actions/checkout@v5
         with:
           ref: main
+      - name: Verify independent market diagnosis and notification rules
+        run: python -m unittest discover -s research-web -p test_market_diagnosis.py -v
+      - name: Update official TAIEX closing diagnosis
+        timeout-minutes: 16
+        continue-on-error: true
+        run: python -u research-web/market_diagnosis.py
+      - name: Save diagnostic snapshot and index history
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add data/research-web/market.json
+          if [ -f data/research-web/market-index-cache.json ]; then git add data/research-web/market-index-cache.json; fi
+          if ! git diff --cached --quiet; then
+            git commit -m "Save independent daily market diagnosis"
+            bash push_checkpoint.sh
+          fi
+      - name: Send private Telegram market diagnosis (fresh dates only)
+        continue-on-error: true
+        timeout-minutes: 3
+        env:
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+        run: python -u research-web/notify_market.py
       - uses: actions/configure-pages@v5
       - name: Prepare website
         run: |
@@ -153,9 +180,9 @@ jobs:
               if [ -f "data/v40/$f" ]; then cp "data/v40/$f" _site/data/v40/; fi
             done
           fi
-          cp research.html research-web.js _site/
+          cp research.html research-web.js market-diagnosis.js _site/
           mkdir -p _site/data/research-web
-          cp data/research-web/latest.json data/research-web/status.json _site/data/research-web/
+          cp data/research-web/latest.json data/research-web/status.json data/research-web/market.json _site/data/research-web/
           touch _site/.nojekyll
 
       - uses: actions/upload-pages-artifact@v3

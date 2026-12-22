@@ -468,9 +468,9 @@ jobs:
               if [ -f "data/v40/$f" ]; then cp "data/v40/$f" _site/data/v40/; fi
             done
           fi
-          cp research.html research-web.js _site/
+          cp research.html research-web.js market-diagnosis.js _site/
           mkdir -p _site/data/research-web
-          cp data/research-web/latest.json data/research-web/status.json _site/data/research-web/
+          cp data/research-web/latest.json data/research-web/status.json data/research-web/market.json _site/data/research-web/
           touch _site/.nojekyll
 
       - uses: actions/upload-pages-artifact@v3
