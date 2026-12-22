@@ -64,6 +64,7 @@ jobs:
             /telegram-v43/
             /data/v30/live.json
             /data/v33/live.json
+            /data/v34/live.json
             /data/v35/live.json
             /data/v37/live.json
             /data/v40/live.json

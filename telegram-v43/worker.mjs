@@ -1,7 +1,7 @@
 // Private, read-only Telegram webhook. Market answers are produced by existing V4.2 code.
 const MODE={short:'短線',swing:'波段',long60:'長線60日',long120:'長線120日'};
 const ITEM=/^\d{4}:(short|swing|long60|long120)$/;
-const HELP='台股 AI V4.3｜即時回覆\n直接輸入股票代號（例如 2356）\n/top V4.0 盤後動能前十名\n/watch 2356:swing 加入賣出監控\n/list 我的監控\n/remove 2356 移除該股全部週期\n/remove 2356:short 移除短線\n/status 資料狀態\n/resetwatch 恢復初始清單\n週期：short、swing、long60、long120。即時回覆使用已驗證的盤後資料；不是即時行情，不下單。';
+const HELP='台股 AI V4.3｜即時回覆\n直接輸入股票代號（例如 2356）\n/top V4.0 盤後動能前十名\n/top34 V3.4 波段優質股排行\n/hold49 V4.9 固定持股驗收\n/watch 2356:swing 加入賣出監控\n/list 我的監控\n/remove 2356 移除該股全部週期\n/remove 2356:short 移除短線\n/status 資料狀態\n/resetwatch 恢復初始清單\n週期：short、swing、long60、long120。即時回覆使用已驗證的盤後資料；不是即時行情，不下單。';
 const day=now=>new Date(now+8*3600000).toISOString().slice(0,10);
 const json=(x,status=200)=>new Response(JSON.stringify(x),{status,headers:{'content-type':'application/json','cache-control':'no-store'}});
 function eq(a,b){if(typeof a!=='string'||typeof b!=='string'||!b||a.length!==b.length)return false;let diff=0;for(let i=0;i<a.length;i++)diff|=a.charCodeAt(i)^b.charCodeAt(i);return diff===0;}
@@ -16,6 +16,11 @@ async function command(db,text,now){
   const t=text.trim(),today=day(now),stock=/^(?:\/stock\s+)?(\d{4})$/.exec(t);
   if(stock){const r=await query(db,'SELECT a.trade_date,b.answer FROM v43_active a LEFT JOIN v43_answers b ON a.snapshot=b.snapshot AND b.code=? WHERE a.id=1',stock[1]).first();return stamp(r,today,r?.answer);}
   if(t==='/top'||t==='/status'){const r=await query(db,'SELECT trade_date,status,top FROM v43_active WHERE id=1').first();if(t==='/top'&&r?.top?.startsWith('台股 AI V4.0｜盤後動能前十名\n'))return r.top;return stamp(r,today,t==='/top'?r?.top:r?.status?.replace('個人監控：0 組','個人監控：'+(await list(db)).length+' 組'));}
+  if(t==='/top34'||t==='/hold49'){
+    const r=await query(db,'SELECT e.trade_date,e.answer FROM v43_extra e JOIN v43_active a ON e.snapshot=a.snapshot WHERE a.id=1 AND e.kind=?',t.slice(1)).first();
+    if(!r?.answer||(r.trade_date&&(!/^\d{4}-\d{2}-\d{2}$/.test(r.trade_date)||r.trade_date>today)))return '資料尚未同步，請稍後再試。';
+    return r.answer+(r.trade_date&&r.trade_date!==today?'\n⚠️ 非今日資料；請以標示日期為準。':'');
+  }
   if(t==='/list')return show(await list(db));
   const w=/^\/watch\s+(\d{4})(?::(short|swing|long60|long120))?$/.exec(t);
   if(w){
@@ -38,7 +43,12 @@ function owner(u,chat,now){const m=u?.message;return m?.chat?.type==='private'&&
 async function send(env,text,fetcher){const r=await fetcher('https://api.telegram.org/bot'+env.TELEGRAM_BOT_TOKEN+'/sendMessage',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({chat_id:env.TELEGRAM_CHAT_ID,text:text.slice(0,3900)}),signal:AbortSignal.timeout(15000)});if(!r.ok||(await r.json()).ok!==true)throw Error('send failed');}
 async function handle(req,env,{fetcher=fetch,now=Date.now()}={}){
   const path=new URL(req.url).pathname;
-  if(path==='/health'&&req.method==='GET'){try{const r=await query(env.DB,'SELECT id FROM v43_active WHERE id=1').first();return json({version:'4.3',ready:!!r});}catch{return json({ready:false},503);}}
+  if(path==='/health'&&req.method==='GET'){try{const r=await query(env.DB,'SELECT id FROM v43_active WHERE id=1').first();const extras=await query(env.DB,'SELECT count(*) AS n FROM v43_extra e JOIN v43_active a ON e.snapshot=a.snapshot WHERE a.id=1').first();return json({version:'4.3',ready:!!r,observationCommands:extras?.n===2});}catch{return json({ready:false},503);}}
+  if(path==='/internal/observation-check'&&req.method==='GET'){
+    if(!eq(req.headers.get('authorization'),'Bearer '+env.INTERNAL_SECRET)||!env.INTERNAL_SECRET)return json({error:'unauthorized'},403);
+    try{const top34=await command(env.DB,'/top34',now),hold49=await command(env.DB,'/hold49',now);
+      return json({top34:top34.startsWith('台股 AI V3.4｜波段優質股排行'),hold49:hold49.startsWith('台股 AI V4.9｜五組固定持股驗收')});}catch{return json({error:'unavailable'},503);}
+  }
   if(path==='/internal/watchlist'&&req.method==='GET'){
     if(!eq(req.headers.get('authorization'),'Bearer '+env.INTERNAL_SECRET)||!env.INTERNAL_SECRET)return json({error:'unauthorized'},403);
     try{return json({watchlist:await list(env.DB)});}catch{return json({error:'unavailable'},503);}

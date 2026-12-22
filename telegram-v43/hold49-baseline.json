@@ -1,0 +1,852 @@
+{
+  "source": "fff2c1a6f557e6bc2ff176f729f0b50e2a9390c3",
+  "sourceCommit": "8f113a43b1053c12020c19ce5534b186c1811e5a",
+  "cutoff": "2026-12-18",
+  "groups": [
+    {
+      "group": "A",
+      "first": {
+        "date": "2026-12-18",
+        "pnl": -10038.766405055649,
+        "closedPnl": -22449.238971583727,
+        "livePnl": 12410.472566528759,
+        "cohortPnl": 12410.472566528759,
+        "cohortClosedPnl": 0,
+        "closedCount": 0,
+        "remainingCount": 19,
+        "receivable": 576.0000000000007,
+        "eq": 989961.2335949444
+      },
+      "lots": [
+        {
+          "key": "A|上市:2033|2026-09-15",
+          "id": "上市:2033",
+          "initial": 17287.788920639996,
+          "initialQty": 412,
+          "initialCost": 11027.091645569999,
+          "initialMark": 69.1
+        },
+        {
+          "key": "A|上市:6141|2026-09-15",
+          "id": "上市:6141",
+          "initial": -4663.5026735412475,
+          "initialQty": 209,
+          "initialCost": 10223.947593859997,
+          "initialMark": 26.75
+        },
+        {
+          "key": "A|上櫃:3685|2026-12-15",
+          "id": "上櫃:3685",
+          "initial": 148.74214335750003,
+          "initialQty": 198,
+          "initialCost": 7413.2441408025,
+          "initialMark": 38.4
+        },
+        {
+          "key": "C|上櫃:3685|2026-12-15",
+          "id": "上櫃:3685",
+          "initial": 148.74214335750003,
+          "initialQty": 198,
+          "initialCost": 7413.2441408025,
+          "initialMark": 38.4
+        },
+        {
+          "key": "A|上櫃:6870|2026-12-15",
+          "id": "上櫃:6870",
+          "initial": -713.2932747499999,
+          "initialQty": 10,
+          "initialCost": 5994.510021499999,
+          "initialMark": 531
+        },
+        {
+          "key": "C|上櫃:6870|2026-12-15",
+          "id": "上櫃:6870",
+          "initial": -713.2932747499999,
+          "initialQty": 10,
+          "initialCost": 5994.510021499999,
+          "initialMark": 531
+        },
+        {
+          "key": "C|上市:2033|2026-12-15",
+          "id": "上市:2033",
+          "initial": -99.97901662000004,
+          "initialQty": 106,
+          "initialCost": 7384.875472974999,
+          "initialMark": 69.1
+        },
+        {
+          "key": "A|上櫃:6199|2026-12-15",
+          "id": "上櫃:6199",
+          "initial": -37.54845149999892,
+          "initialQty": 40,
+          "initialCost": 7337.761430999999,
+          "initialMark": 183.5
+        },
+        {
+          "key": "C|上櫃:6199|2026-12-15",
+          "id": "上櫃:6199",
+          "initial": -37.54845149999892,
+          "initialQty": 40,
+          "initialCost": 7337.761430999999,
+          "initialMark": 183.5
+        },
+        {
+          "key": "A|上市:6782|2026-12-15",
+          "id": "上市:6782",
+          "initial": 69.2070340500004,
+          "initialQty": 21,
+          "initialCost": 7167.8501519625,
+          "initialMark": 346.5
+        },
+        {
+          "key": "C|上市:6782|2026-12-15",
+          "id": "上市:6782",
+          "initial": 69.2070340500004,
+          "initialQty": 21,
+          "initialCost": 7167.8501519625,
+          "initialMark": 346.5
+        },
+        {
+          "key": "A|上櫃:6690|2026-12-15",
+          "id": "上櫃:6690",
+          "initial": 151.55249908750102,
+          "initialQty": 17,
+          "initialCost": 5478.761625837499,
+          "initialMark": 333
+        },
+        {
+          "key": "C|上櫃:6690|2026-12-15",
+          "id": "上櫃:6690",
+          "initial": 151.55249908750102,
+          "initialQty": 17,
+          "initialCost": 5478.761625837499,
+          "initialMark": 333
+        },
+        {
+          "key": "A|上市:2466|2026-12-15",
+          "id": "上市:2466",
+          "initial": 383.5435934750003,
+          "initialQty": 14,
+          "initialCost": 5255.7217462749995,
+          "initialMark": 405
+        },
+        {
+          "key": "C|上市:2466|2026-12-15",
+          "id": "上市:2466",
+          "initial": 383.5435934750003,
+          "initialQty": 14,
+          "initialCost": 5255.7217462749995,
+          "initialMark": 405
+        },
+        {
+          "key": "A|上櫃:8415|2026-12-15",
+          "id": "上櫃:8415",
+          "initial": 159.7278306750004,
+          "initialQty": 146,
+          "initialCost": 7420.160883135,
+          "initialMark": 52.2
+        },
+        {
+          "key": "C|上櫃:8415|2026-12-15",
+          "id": "上櫃:8415",
+          "initial": 159.7278306750004,
+          "initialQty": 146,
+          "initialCost": 7420.160883135,
+          "initialMark": 52.2
+        },
+        {
+          "key": "A|上櫃:6150|2026-12-15",
+          "id": "上櫃:6150",
+          "initial": -218.8487063699995,
+          "initialQty": 63,
+          "initialCost": 5544.821527244999,
+          "initialMark": 85
+        },
+        {
+          "key": "C|上櫃:6150|2026-12-15",
+          "id": "上櫃:6150",
+          "initial": -218.8487063699995,
+          "initialQty": 63,
+          "initialCost": 5544.821527244999,
+          "initialMark": 85
+        }
+      ]
+    },
+    {
+      "group": "B",
+      "first": {
+        "date": "2026-12-18",
+        "pnl": -13470.972781334538,
+        "closedPnl": -25859.610052588716,
+        "livePnl": 12388.637271255007,
+        "cohortPnl": 12388.637271255007,
+        "cohortClosedPnl": 0,
+        "closedCount": 0,
+        "remainingCount": 19,
+        "receivable": 576.0000000000007,
+        "eq": 986529.0272186655
+      },
+      "lots": [
+        {
+          "key": "A|上市:2033|2026-09-15",
+          "id": "上市:2033",
+          "initial": 17245.82826792,
+          "initialQty": 411,
+          "initialCost": 11000.326860022498,
+          "initialMark": 69.1
+        },
+        {
+          "key": "A|上市:6141|2026-09-15",
+          "id": "上市:6141",
+          "initial": -4641.189263619999,
+          "initialQty": 208,
+          "initialCost": 10175.02918432,
+          "initialMark": 26.75
+        },
+        {
+          "key": "A|上櫃:3685|2026-12-15",
+          "id": "上櫃:3685",
+          "initial": 148.74214335750003,
+          "initialQty": 198,
+          "initialCost": 7413.2441408025,
+          "initialMark": 38.4
+        },
+        {
+          "key": "C|上櫃:3685|2026-12-15",
+          "id": "上櫃:3685",
+          "initial": 148.74214335750003,
+          "initialQty": 198,
+          "initialCost": 7413.2441408025,
+          "initialMark": 38.4
+        },
+        {
+          "key": "A|上櫃:6870|2026-12-15",
+          "id": "上櫃:6870",
+          "initial": -713.2932747499999,
+          "initialQty": 10,
+          "initialCost": 5994.510021499999,
+          "initialMark": 531
+        },
+        {
+          "key": "C|上櫃:6870|2026-12-15",
+          "id": "上櫃:6870",
+          "initial": -713.2932747499999,
+          "initialQty": 10,
+          "initialCost": 5994.510021499999,
+          "initialMark": 531
+        },
+        {
+          "key": "C|上市:2033|2026-12-15",
+          "id": "上市:2033",
+          "initial": -99.97901662000004,
+          "initialQty": 106,
+          "initialCost": 7384.875472974999,
+          "initialMark": 69.1
+        },
+        {
+          "key": "A|上櫃:6199|2026-12-15",
+          "id": "上櫃:6199",
+          "initial": -37.54845149999892,
+          "initialQty": 40,
+          "initialCost": 7337.761430999999,
+          "initialMark": 183.5
+        },
+        {
+          "key": "C|上櫃:6199|2026-12-15",
+          "id": "上櫃:6199",
+          "initial": -37.54845149999892,
+          "initialQty": 40,
+          "initialCost": 7337.761430999999,
+          "initialMark": 183.5
+        },
+        {
+          "key": "A|上市:6782|2026-12-15",
+          "id": "上市:6782",
+          "initial": 69.2070340500004,
+          "initialQty": 21,
+          "initialCost": 7167.8501519625,
+          "initialMark": 346.5
+        },
+        {
+          "key": "C|上市:6782|2026-12-15",
+          "id": "上市:6782",
+          "initial": 69.2070340500004,
+          "initialQty": 21,
+          "initialCost": 7167.8501519625,
+          "initialMark": 346.5
+        },
+        {
+          "key": "A|上櫃:6690|2026-12-15",
+          "id": "上櫃:6690",
+          "initial": 151.55249908750102,
+          "initialQty": 17,
+          "initialCost": 5478.761625837499,
+          "initialMark": 333
+        },
+        {
+          "key": "C|上櫃:6690|2026-12-15",
+          "id": "上櫃:6690",
+          "initial": 151.55249908750102,
+          "initialQty": 17,
+          "initialCost": 5478.761625837499,
+          "initialMark": 333
+        },
+        {
+          "key": "A|上市:2466|2026-12-15",
+          "id": "上市:2466",
+          "initial": 383.5435934750003,
+          "initialQty": 14,
+          "initialCost": 5255.7217462749995,
+          "initialMark": 405
+        },
+        {
+          "key": "C|上市:2466|2026-12-15",
+          "id": "上市:2466",
+          "initial": 383.5435934750003,
+          "initialQty": 14,
+          "initialCost": 5255.7217462749995,
+          "initialMark": 405
+        },
+        {
+          "key": "A|上櫃:8415|2026-12-15",
+          "id": "上櫃:8415",
+          "initial": 158.63380443750066,
+          "initialQty": 145,
+          "initialCost": 7369.337863387499,
+          "initialMark": 52.2
+        },
+        {
+          "key": "C|上櫃:8415|2026-12-15",
+          "id": "上櫃:8415",
+          "initial": 158.63380443750066,
+          "initialQty": 145,
+          "initialCost": 7369.337863387499,
+          "initialMark": 52.2
+        },
+        {
+          "key": "A|上櫃:6150|2026-12-15",
+          "id": "上櫃:6150",
+          "initial": -218.8487063699995,
+          "initialQty": 63,
+          "initialCost": 5544.821527244999,
+          "initialMark": 85
+        },
+        {
+          "key": "C|上櫃:6150|2026-12-15",
+          "id": "上櫃:6150",
+          "initial": -218.8487063699995,
+          "initialQty": 63,
+          "initialCost": 5544.821527244999,
+          "initialMark": 85
+        }
+      ]
+    },
+    {
+      "group": "C",
+      "first": {
+        "date": "2026-12-18",
+        "pnl": -13331.905490305391,
+        "closedPnl": -25698.22935163873,
+        "livePnl": 12366.32386133376,
+        "cohortPnl": 12366.32386133376,
+        "cohortClosedPnl": 0,
+        "closedCount": 0,
+        "remainingCount": 19,
+        "receivable": 576.0000000000007,
+        "eq": 986668.0945096946
+      },
+      "lots": [
+        {
+          "key": "A|上市:2033|2026-09-15",
+          "id": "上市:2033",
+          "initial": 17245.82826792,
+          "initialQty": 411,
+          "initialCost": 11000.326860022498,
+          "initialMark": 69.1
+        },
+        {
+          "key": "A|上市:6141|2026-09-15",
+          "id": "上市:6141",
+          "initial": -4663.5026735412475,
+          "initialQty": 209,
+          "initialCost": 10223.947593859997,
+          "initialMark": 26.75
+        },
+        {
+          "key": "A|上櫃:3685|2026-12-15",
+          "id": "上櫃:3685",
+          "initial": 148.74214335750003,
+          "initialQty": 198,
+          "initialCost": 7413.2441408025,
+          "initialMark": 38.4
+        },
+        {
+          "key": "C|上櫃:3685|2026-12-15",
+          "id": "上櫃:3685",
+          "initial": 148.74214335750003,
+          "initialQty": 198,
+          "initialCost": 7413.2441408025,
+          "initialMark": 38.4
+        },
+        {
+          "key": "A|上櫃:6870|2026-12-15",
+          "id": "上櫃:6870",
+          "initial": -713.2932747499999,
+          "initialQty": 10,
+          "initialCost": 5994.510021499999,
+          "initialMark": 531
+        },
+        {
+          "key": "C|上櫃:6870|2026-12-15",
+          "id": "上櫃:6870",
+          "initial": -713.2932747499999,
+          "initialQty": 10,
+          "initialCost": 5994.510021499999,
+          "initialMark": 531
+        },
+        {
+          "key": "C|上市:2033|2026-12-15",
+          "id": "上市:2033",
+          "initial": -99.97901662000004,
+          "initialQty": 106,
+          "initialCost": 7384.875472974999,
+          "initialMark": 69.1
+        },
+        {
+          "key": "A|上櫃:6199|2026-12-15",
+          "id": "上櫃:6199",
+          "initial": -37.54845149999892,
+          "initialQty": 40,
+          "initialCost": 7337.761430999999,
+          "initialMark": 183.5
+        },
+        {
+          "key": "C|上櫃:6199|2026-12-15",
+          "id": "上櫃:6199",
+          "initial": -37.54845149999892,
+          "initialQty": 40,
+          "initialCost": 7337.761430999999,
+          "initialMark": 183.5
+        },
+        {
+          "key": "A|上市:6782|2026-12-15",
+          "id": "上市:6782",
+          "initial": 69.2070340500004,
+          "initialQty": 21,
+          "initialCost": 7167.8501519625,
+          "initialMark": 346.5
+        },
+        {
+          "key": "C|上市:6782|2026-12-15",
+          "id": "上市:6782",
+          "initial": 69.2070340500004,
+          "initialQty": 21,
+          "initialCost": 7167.8501519625,
+          "initialMark": 346.5
+        },
+        {
+          "key": "A|上櫃:6690|2026-12-15",
+          "id": "上櫃:6690",
+          "initial": 151.55249908750102,
+          "initialQty": 17,
+          "initialCost": 5478.761625837499,
+          "initialMark": 333
+        },
+        {
+          "key": "C|上櫃:6690|2026-12-15",
+          "id": "上櫃:6690",
+          "initial": 151.55249908750102,
+          "initialQty": 17,
+          "initialCost": 5478.761625837499,
+          "initialMark": 333
+        },
+        {
+          "key": "A|上市:2466|2026-12-15",
+          "id": "上市:2466",
+          "initial": 383.5435934750003,
+          "initialQty": 14,
+          "initialCost": 5255.7217462749995,
+          "initialMark": 405
+        },
+        {
+          "key": "C|上市:2466|2026-12-15",
+          "id": "上市:2466",
+          "initial": 383.5435934750003,
+          "initialQty": 14,
+          "initialCost": 5255.7217462749995,
+          "initialMark": 405
+        },
+        {
+          "key": "A|上櫃:8415|2026-12-15",
+          "id": "上櫃:8415",
+          "initial": 158.63380443750066,
+          "initialQty": 145,
+          "initialCost": 7369.337863387499,
+          "initialMark": 52.2
+        },
+        {
+          "key": "C|上櫃:8415|2026-12-15",
+          "id": "上櫃:8415",
+          "initial": 158.63380443750066,
+          "initialQty": 145,
+          "initialCost": 7369.337863387499,
+          "initialMark": 52.2
+        },
+        {
+          "key": "A|上櫃:6150|2026-12-15",
+          "id": "上櫃:6150",
+          "initial": -218.8487063699995,
+          "initialQty": 63,
+          "initialCost": 5544.821527244999,
+          "initialMark": 85
+        },
+        {
+          "key": "C|上櫃:6150|2026-12-15",
+          "id": "上櫃:6150",
+          "initial": -218.8487063699995,
+          "initialQty": 63,
+          "initialCost": 5544.821527244999,
+          "initialMark": 85
+        }
+      ]
+    },
+    {
+      "group": "D",
+      "first": {
+        "date": "2026-12-18",
+        "pnl": -11857.458174618077,
+        "closedPnl": -24267.93074114623,
+        "livePnl": 12410.472566528759,
+        "cohortPnl": 12410.472566528759,
+        "cohortClosedPnl": 0,
+        "closedCount": 0,
+        "remainingCount": 19,
+        "receivable": 576.0000000000007,
+        "eq": 988142.5418253819
+      },
+      "lots": [
+        {
+          "key": "A|上市:2033|2026-09-15",
+          "id": "上市:2033",
+          "initial": 17287.788920639996,
+          "initialQty": 412,
+          "initialCost": 11027.091645569999,
+          "initialMark": 69.1
+        },
+        {
+          "key": "A|上市:6141|2026-09-15",
+          "id": "上市:6141",
+          "initial": -4663.5026735412475,
+          "initialQty": 209,
+          "initialCost": 10223.947593859997,
+          "initialMark": 26.75
+        },
+        {
+          "key": "A|上櫃:3685|2026-12-15",
+          "id": "上櫃:3685",
+          "initial": 148.74214335750003,
+          "initialQty": 198,
+          "initialCost": 7413.2441408025,
+          "initialMark": 38.4
+        },
+        {
+          "key": "C|上櫃:3685|2026-12-15",
+          "id": "上櫃:3685",
+          "initial": 148.74214335750003,
+          "initialQty": 198,
+          "initialCost": 7413.2441408025,
+          "initialMark": 38.4
+        },
+        {
+          "key": "A|上櫃:6870|2026-12-15",
+          "id": "上櫃:6870",
+          "initial": -713.2932747499999,
+          "initialQty": 10,
+          "initialCost": 5994.510021499999,
+          "initialMark": 531
+        },
+        {
+          "key": "C|上櫃:6870|2026-12-15",
+          "id": "上櫃:6870",
+          "initial": -713.2932747499999,
+          "initialQty": 10,
+          "initialCost": 5994.510021499999,
+          "initialMark": 531
+        },
+        {
+          "key": "C|上市:2033|2026-12-15",
+          "id": "上市:2033",
+          "initial": -99.97901662000004,
+          "initialQty": 106,
+          "initialCost": 7384.875472974999,
+          "initialMark": 69.1
+        },
+        {
+          "key": "A|上櫃:6199|2026-12-15",
+          "id": "上櫃:6199",
+          "initial": -37.54845149999892,
+          "initialQty": 40,
+          "initialCost": 7337.761430999999,
+          "initialMark": 183.5
+        },
+        {
+          "key": "C|上櫃:6199|2026-12-15",
+          "id": "上櫃:6199",
+          "initial": -37.54845149999892,
+          "initialQty": 40,
+          "initialCost": 7337.761430999999,
+          "initialMark": 183.5
+        },
+        {
+          "key": "A|上市:6782|2026-12-15",
+          "id": "上市:6782",
+          "initial": 69.2070340500004,
+          "initialQty": 21,
+          "initialCost": 7167.8501519625,
+          "initialMark": 346.5
+        },
+        {
+          "key": "C|上市:6782|2026-12-15",
+          "id": "上市:6782",
+          "initial": 69.2070340500004,
+          "initialQty": 21,
+          "initialCost": 7167.8501519625,
+          "initialMark": 346.5
+        },
+        {
+          "key": "A|上櫃:6690|2026-12-15",
+          "id": "上櫃:6690",
+          "initial": 151.55249908750102,
+          "initialQty": 17,
+          "initialCost": 5478.761625837499,
+          "initialMark": 333
+        },
+        {
+          "key": "C|上櫃:6690|2026-12-15",
+          "id": "上櫃:6690",
+          "initial": 151.55249908750102,
+          "initialQty": 17,
+          "initialCost": 5478.761625837499,
+          "initialMark": 333
+        },
+        {
+          "key": "A|上市:2466|2026-12-15",
+          "id": "上市:2466",
+          "initial": 383.5435934750003,
+          "initialQty": 14,
+          "initialCost": 5255.7217462749995,
+          "initialMark": 405
+        },
+        {
+          "key": "C|上市:2466|2026-12-15",
+          "id": "上市:2466",
+          "initial": 383.5435934750003,
+          "initialQty": 14,
+          "initialCost": 5255.7217462749995,
+          "initialMark": 405
+        },
+        {
+          "key": "A|上櫃:8415|2026-12-15",
+          "id": "上櫃:8415",
+          "initial": 159.7278306750004,
+          "initialQty": 146,
+          "initialCost": 7420.160883135,
+          "initialMark": 52.2
+        },
+        {
+          "key": "C|上櫃:8415|2026-12-15",
+          "id": "上櫃:8415",
+          "initial": 159.7278306750004,
+          "initialQty": 146,
+          "initialCost": 7420.160883135,
+          "initialMark": 52.2
+        },
+        {
+          "key": "A|上櫃:6150|2026-12-15",
+          "id": "上櫃:6150",
+          "initial": -218.8487063699995,
+          "initialQty": 63,
+          "initialCost": 5544.821527244999,
+          "initialMark": 85
+        },
+        {
+          "key": "C|上櫃:6150|2026-12-15",
+          "id": "上櫃:6150",
+          "initial": -218.8487063699995,
+          "initialQty": 63,
+          "initialCost": 5544.821527244999,
+          "initialMark": 85
+        }
+      ]
+    },
+    {
+      "group": "E",
+      "first": {
+        "date": "2026-12-18",
+        "pnl": -10038.766405055649,
+        "closedPnl": -22449.238971583727,
+        "livePnl": 12410.472566528759,
+        "cohortPnl": 12410.472566528759,
+        "cohortClosedPnl": 0,
+        "closedCount": 0,
+        "remainingCount": 19,
+        "receivable": 576.0000000000007,
+        "eq": 989961.2335949444
+      },
+      "lots": [
+        {
+          "key": "A|上市:2033|2026-09-15",
+          "id": "上市:2033",
+          "initial": 17287.788920639996,
+          "initialQty": 412,
+          "initialCost": 11027.091645569999,
+          "initialMark": 69.1
+        },
+        {
+          "key": "A|上市:6141|2026-09-15",
+          "id": "上市:6141",
+          "initial": -4663.5026735412475,
+          "initialQty": 209,
+          "initialCost": 10223.947593859997,
+          "initialMark": 26.75
+        },
+        {
+          "key": "A|上櫃:3685|2026-12-15",
+          "id": "上櫃:3685",
+          "initial": 148.74214335750003,
+          "initialQty": 198,
+          "initialCost": 7413.2441408025,
+          "initialMark": 38.4
+        },
+        {
+          "key": "C|上櫃:3685|2026-12-15",
+          "id": "上櫃:3685",
+          "initial": 148.74214335750003,
+          "initialQty": 198,
+          "initialCost": 7413.2441408025,
+          "initialMark": 38.4
+        },
+        {
+          "key": "A|上櫃:6870|2026-12-15",
+          "id": "上櫃:6870",
+          "initial": -713.2932747499999,
+          "initialQty": 10,
+          "initialCost": 5994.510021499999,
+          "initialMark": 531
+        },
+        {
+          "key": "C|上櫃:6870|2026-12-15",
+          "id": "上櫃:6870",
+          "initial": -713.2932747499999,
+          "initialQty": 10,
+          "initialCost": 5994.510021499999,
+          "initialMark": 531
+        },
+        {
+          "key": "C|上市:2033|2026-12-15",
+          "id": "上市:2033",
+          "initial": -99.97901662000004,
+          "initialQty": 106,
+          "initialCost": 7384.875472974999,
+          "initialMark": 69.1
+        },
+        {
+          "key": "A|上櫃:6199|2026-12-15",
+          "id": "上櫃:6199",
+          "initial": -37.54845149999892,
+          "initialQty": 40,
+          "initialCost": 7337.761430999999,
+          "initialMark": 183.5
+        },
+        {
+          "key": "C|上櫃:6199|2026-12-15",
+          "id": "上櫃:6199",
+          "initial": -37.54845149999892,
+          "initialQty": 40,
+          "initialCost": 7337.761430999999,
+          "initialMark": 183.5
+        },
+        {
+          "key": "A|上市:6782|2026-12-15",
+          "id": "上市:6782",
+          "initial": 69.2070340500004,
+          "initialQty": 21,
+          "initialCost": 7167.8501519625,
+          "initialMark": 346.5
+        },
+        {
+          "key": "C|上市:6782|2026-12-15",
+          "id": "上市:6782",
+          "initial": 69.2070340500004,
+          "initialQty": 21,
+          "initialCost": 7167.8501519625,
+          "initialMark": 346.5
+        },
+        {
+          "key": "A|上櫃:6690|2026-12-15",
+          "id": "上櫃:6690",
+          "initial": 151.55249908750102,
+          "initialQty": 17,
+          "initialCost": 5478.761625837499,
+          "initialMark": 333
+        },
+        {
+          "key": "C|上櫃:6690|2026-12-15",
+          "id": "上櫃:6690",
+          "initial": 151.55249908750102,
+          "initialQty": 17,
+          "initialCost": 5478.761625837499,
+          "initialMark": 333
+        },
+        {
+          "key": "A|上市:2466|2026-12-15",
+          "id": "上市:2466",
+          "initial": 383.5435934750003,
+          "initialQty": 14,
+          "initialCost": 5255.7217462749995,
+          "initialMark": 405
+        },
+        {
+          "key": "C|上市:2466|2026-12-15",
+          "id": "上市:2466",
+          "initial": 383.5435934750003,
+          "initialQty": 14,
+          "initialCost": 5255.7217462749995,
+          "initialMark": 405
+        },
+        {
+          "key": "A|上櫃:8415|2026-12-15",
+          "id": "上櫃:8415",
+          "initial": 159.7278306750004,
+          "initialQty": 146,
+          "initialCost": 7420.160883135,
+          "initialMark": 52.2
+        },
+        {
+          "key": "C|上櫃:8415|2026-12-15",
+          "id": "上櫃:8415",
+          "initial": 159.7278306750004,
+          "initialQty": 146,
+          "initialCost": 7420.160883135,
+          "initialMark": 52.2
+        },
+        {
+          "key": "A|上櫃:6150|2026-12-15",
+          "id": "上櫃:6150",
+          "initial": -218.8487063699995,
+          "initialQty": 63,
+          "initialCost": 5544.821527244999,
+          "initialMark": 85
+        },
+        {
+          "key": "C|上櫃:6150|2026-12-15",
+          "id": "上櫃:6150",
+          "initial": -218.8487063699995,
+          "initialQty": 63,
+          "initialCost": 5544.821527244999,
+          "initialMark": 85
+        }
+      ]
+    }
+  ]
+}

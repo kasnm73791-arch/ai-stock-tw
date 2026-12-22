@@ -66,3 +66,52 @@ test('V4.0 website momentum top is independent from V4.1 alert quality gate',asy
  await handle(f.update(2,'/status'),f.env,f.opts);
  assert.match(f.replies[1].text,/未通過/);
 });
+
+const O=require('./observations.cjs');
+function rank34(){
+  const row=(id,score,tier,missing=[])=>({id,name:'測試'+id,p:100,modes:{swing:{score,tier,entry:tier!=='watch',hard:[],missing}}});
+  return {engineVersion:34,date:'2026-12-21',complete:true,macro:{gate:false,missing:['總體']},limits:{strong:75,candidate:62},counts:{swing:{strong:1,candidate:2,watch:1}},rows:[row('上市:1234',69,'candidate',['官方風控待確認']),row('上櫃:5678',81,'strong',['總體資料不足']),row('上市:5679',74,'candidate'),row('上市:1235',80,'watch')]};
+}
+test('V3.4 ranking uses only eligible wave tiers, sorted and labeled; never fills with watch or rejected rows',()=>{
+ const v=rank34(),r=O.qualityTop(v,'2026-12-22','2026-12-21');
+ assert.equal(r.date,'2026-12-21');assert.match(r.answer,/強訊號 1 檔｜候選 2 檔/);
+ assert.match(r.answer,/1\. 上櫃:5678[\s\S]*2\. 上市:5679[\s\S]*3\. 上市:1234/);
+ assert.match(r.answer,/官方風控待確認/);assert.doesNotMatch(r.answer,/上市:1235/);
+ assert.match(r.answer,/僅供觀察/);
+ for(const bad of [{...v,complete:false},{...v,date:'2026-12-23'},{...v,rows:v.rows.slice(1)}])assert.equal(O.qualityTop(bad,'2026-12-22','2026-12-21').date,null);
+ assert.equal(O.qualityTop(v,'2026-12-22','2026-12-22').date,null);
+ const empty={...v,rows:[],counts:{swing:{strong:0,candidate:0}}};
+ assert.match(O.qualityTop(empty,'2026-12-22','2026-12-21').answer,/不強制湊十檔/);
+});
+function followup49(){
+ const date='2026-12-21';
+ return {version:'49-fixed-cohort-followup',sourceCommit:O.baseline.sourceCommit,cutoff:O.baseline.cutoff,through:date,sessionsSinceCutoff:1,verification:{normalizedMatches:36,files:13},provenance:{through:date,quotes:'test',calendar:'test',actions:'test'},current:O.baseline.groups.map(b=>({group:b.group,cutoff:O.baseline.cutoff,lastDate:date,first:{...b.first},last:{...b.first,date},milestones:{},remaining:b.lots.map(h=>({...h,final:h.initial,open:true,exitDate:null})),sellOrders:[]}))};
+}
+test('V4.9 reports frozen cohort, no unverified future PnL or forced milestone',()=>{
+ const base=O.hold49(null,'2026-12-22');
+ assert.equal(base.date,'2026-12-18');assert.match(base.answer,/基準快照/);assert.match(base.answer,/C 組｜帳戶總盈虧 -13,332 元/);assert.match(base.answer,/10日 待驗收/);
+ const valid=followup49();assert.equal(O.validFollowup(valid,'2026-12-22'),true);
+ assert.match(O.hold49(valid,'2026-12-22').answer,/已驗證追蹤：1 個交易日/);
+ for(const mutate of [r=>r.current[0].remaining[0].initialQty++,r=>r.current[1].last.closedCount++,r=>delete r.provenance.actions,r=>r.current[2].sellOrders.push({reason:'加碼'}),r=>r.sessionsSinceCutoff=10,r=>r.through='2026-12-23']){
+  const r=followup49();mutate(r);assert.equal(O.validFollowup(r,'2026-12-22'),false);assert.equal(O.hold49(r,'2026-12-22').date,O.baseline.cutoff);
+ }
+});
+test('new commands reply through owner-only webhook; existing /top unaffected; health checks both commands',async()=>{
+ const {handle}=await import('./worker.mjs'),f=fixture();f.snap.extras={top34:O.qualityTop(rank34(),'2026-12-22','2026-12-21'),hold49:O.hold49(null,'2026-12-22')};await f.ready();
+ await handle(f.update(1,'/top34',999),f.env,f.opts);assert.equal(f.replies.length,0);
+ await handle(f.update(2,'/top34'),f.env,f.opts);await handle(f.update(3,'/hold49'),f.env,f.opts);await handle(f.update(4,'/top'),f.env,f.opts);
+ assert.match(f.replies[0].text,/V3\.4.*波段優質股排行/);assert.match(f.replies[1].text,/V4\.9.*五組固定持股驗收/);assert.match(f.replies[2].text,/暫停/);
+ const res=await handle(new Request('https://example.test/health'),f.env,f.opts);
+ assert.deepEqual(await res.json(),{version:'4.3',ready:true,observationCommands:true});
+ const url='https://example.test/internal/observation-check';
+ assert.equal((await handle(new Request(url),f.env,f.opts)).status,403);
+ const check=await handle(new Request(url,{headers:{authorization:'Bearer internal-secret'}}),f.env,f.opts);
+ assert.deepEqual(await check.json(),{top34:true,hold49:true});
+});
+test('older snapshots cannot replace new extra answers; invalid V4.9 future report retains latest verified result',async()=>{
+ const f=fixture();f.snap.extras={top34:O.qualityTop(rank34(),'2026-12-22','2026-12-21'),hold49:O.hold49(followup49(),'2026-12-22')};await f.ready();
+ await D.syncSnapshot(f.api,{...f.snap,id:'b',date:'2026-12-19',at:'2026-12-21T02:00:00Z',extras:{top34:O.qualityTop(null,'2026-12-22','2026-12-19'),hold49:O.hold49(null,'2026-12-22')}});
+ const r=f.sql.prepare("SELECT trade_date FROM v43_extra WHERE snapshot='b' AND kind='hold49'").get();
+ assert.equal(r.trade_date,'2026-12-21');
+ assert.equal(f.sql.prepare('SELECT count(*) AS n FROM v43_extra').get().n,2);
+});

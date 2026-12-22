@@ -2,10 +2,12 @@
 // Run only in trusted main-branch Actions. Never print credentials, private state, API response bodies or URLs.
 const fs=require('node:fs'),crypto=require('node:crypto');
 const Q=require('../telegram-v42/query.cjs'),S=require('../telegram-v42/state.cjs'),V=require('../telegram-v41/notify.cjs'),B=require('./bridge.cjs');
+const O=require('./observations.cjs');
 const NAME='ai-stock-tw-telegram-v43';
 const SCHEMA=[
  'CREATE TABLE IF NOT EXISTS v43_answers(snapshot TEXT NOT NULL,code TEXT NOT NULL,answer TEXT NOT NULL,PRIMARY KEY(snapshot,code))',
  'CREATE TABLE IF NOT EXISTS v43_active(id INTEGER PRIMARY KEY CHECK(id=1),snapshot TEXT NOT NULL,trade_date TEXT NOT NULL,generated_at TEXT NOT NULL,status TEXT NOT NULL,top TEXT NOT NULL,row_count INTEGER NOT NULL)',
+ 'CREATE TABLE IF NOT EXISTS v43_extra(snapshot TEXT NOT NULL,kind TEXT NOT NULL,trade_date TEXT,answer TEXT NOT NULL,PRIMARY KEY(snapshot,kind))',
  'CREATE TABLE IF NOT EXISTS v43_watch(code TEXT NOT NULL,mode TEXT NOT NULL,PRIMARY KEY(code,mode))',
  'CREATE TABLE IF NOT EXISTS v43_meta(key TEXT PRIMARY KEY,value TEXT NOT NULL)',
  'CREATE TABLE IF NOT EXISTS v43_seen(update_id INTEGER PRIMARY KEY,received_at INTEGER NOT NULL)'
@@ -31,7 +33,7 @@ function buildSnapshot(data,today,minimum=500){
   const codes=v.rows.filter(r=>/^(上市|上櫃):\d{4}$/.test(r?.id)).map(r=>r.id.slice(-4));
   const count=new Map();for(const c of codes)count.set(c,(count.get(c)||0)+1);const unique=[...count].filter(([,n])=>n===1).map(([c])=>c);
   if(unique.length<minimum)throw Error('V4.3 市場資料覆蓋不足；保留原有快照');
-  return {id:crypto.randomUUID(),date:v.date,at:new Date().toISOString(),rows:unique.map(code=>({code,answer:Q.quote(data,today,code)})),status:Q.status(data,today,[]),top:momentumTop(data.v40,today)};
+  return {id:crypto.randomUUID(),date:v.date,at:new Date().toISOString(),rows:unique.map(code=>({code,answer:Q.quote(data,today,code)})),status:Q.status(data,today,[]),top:momentumTop(data.v40,today),extras:{top34:O.qualityTop(data.v34,today,v.date),hold49:O.hold49(data.hold49,today)}};
 }
 function cloud(e,fetcher=fetch){
   if(!/^[a-f0-9]{32}$/i.test(e.CLOUDFLARE_ACCOUNT_ID||''))throw Error('V4.3 Cloudflare Account ID 格式錯誤');
@@ -60,8 +62,17 @@ async function syncSnapshot(sql,s){
   for(let i=0;i<s.rows.length;i+=25)await sql(s.rows.slice(i,i+25).map(r=>stmt('INSERT INTO v43_answers(snapshot,code,answer) VALUES(?,?,?)',s.id,r.code,r.answer)));
   const check=await sql([stmt('SELECT count(*) AS n FROM v43_answers WHERE snapshot=?',s.id)]);
   if(check[0]?.results?.[0]?.n!==s.rows.length)throw Error('V4.3 快照筆數未驗證');
+  for(const [kind,extra] of Object.entries(s.extras||{})){
+    // Preserve the last verified V4.9 follow-up if a newer sync lacks its report.
+    let x=extra;
+    if(kind==='hold49'){
+      const old=(await sql([stmt("SELECT e.trade_date,e.answer FROM v43_extra e JOIN v43_active a ON e.snapshot=a.snapshot WHERE a.id=1 AND e.kind='hold49'")]))[0]?.results?.[0];
+      if(old?.trade_date>x.date&&old.trade_date<=new Date(Date.now()+8*3600000).toISOString().slice(0,10))x={date:old.trade_date,answer:old.answer};
+    }
+    await sql([stmt('INSERT INTO v43_extra(snapshot,kind,trade_date,answer) VALUES(?,?,?,?)',s.id,kind,x.date||'',x.answer)]);
+  }
   await sql([stmt('INSERT INTO v43_active(id,snapshot,trade_date,generated_at,status,top,row_count) VALUES(1,?,?,?,?,?,?) ON CONFLICT(id) DO UPDATE SET snapshot=excluded.snapshot,trade_date=excluded.trade_date,generated_at=excluded.generated_at,status=excluded.status,top=excluded.top,row_count=excluded.row_count WHERE excluded.trade_date>=v43_active.trade_date AND excluded.generated_at>=v43_active.generated_at',s.id,s.date,s.at,s.status,s.top,s.rows.length)]);
-  await sql([stmt('DELETE FROM v43_answers WHERE snapshot<>(SELECT snapshot FROM v43_active WHERE id=1)'),stmt('DELETE FROM v43_seen WHERE received_at<?',Date.now()-7*86400000)]);
+  await sql([stmt('DELETE FROM v43_answers WHERE snapshot<>(SELECT snapshot FROM v43_active WHERE id=1)'),stmt('DELETE FROM v43_extra WHERE snapshot<>(SELECT snapshot FROM v43_active WHERE id=1)'),stmt('DELETE FROM v43_seen WHERE received_at<?',Date.now()-7*86400000)]);
 }
 async function migrate(sql,e,refresh=false){
   const baseline=S.parseList(e.TELEGRAM_WATCHLIST||'');
@@ -90,6 +101,8 @@ async function run(mode,e=process.env){
   if(info.url&&info.url!==url)throw Error('V4.3 已存在其他 Webhook；不覆寫');
   const data=Q.readData();
   try{data.v40=JSON.parse(fs.readFileSync('data/v40/live.json','utf8'));}catch{data.v40=null;}
+  try{data.v34=JSON.parse(fs.readFileSync('data/v34/live.json','utf8'));}catch{data.v34=null;}
+  try{data.hold49=JSON.parse(fs.readFileSync(__dirname+'/hold49-followup.json','utf8'));}catch{data.hold49=null;}
   const snapshot=buildSnapshot(data,V.taipei());
   const id=await database(api,mode==='deploy'),sql=sqlClient(api,id);
   await sql(SCHEMA.map(s=>stmt(s)));
@@ -103,10 +116,14 @@ async function run(mode,e=process.env){
   const form=new FormData();form.append('metadata',new Blob([JSON.stringify(metadata)],{type:'application/json'}),'metadata.json');form.append('worker.mjs',new Blob([fs.readFileSync(__dirname+'/worker.mjs')],{type:'application/javascript+module'}),'worker.mjs');
   await api('PUT','/workers/scripts/'+NAME,form);
   await api('POST','/workers/scripts/'+NAME+'/subdomain',{enabled:true,previews_enabled:false});
-  let ready=false;for(let i=0;i<6&&!ready;i++){try{const r=await fetch(origin+'/health',{signal:AbortSignal.timeout(10000),redirect:'error'});const j=await r.json();ready=r.ok&&j.version==='4.3'&&j.ready===true;}catch{}if(!ready)await new Promise(r=>setTimeout(r,3000));}
+  let ready=false;for(let i=0;i<6&&!ready;i++){try{const r=await fetch(origin+'/health',{signal:AbortSignal.timeout(10000),redirect:'error'});const j=await r.json();ready=r.ok&&j.version==='4.3'&&j.ready===true&&j.observationCommands===true;}catch{}if(!ready)await new Promise(r=>setTimeout(r,3000));}
   if(!ready)throw Error('V4.3 Worker 健康檢查未通過；保留原輪詢');
   const privateCheck=await fetch(origin+'/internal/watchlist',{headers:{authorization:'Bearer '+iSecret},signal:AbortSignal.timeout(10000),redirect:'error'});
   if(!privateCheck.ok||!Array.isArray((await privateCheck.json()).watchlist))throw Error('V4.3 私人監控檢查失敗；不切換');
+  const obs=await fetch(origin+'/internal/observation-check',{headers:{authorization:'Bearer '+iSecret},signal:AbortSignal.timeout(10000),redirect:'error'});
+  const checks=await obs.json();
+  if(!obs.ok||checks.top34!==true||checks.hold49!==true)throw Error('V4.3 新觀察指令健康檢查未通過');
+  console.log('V4.3 /top34 與 /hold49 私人讀取測試通過');
   const result=await tg('setWebhook',{url,secret_token:wSecret,allowed_updates:['message'],drop_pending_updates:false,max_connections:1});
   if(result!==true||(await tg('getWebhookInfo',{}))?.url!==url)throw Error('V4.3 Webhook 未驗證；請檢查部署');
   console.log('V4.3 Webhook 已確認；V4.2 輪詢自動略過');
