@@ -41,6 +41,9 @@ function generate(){
   for(const v of ['V4.9','V5.1','V5.2']){paper[v]={};for(const g of groups){const z=v==='V4.9'?L.simulate(E,db,act,rank,k,hi,60,cfg,'V45',targets,g):v==='V5.1'?S.simulate(db,act,rank,k,hi,60,cfg,g,feature):T.simulate(db,act,['A','B'].includes(g)?rank:adaptive,k,hi,60,cfg,g,states,feature);paper[v][g]=summarize(z);}}
  }
  const data={date:requested,baselineEnd:end,capital:base.capital,start,horizon:60,costs:{fee:cfg.fee,tax:cfg.tax,slip:cfg.slip},state:{name:G.names[states[hi].state],cap:states[hi].cap,breadth:states[hi].breadth},source:{official:'TWSE / TPEx 日K、官方公司行動參考價',rows:db.quotes[hi].size,actionThrough:requested,archiveRows:archive.rows.length,exactLedgerComplete:false},eligible:wide[hi].eligible,versions:{'V4.9':display('V4.9',rank[hi].picks),'V5.1':display('V5.1',rank[hi].picks),'V5.2':display('V5.2',adaptive[hi].picks)},paper};
+ // V5.3 is independent; an optional source or strategy adapter error cannot break existing versions.
+ try{data.v53=require('./v53-dashboard.cjs').generate({root,out,db,act,adaptive,states,feature,names,cfg,k,hi,end,summarize,write});}
+ catch(e){data.v53Error=String(e.message).slice(0,240);console.error('V5.3 only:',e);}
  for(const [d,j] of archived)if(!fs.existsSync(path.join(journal,d+'.json')))write(path.join(journal,d+'.json'),j);
  write(path.join(out,'latest.json'),data);write(path.join(out,'status.json'),{ok:true,requested,date:requested});console.log('Research web snapshot',requested,'candidates',Object.values(data.versions).map(a=>a.length),'paper sessions',k>=0?hi-k+1:0);
 }

@@ -321,7 +321,12 @@ jobs:
           rm -f data/research-web/actions-current.json
           python -u research-web/refresh_actions.py
 
-      - name: Update independent V4.9 V5.1 V5.2 research dashboards
+      - name: Refresh V5.3 independent fundamental inputs
+        continue-on-error: true
+        timeout-minutes: 4
+        run: python -u research-web/refresh_v53_fundamentals.py
+
+      - name: Update independent V4.9 V5.1 V5.2 V5.3 research dashboards
         continue-on-error: true
         timeout-minutes: 5
         run: node --max-old-space-size=4096 research-web/generate.cjs
@@ -332,6 +337,8 @@ jobs:
           rm -f data/research-web/actions-current.json
           git add data/research-web/latest.json data/research-web/status.json
           if [ -d data/research-web/journal ]; then git add data/research-web/journal/; fi
+          if [ -d data/research-web/v53-signals ]; then git add data/research-web/v53-signals/; fi
+          if [ -d data/research-web/v53-fundamentals ]; then git add data/research-web/v53-fundamentals/; fi
           if ! git diff --cached --quiet; then
             git commit -m "Save independent research dashboard snapshot"
             bash push_checkpoint.sh
