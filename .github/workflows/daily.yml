@@ -22,7 +22,7 @@ concurrency:
 jobs:
   update:
     runs-on: ubuntu-latest
-    timeout-minutes: 85
+    timeout-minutes: 100
 
     steps:
       - uses: actions/checkout@v5
@@ -314,6 +314,29 @@ jobs:
             fi
           fi
 
+      - name: Refresh research-only official action archive
+        continue-on-error: true
+        timeout-minutes: 7
+        run: |
+          rm -f data/research-web/actions-current.json
+          python -u research-web/refresh_actions.py
+
+      - name: Update independent V4.9 V5.1 V5.2 research dashboards
+        continue-on-error: true
+        timeout-minutes: 5
+        run: node --max-old-space-size=4096 research-web/generate.cjs
+
+      - name: Save research dashboard snapshots
+        continue-on-error: true
+        run: |
+          rm -f data/research-web/actions-current.json
+          git add data/research-web/latest.json data/research-web/status.json
+          if [ -d data/research-web/journal ]; then git add data/research-web/journal/; fi
+          if ! git diff --cached --quiet; then
+            git commit -m "Save independent research dashboard snapshot"
+            bash push_checkpoint.sh
+          fi
+
       - uses: actions/configure-pages@v5
 
       - name: Prepare website
@@ -445,6 +468,9 @@ jobs:
               if [ -f "data/v40/$f" ]; then cp "data/v40/$f" _site/data/v40/; fi
             done
           fi
+          cp research.html research-web.js _site/
+          mkdir -p _site/data/research-web
+          cp data/research-web/latest.json data/research-web/status.json _site/data/research-web/
           touch _site/.nojekyll
 
       - uses: actions/upload-pages-artifact@v3

@@ -1,0 +1,53 @@
+{
+  "2025-07-11|上市:2027": {
+    "ratio": 1,
+    "cash": 1.1,
+    "payDate": "2025-08-14",
+    "subscriptionMarketRatio": 0.06162035366126975,
+    "subscriptionPrice": 31,
+    "source": "https://goodinfo.tw/tw/StockAnnounceDetail.asp?CLAIM_TIME=2025%2F06%2F26+16%3A57%3A07&STOCK_ID=2027&SUBJECT=%E5%85%AC%E5%91%8A%E5%A4%A7%E6%88%90%E9%8B%BC%E8%91%A3%E4%BA%8B%E6%9C%83%E6%B1%BA%E8%AD%B0%E8%82%A1%E5%88%A9%E9%85%8D%E7%99%BC%E5%9F%BA%E6%BA%96%E6%97%A5",
+    "subscriptionSource": "https://m.esunsec.com.tw/news/instant-detail.aspx?id=%7B6BE92AD4-60B0-47B6-B0ED-AE22C1ADE8C6%7D",
+    "observedAt": "2025-07-04",
+    "note": "NT$1.1 cash dividend; decline paid subscription at NT$31; outstanding shares from dividend allocation, market ratio includes total issued shares; announced cash payment date."
+  },
+  "2025-08-29|上櫃:4303": {
+    "ratio": 1.2,
+    "cash": 1,
+    "payDate": "2025-10-02",
+    "shareDate": "2025-10-23",
+    "source": "https://www.moneydj.com/kmdj/news/newsviewer.aspx?a=ea20e19f-ff50-4cd2-b450-159e65e5d2a2",
+    "shareSource": "https://tw.tradingview.com/news/reuters.com%2C2025-10-20%3Anewsml_MOP7b9gk9%3A0/",
+    "observedAt": "2025-08-11",
+    "shareKnownAt": "2025-10-20",
+    "note": "NT$2 stock dividend at NT$10 par; ordinary shares usable only when listed; no trading of entitlement certificate."
+  },
+  "2026-01-13|上市:8021": {
+    "declineSubscription": true,
+    "source": "https://m.esunsec.com.tw/news/instant-detail.aspx?id=%7B75B351B1-37B7-4AD5-8174-9890E78B6C92%7D",
+    "observedAt": "2025-12-26",
+    "note": "Paid rights; decline without receiving extra stock."
+  },
+  "2026-07-15|上櫃:3081": {
+    "ratio": 1.1,
+    "cash": 3,
+    "payDate": "2026-08-19",
+    "shareDate": "2026-08-19",
+    "source": "https://www.moneydj.com/kmdj/news/newsviewer.aspx?a=b70527ea-25a7-416b-a7dd-4cf9faa2e5f6",
+    "shareSource": "https://m.moneydj.com/f1a.aspx?a=2dcb322d-ecb7-47a9-8854-600f2162d195",
+    "observedAt": "2026-06-17",
+    "shareKnownAt": "2026-07-31",
+    "note": "NT$1 stock dividend at NT$10 par."
+  },
+  "2026-07-29|上市:6715": {
+    "declineSubscription": true,
+    "source": "https://news.cnyes.com/news/id/6542982",
+    "observedAt": "2026-07-22",
+    "note": "Paid subscription at NT$310; no payment or shares."
+  },
+  "2026-09-16|上市:6830": {
+    "declineSubscription": true,
+    "source": "https://news.cnyes.com/news/id/6594284",
+    "observedAt": "2026-09-01",
+    "note": "Paid subscription; no payment or shares."
+  }
+}
