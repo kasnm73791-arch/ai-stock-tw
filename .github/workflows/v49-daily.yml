@@ -1,0 +1,98 @@
+name: V4.9 Fixed Cohort Daily
+on:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/v49-daily.yml'
+      - 'research/v49-daily/**'
+  workflow_run:
+    workflows: ["Daily Taiwan Stock Update V03"]
+    types: [completed]
+    branches: [main]
+  schedule:
+    - cron: '17 13 * * 1-5'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: v49-fixed-cohort-daily
+  cancel-in-progress: false
+
+jobs:
+  followup:
+    if: >-
+      github.ref == 'refs/heads/main' &&
+      (github.event_name != 'workflow_run' ||
+      (github.event.workflow_run.conclusion == 'success' &&
+      github.event.workflow_run.head_branch == 'main' &&
+      github.event.workflow_run.head_repository.full_name == github.repository))
+    permissions:
+      contents: write
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          ref: main
+          path: current
+          persist-credentials: false
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /research/v49-daily/
+            /data/v03/history.json
+            /data/v37/actions.json
+            /update_actions_v37.py
+      - uses: actions/checkout@v5
+        with:
+          ref: fff2c1a6f557e6bc2ff176f729f0b50e2a9390c3
+          path: pinned
+          persist-credentials: false
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /data/v12/progress.json
+            /data/v12/quotes/
+            /data/v37/actions.json
+            /data/v40/backtest.json
+            /research/v40-actions/
+            /research/v40-integrated-validation/
+            /research/v44-regime-review/
+            /research/v45-recent-allocation/
+            /research/v49-volume-add/
+            /research/v49-followup/
+      - uses: actions/checkout@v5
+        with:
+          ref: research/v49-daily-results
+          path: results
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /research/v49-daily-results/
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
+      - name: Test original frozen strategy and input validation
+        run: |
+          python -m unittest discover -s current/research/v49-daily -p 'test_*.py'
+          node --test pinned/research/v49-followup/test.cjs
+      - name: Verify current official data without changing strategy
+        run: python current/research/v49-daily/prepare.py current pinned results/research/v49-daily-results/future.json "$RUNNER_TEMP/v49-check"
+      - name: Replay only verified input with the untouched pinned strategy
+        run: |
+          if [ -f "$RUNNER_TEMP/v49-check/future.json" ]; then
+            node --max-old-space-size=4096 pinned/research/v49-followup/run.cjs "$RUNNER_TEMP/v49-replay" --future "$RUNNER_TEMP/v49-check/future.json" || echo "Pinned replay did not pass; retain last verified result"
+          fi
+      - name: Publish verified reports or waiting status to independent branch
+        run: |
+          python current/research/v49-daily/publish.py "$RUNNER_TEMP/v49-check" "$RUNNER_TEMP/v49-replay" results/research/v49-daily-results
+          cat results/research/v49-daily-results/status.json >> "$GITHUB_STEP_SUMMARY"
+          git -C results config user.name "github-actions[bot]"
+          git -C results config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git -C results add -- research/v49-daily-results
+          if ! git -C results diff --cached --quiet; then
+            git -C results commit -m "V4.9 fixed cohort daily verification"
+            git -C results push origin HEAD:refs/heads/research/v49-daily-results
+          fi

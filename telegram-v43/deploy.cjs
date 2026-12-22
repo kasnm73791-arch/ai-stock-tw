@@ -22,9 +22,14 @@ function momentumTop(v,today){
   if(v.picks.some(p=>{if(!p||!/^(上市|上櫃):\d{4}$/.test(p.id)||seen.has(p.id)||typeof p.name!=='string'||!p.name.trim()||!num(p.p)||p.p<=0||!num(p.mom)||!num(p.normal)||p.normal<0||p.normal>0.03)return true;seen.add(p.id);return false;}))return unavailable;
   const clean=s=>s.replace(/[\r\n\t\u0000-\u001f]/g,' ').slice(0,40);
   const lines=['台股 AI V4.0｜盤後動能前十名',v.date+'｜'+v.total+' 檔｜廣度 '+pct(v.breadth),'A 組｜單檔最高 3%'];
-  for(const [i,p] of v.picks.entries())lines.push('',(i+1)+'. '+p.id+' '+clean(p.name)+'｜'+p.p.toFixed(2)+' 元','動能 '+pct(p.mom)+'｜新倉上限 '+pct(p.normal));
+  for(const [i,p] of v.picks.entries()){
+    lines.push('',(i+1)+'. '+p.id+' '+clean(p.name)+'｜'+p.p.toFixed(2)+' 元','動能 '+pct(p.mom)+'｜新倉上限 '+pct(p.normal));
+    const expected=p.p-Math.max(.03*p.p,Math.min(.12*p.p,2*p.atr));
+    const valid=num(p.atr)&&p.atr>0&&num(p.stop)&&Math.abs(p.stop-expected)<1e-6;
+    lines.push('停利啟動 '+(p.p*1.10).toFixed(2)+' 元｜停損 '+(valid?p.stop.toFixed(2)+' 元':'資料不足'), '啟動時移動停利線 '+(p.p*1.10*.92).toFixed(2)+' 元');
+  }
   if(!v.picks.length)lines.push('無候選資料');
-  lines.push('','資料來源：V4.0 網站盤後動能排名（A 組）；非即時行情、非正式起漲訊號或下單指令。');
+  lines.push('','V4.0 A 組排名；價位為原 B/E 組 ATR 停損與 C/E 組移動停利參考，非 A 組新增交易規則。停利啟動後為最高收盤價的92%，非固定賣出價。以收盤試算，實際進場價重算；非即時行情、不下單。');
   return lines.join('\n');
 }
 function buildSnapshot(data,today,minimum=500){
@@ -33,7 +38,7 @@ function buildSnapshot(data,today,minimum=500){
   const codes=v.rows.filter(r=>/^(上市|上櫃):\d{4}$/.test(r?.id)).map(r=>r.id.slice(-4));
   const count=new Map();for(const c of codes)count.set(c,(count.get(c)||0)+1);const unique=[...count].filter(([,n])=>n===1).map(([c])=>c);
   if(unique.length<minimum)throw Error('V4.3 市場資料覆蓋不足；保留原有快照');
-  return {id:crypto.randomUUID(),date:v.date,at:new Date().toISOString(),rows:unique.map(code=>({code,answer:Q.quote(data,today,code)})),status:Q.status(data,today,[]),top:momentumTop(data.v40,today),extras:{top34:O.qualityTop(data.v34,today,v.date),hold49:O.hold49(data.hold49,today)}};
+  return {id:crypto.randomUUID(),date:v.date,at:new Date().toISOString(),rows:unique.map(code=>({code,answer:Q.quote(data,today,code)})),status:Q.status(data,today,[]),top:momentumTop(data.v40,today),extras:{top34:O.qualityTop(data.v34,today,v.date,data.v30)}};
 }
 function cloud(e,fetcher=fetch){
   if(!/^[a-f0-9]{32}$/i.test(e.CLOUDFLARE_ACCOUNT_ID||''))throw Error('V4.3 Cloudflare Account ID 格式錯誤');
@@ -63,12 +68,7 @@ async function syncSnapshot(sql,s){
   const check=await sql([stmt('SELECT count(*) AS n FROM v43_answers WHERE snapshot=?',s.id)]);
   if(check[0]?.results?.[0]?.n!==s.rows.length)throw Error('V4.3 快照筆數未驗證');
   for(const [kind,extra] of Object.entries(s.extras||{})){
-    // Preserve the last verified V4.9 follow-up if a newer sync lacks its report.
-    let x=extra;
-    if(kind==='hold49'){
-      const old=(await sql([stmt("SELECT e.trade_date,e.answer FROM v43_extra e JOIN v43_active a ON e.snapshot=a.snapshot WHERE a.id=1 AND e.kind='hold49'")]))[0]?.results?.[0];
-      if(old?.trade_date>x.date&&old.trade_date<=new Date(Date.now()+8*3600000).toISOString().slice(0,10))x={date:old.trade_date,answer:old.answer};
-    }
+    const x=extra;
     await sql([stmt('INSERT INTO v43_extra(snapshot,kind,trade_date,answer) VALUES(?,?,?,?)',s.id,kind,x.date||'',x.answer)]);
   }
   await sql([stmt('INSERT INTO v43_active(id,snapshot,trade_date,generated_at,status,top,row_count) VALUES(1,?,?,?,?,?,?) ON CONFLICT(id) DO UPDATE SET snapshot=excluded.snapshot,trade_date=excluded.trade_date,generated_at=excluded.generated_at,status=excluded.status,top=excluded.top,row_count=excluded.row_count WHERE excluded.trade_date>=v43_active.trade_date AND excluded.generated_at>=v43_active.generated_at',s.id,s.date,s.at,s.status,s.top,s.rows.length)]);
@@ -102,7 +102,6 @@ async function run(mode,e=process.env){
   const data=Q.readData();
   try{data.v40=JSON.parse(fs.readFileSync('data/v40/live.json','utf8'));}catch{data.v40=null;}
   try{data.v34=JSON.parse(fs.readFileSync('data/v34/live.json','utf8'));}catch{data.v34=null;}
-  try{data.hold49=JSON.parse(fs.readFileSync(__dirname+'/hold49-followup.json','utf8'));}catch{data.hold49=null;}
   const snapshot=buildSnapshot(data,V.taipei());
   const id=await database(api,mode==='deploy'),sql=sqlClient(api,id);
   await sql(SCHEMA.map(s=>stmt(s)));
@@ -122,8 +121,8 @@ async function run(mode,e=process.env){
   if(!privateCheck.ok||!Array.isArray((await privateCheck.json()).watchlist))throw Error('V4.3 私人監控檢查失敗；不切換');
   const obs=await fetch(origin+'/internal/observation-check',{headers:{authorization:'Bearer '+iSecret},signal:AbortSignal.timeout(10000),redirect:'error'});
   const checks=await obs.json();
-  if(!obs.ok||checks.top34!==true||checks.hold49!==true)throw Error('V4.3 新觀察指令健康檢查未通過');
-  console.log('V4.3 /top34 與 /hold49 私人讀取測試通過');
+  if(!obs.ok||checks.top34!==true||checks.top!==true||checks.hold49Removed!==true)throw Error('V4.3 新觀察指令健康檢查未通過');
+  console.log('V4.3 /top 與 /top34 私人讀取及停利停損測試通過；/hold49 已移除');
   const result=await tg('setWebhook',{url,secret_token:wSecret,allowed_updates:['message'],drop_pending_updates:false,max_connections:1});
   if(result!==true||(await tg('getWebhookInfo',{}))?.url!==url)throw Error('V4.3 Webhook 未驗證；請檢查部署');
   console.log('V4.3 Webhook 已確認；V4.2 輪詢自動略過');

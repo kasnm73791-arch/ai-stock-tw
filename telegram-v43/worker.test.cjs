@@ -49,12 +49,13 @@ test('bridge refuses untrusted hostname and authenticates private list',async()=
 
 test('V4.0 website momentum top is independent from V4.1 alert quality gate',async()=>{
  const v={engineVersion:40,date:'2026-12-21',complete:true,total:1601,breadth:0.1930043722673329,picks:[
-  {id:'上櫃:3685',name:'元創精密',p:38.5,mom:1.1029783779923856,normal:0.015,dynamic:0.01},
-  {id:'上櫃:6690',name:'安碁資訊',p:366,mom:.7283199123047792,normal:.011966135180908964}
+  {id:'上櫃:3685',name:'元創精密',p:38.5,mom:1.1029783779923856,normal:0.015,dynamic:0.01,atr:2.189285714285714,stop:34.121428571428574},
+  {id:'上櫃:6690',name:'安碁資訊',p:366,mom:.7283199123047792,normal:.011966135180908964,atr:10,stop:346}
  ]};
  const expected=D.momentumTop(v,'2026-12-22');
  assert.match(expected,/2026-12-21｜1601 檔｜廣度 19\.30%/);
  assert.match(expected,/1\. 上櫃:3685 元創精密｜38\.50 元\n動能 110\.30%｜新倉上限 1\.50%/);
+ assert.match(expected,/停利啟動 42\.35 元｜停損 34\.12 元/);
  assert.match(expected,/2\. 上櫃:6690 安碁資訊｜366\.00 元\n動能 72\.83%｜新倉上限 1\.20%/);
  assert.match(D.momentumTop({...v,complete:false},'2026-12-22'),/尚未完整/);
  assert.match(D.momentumTop({...v,date:'2026-12-23'},'2026-12-22'),/尚未完整/);
@@ -83,35 +84,31 @@ test('V3.4 ranking uses only eligible wave tiers, sorted and labeled; never fill
  const empty={...v,rows:[],counts:{swing:{strong:0,candidate:0}}};
  assert.match(O.qualityTop(empty,'2026-12-22','2026-12-21').answer,/不強制湊十檔/);
 });
-function followup49(){
- const date='2026-12-21';
- return {version:'49-fixed-cohort-followup',sourceCommit:O.baseline.sourceCommit,cutoff:O.baseline.cutoff,through:date,sessionsSinceCutoff:1,verification:{normalizedMatches:36,files:13},provenance:{through:date,quotes:'test',calendar:'test',actions:'test'},current:O.baseline.groups.map(b=>({group:b.group,cutoff:O.baseline.cutoff,lastDate:date,first:{...b.first},last:{...b.first,date},milestones:{},remaining:b.lots.map(h=>({...h,final:h.initial,open:true,exitDate:null})),sellOrders:[]}))};
-}
-test('V4.9 reports frozen cohort, no unverified future PnL or forced milestone',()=>{
- const base=O.hold49(null,'2026-12-22');
- assert.equal(base.date,'2026-12-18');assert.match(base.answer,/基準快照/);assert.match(base.answer,/C 組｜帳戶總盈虧 -13,332 元/);assert.match(base.answer,/10日 待驗收/);
- const valid=followup49();assert.equal(O.validFollowup(valid,'2026-12-22'),true);
- assert.match(O.hold49(valid,'2026-12-22').answer,/已驗證追蹤：1 個交易日/);
- for(const mutate of [r=>r.current[0].remaining[0].initialQty++,r=>r.current[1].last.closedCount++,r=>delete r.provenance.actions,r=>r.current[2].sellOrders.push({reason:'加碼'}),r=>r.sessionsSinceCutoff=10,r=>r.through='2026-12-23']){
-  const r=followup49();mutate(r);assert.equal(O.validFollowup(r,'2026-12-22'),false);assert.equal(O.hold49(r,'2026-12-22').date,O.baseline.cutoff);
- }
+test('V3.4 original V2.7 swing model: same date, valid ATR and entry price; no invented prices',()=>{
+ const v=rank34(), d='2026-12-21', src={engineVersion:30,complete:true,date:d,modes:{swing:{rows:v.rows.map(r=>({id:r.id,p:r.p,level:99,atr:2,stage:'confirm'}))}}};
+ assert.match(O.qualityTop(v,'2026-12-22',d,src).answer,/停利 107\.70 元｜停損 96\.50 元/);
+ assert.match(O.qualityTop(v,'2026-12-22',d,{...src,date:'2026-12-20'}).answer,/暫不估算/);
+ assert.equal(O.swingPlan({...src,modes:{swing:{rows:[{...src.modes.swing.rows[0],atr:10}]}}},d,v.rows[0]),null);
 });
-test('new commands reply through owner-only webhook; existing /top unaffected; health checks both commands',async()=>{
- const {handle}=await import('./worker.mjs'),f=fixture();f.snap.extras={top34:O.qualityTop(rank34(),'2026-12-22','2026-12-21'),hold49:O.hold49(null,'2026-12-22')};await f.ready();
+test('only rank commands are offered; prior hold49 data cannot be read; private endpoint secured',async()=>{
+ const {handle}=await import('./worker.mjs'),f=fixture();f.snap.extras={top34:O.qualityTop(rank34(),'2026-12-22','2026-12-21')};await f.ready();
+ f.snap.top='台股 AI V4.0｜盤後動能前十名\n停利啟動 110 元｜停損 96 元';
+ f.sql.prepare('UPDATE v43_active SET top=?').run(f.snap.top);
  await handle(f.update(1,'/top34',999),f.env,f.opts);assert.equal(f.replies.length,0);
  await handle(f.update(2,'/top34'),f.env,f.opts);await handle(f.update(3,'/hold49'),f.env,f.opts);await handle(f.update(4,'/top'),f.env,f.opts);
- assert.match(f.replies[0].text,/V3\.4.*波段優質股排行/);assert.match(f.replies[1].text,/V4\.9.*五組固定持股驗收/);assert.match(f.replies[2].text,/暫停/);
+ assert.match(f.replies[0].text,/V3\.4.*波段優質股排行/);assert.doesNotMatch(f.replies[1].text,/hold49|固定持股/);assert.match(f.replies[2].text,/停利啟動/);
  const res=await handle(new Request('https://example.test/health'),f.env,f.opts);
  assert.deepEqual(await res.json(),{version:'4.3',ready:true,observationCommands:true});
  const url='https://example.test/internal/observation-check';
  assert.equal((await handle(new Request(url),f.env,f.opts)).status,403);
  const check=await handle(new Request(url,{headers:{authorization:'Bearer internal-secret'}}),f.env,f.opts);
- assert.deepEqual(await check.json(),{top34:true,hold49:true});
+ assert.deepEqual(await check.json(),{top34:true,top:true,hold49Removed:true});
 });
-test('older snapshots cannot replace new extra answers; invalid V4.9 future report retains latest verified result',async()=>{
- const f=fixture();f.snap.extras={top34:O.qualityTop(rank34(),'2026-12-22','2026-12-21'),hold49:O.hold49(followup49(),'2026-12-22')};await f.ready();
- await D.syncSnapshot(f.api,{...f.snap,id:'b',date:'2026-12-19',at:'2026-12-21T02:00:00Z',extras:{top34:O.qualityTop(null,'2026-12-22','2026-12-19'),hold49:O.hold49(null,'2026-12-22')}});
- const r=f.sql.prepare("SELECT trade_date FROM v43_extra WHERE snapshot='b' AND kind='hold49'").get();
- assert.equal(r.trade_date,'2026-12-21');
- assert.equal(f.sql.prepare('SELECT count(*) AS n FROM v43_extra').get().n,2);
+test('sync cleans former hold49 snapshot data and preserves active rank on older sync',async()=>{
+ const f=fixture();f.snap.extras={top34:O.qualityTop(rank34(),'2026-12-22','2026-12-21'),hold49:{date:'2026-12-18',answer:'old'}};await f.ready();
+ await D.syncSnapshot(f.api,{...f.snap,id:'b',at:'2026-12-21T02:00:00Z',extras:{top34:O.qualityTop(rank34(),'2026-12-22','2026-12-21')}});
+ assert.equal(f.sql.prepare("SELECT count(*) AS n FROM v43_extra WHERE kind='hold49'").get().n,0);
+ assert.equal(f.sql.prepare('SELECT count(*) AS n FROM v43_extra').get().n,1);
+ await D.syncSnapshot(f.api,{...f.snap,id:'c',date:'2026-12-17',at:'2026-12-21T03:00:00Z',extras:{}});
+ assert.equal(f.sql.prepare('SELECT snapshot FROM v43_active').get().snapshot,'b');
 });

@@ -30,10 +30,12 @@ jobs:
       - uses: actions/checkout@v5
         with:
           persist-credentials: false
+          sparse-checkout-cone-mode: false
           sparse-checkout: |
-            telegram-v41
-            telegram-v42
-            telegram-v43
+            /telegram-v41/
+            /telegram-v42/
+            /telegram-v43/
+            /strategy_v27.cjs
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
@@ -62,6 +64,7 @@ jobs:
             /telegram-v41/
             /telegram-v42/
             /telegram-v43/
+            /strategy_v27.cjs
             /data/v30/live.json
             /data/v33/live.json
             /data/v34/live.json
