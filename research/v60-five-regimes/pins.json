@@ -1,0 +1,578 @@
+{
+  "base": "472aea49937ac80f6755513c472d487672792a19",
+  "main": "6c93a1f46ef22acf47eb1713d097b1da5c37eb3f",
+  "inputs": {
+    "data/v40/backtest.json": {
+      "ref": "472aea49937ac80f6755513c472d487672792a19",
+      "sha": "082d3c3d7e36e85908e406e7cefad1ded650000e"
+    },
+    "data/v12/progress.json": {
+      "ref": "472aea49937ac80f6755513c472d487672792a19",
+      "sha": "e09438b4f4f6441f8baafccb07c490304f4797fa"
+    },
+    "data/v37/actions.json": {
+      "ref": "472aea49937ac80f6755513c472d487672792a19",
+      "sha": "b69e912c59bc5dbc76cdb3b9f063779db9366311"
+    },
+    "research/v40-actions/terms.json": {
+      "ref": "472aea49937ac80f6755513c472d487672792a19",
+      "sha": "643b27080586544d8c0d062bd70e1a93140885ea"
+    },
+    "research/v40-integrated-validation/supplement.json": {
+      "ref": "472aea49937ac80f6755513c472d487672792a19",
+      "sha": "3c4e09d80520083e6ac5b7b34b873c0245fbcfe9"
+    },
+    "data/v12/quotes/2024-01.json": {
+      "ref": "472aea49937ac80f6755513c472d487672792a19",
+      "sha": "2e64c915cd0d2db20422d400eee9069526fdca5f"
+    },
+    "data/v12/quotes/2024-02.json": {
+      "ref": "472aea49937ac80f6755513c472d487672792a19",
+      "sha": "eca2af44591a69acbb16026894a5a47629607e5d"
+    },
+    "data/v12/quotes/2024-03.json": {
+      "ref": "472aea49937ac80f6755513c472d487672792a19",
+      "sha": "860b822658bbcb06a0aa88101fdc9a0576f078d6"
+    },
+    "data/v12/quotes/2024-04.json": {
+      "ref": "472aea49937ac80f6755513c472d487672792a19",
+      "sha": "75fb15bf42a0871b7c3ff415cd43b0b7c0ae7884"
+    },
+    "data/v12/quotes/2024-05.json": {
+      "ref": "472aea49937ac80f6755513c472d487672792a19",
+      "sha": "06ae3a89e2559718b1c9f85f31dc13f32d9a78e3"
+    },
+    "data/v12/quotes/2024-06.json": {
+      "ref": "472aea49937ac80f6755513c472d487672792a19",
+      "sha": "78c3e567e9946942a343c9c62507f40977b460f6"
+    },
+    "data/v12/quotes/2024-07.json": {
+      "ref": "472aea49937ac80f6755513c472d487672792a19",
+      "sha": "e28ac604b9dfbf30e70b5743ab20f62bc22b042b"
+    },
+    "data/v12/quotes/2024-08.json": {
+      "ref": "472aea49937ac80f6755513c472d487672792a19",
+      "sha": "47e3282b7ae24d7d4ebb9bf8783b1282ced044b5"
+    },
+    "data/v12/quotes/2024-09.json": {
+      "ref": "472aea49937ac80f6755513c472d487672792a19",
+      "sha": "f24651d184d10a43d979e7e42d934d09f6c7fd66"
+    },
+    "data/v12/quotes/2024-10.json": {
+      "ref": "472aea49937ac80f6755513c472d487672792a19",
+      "sha": "beb01d4587b9b13d15d8428bea35e737571fe682"
+    },
+    "data/v12/quotes/2024-11.json": {
+      "ref": "472aea49937ac80f6755513c472d487672792a19",
+      "sha": "6cfdcdfb83d3b72ecaa896b8dbca845036e74554"
+    },
+    "data/v12/quotes/2024-12.json": {
+      "ref": "472aea49937ac80f6755513c472d487672792a19",
+      "sha": "44e369b99a87f53ba822fc60b29a43a874217ef3"
+    },
+    "data/v12/quotes/2025-01.json": {
+      "ref": "472aea49937ac80f6755513c472d487672792a19",
+      "sha": "a801d9b05e7c8bdd7453e663189b007ada640ba4"
+    },
+    "data/v12/quotes/2025-02.json": {
+      "ref": "472aea49937ac80f6755513c472d487672792a19",
+      "sha": "10d4914e7ca8132d6a1c8b7a0d8d07b771e825a3"
+    },
+    "data/v12/quotes/2025-03.json": {
+      "ref": "472aea49937ac80f6755513c472d487672792a19",
+      "sha": "b2269cf0553b483a8327c33774cbfd606be78ebf"
+    },
+    "data/v12/quotes/2025-04.json": {
+      "ref": "472aea49937ac80f6755513c472d487672792a19",
+      "sha": "48be34ead132ae82bd95a6dfa305757c11783941"
+    },
+    "data/v12/quotes/2025-05.json": {
+      "ref": "472aea49937ac80f6755513c472d487672792a19",
+      "sha": "39f2fb2e9ce7753f844f7e6e94a8465faeaa2ad2"
+    },
+    "data/v12/quotes/2025-06.json": {
+      "ref": "472aea49937ac80f6755513c472d487672792a19",
+      "sha": "c87223ac6d43e6af3bbcc53ddf38667ee1c0e1da"
+    },
+    "data/v12/quotes/2025-07.json": {
+      "ref": "472aea49937ac80f6755513c472d487672792a19",
+      "sha": "e75741eac46f691b92be196f5b287f1fba281f0a"
+    },
+    "data/v12/quotes/2025-08.json": {
+      "ref": "472aea49937ac80f6755513c472d487672792a19",
+      "sha": "a25b3de383a82285718265b0fd7fa65dc50e8a7c"
+    },
+    "data/v12/quotes/2025-09.json": {
+      "ref": "472aea49937ac80f6755513c472d487672792a19",
+      "sha": "00d39d014ea04a3315a0ec56c95ab13c7edb42cf"
+    },
+    "data/v12/quotes/2025-10.json": {
+      "ref": "472aea49937ac80f6755513c472d487672792a19",
+      "sha": "46b23f8f3888546024bd4b9cb2f341f29fca4f3a"
+    },
+    "data/v12/quotes/2025-11.json": {
+      "ref": "472aea49937ac80f6755513c472d487672792a19",
+      "sha": "953aa6506e541e24fbdfca724fd48655fe29b918"
+    },
+    "data/v12/quotes/2025-12.json": {
+      "ref": "472aea49937ac80f6755513c472d487672792a19",
+      "sha": "181bd2f4b22987c1c3fc01d546f201d93749df74"
+    },
+    "data/v12/quotes/2026-01.json": {
+      "ref": "472aea49937ac80f6755513c472d487672792a19",
+      "sha": "058f198168228fbf5bcdf26a49ab75b4a36343ed"
+    },
+    "data/v12/quotes/2026-02.json": {
+      "ref": "472aea49937ac80f6755513c472d487672792a19",
+      "sha": "7d1a0e01f86509bbdd3731e50a8a2018fe1f55d7"
+    },
+    "data/v12/quotes/2026-03.json": {
+      "ref": "472aea49937ac80f6755513c472d487672792a19",
+      "sha": "450cfba02c0a1e54b776846f47033d59dc556503"
+    },
+    "data/v12/quotes/2026-04.json": {
+      "ref": "472aea49937ac80f6755513c472d487672792a19",
+      "sha": "619a6df1e58a440f4d6eff8a3bef4ef5a4980114"
+    },
+    "data/v12/quotes/2026-05.json": {
+      "ref": "472aea49937ac80f6755513c472d487672792a19",
+      "sha": "d1238e3614694ed80982112a0d7df75126967f17"
+    },
+    "data/v12/quotes/2026-06.json": {
+      "ref": "472aea49937ac80f6755513c472d487672792a19",
+      "sha": "cce397650a66af41f80bd0d76392310861aa03a2"
+    },
+    "data/v12/quotes/2026-07.json": {
+      "ref": "472aea49937ac80f6755513c472d487672792a19",
+      "sha": "796b805753b5fc9d2bc908743f86916f315b5fc6"
+    },
+    "data/v12/quotes/2026-08.json": {
+      "ref": "472aea49937ac80f6755513c472d487672792a19",
+      "sha": "00b20bd3b7d9b712c47cf6f3a8898be7012a1c58"
+    },
+    "data/v12/quotes/2026-09.json": {
+      "ref": "472aea49937ac80f6755513c472d487672792a19",
+      "sha": "edaafe9313536c44479d987e89b38b18a2046164"
+    },
+    "data/v12/quotes/2026-10.json": {
+      "ref": "472aea49937ac80f6755513c472d487672792a19",
+      "sha": "1e86d919987860d1f96ca95259da3bd94e64f474"
+    },
+    "data/v12/quotes/2026-11.json": {
+      "ref": "472aea49937ac80f6755513c472d487672792a19",
+      "sha": "860af62e0abc82f8d1f03973dc9904aa7bccc8d5"
+    },
+    "data/v12/quotes/2026-12.json": {
+      "ref": "472aea49937ac80f6755513c472d487672792a19",
+      "sha": "528bbb87728cb12bd91d84984e328428583fbd11"
+    },
+    "data/v12/chips/2025-01.json": {
+      "ref": "6c93a1f46ef22acf47eb1713d097b1da5c37eb3f",
+      "sha": "2f94f7a3dad03a0453f5c03d9aaaaccbd319da1c"
+    },
+    "data/v12/chips/2025-02.json": {
+      "ref": "6c93a1f46ef22acf47eb1713d097b1da5c37eb3f",
+      "sha": "5d4b2cbad3c07d204df0f3490a59788c24649798"
+    },
+    "data/v12/chips/2025-03.json": {
+      "ref": "6c93a1f46ef22acf47eb1713d097b1da5c37eb3f",
+      "sha": "676b891df0f4cc0a49ae81434d9a23212b58acb1"
+    },
+    "data/v12/chips/2025-04.json": {
+      "ref": "6c93a1f46ef22acf47eb1713d097b1da5c37eb3f",
+      "sha": "80a3d0d9bf2c074c8b3d8f0ddfb7f96ae52c28cd"
+    },
+    "data/v12/chips/2025-05.json": {
+      "ref": "6c93a1f46ef22acf47eb1713d097b1da5c37eb3f",
+      "sha": "a6492b5fb90a88177da3f5178fe6fd8831c3ee0d"
+    },
+    "data/v12/chips/2025-06.json": {
+      "ref": "6c93a1f46ef22acf47eb1713d097b1da5c37eb3f",
+      "sha": "c2f4c873b71ee86fe0775070138cdb1714626b56"
+    },
+    "data/v12/chips/2025-07.json": {
+      "ref": "6c93a1f46ef22acf47eb1713d097b1da5c37eb3f",
+      "sha": "f8f53e6c2d67c1b76bad0682e0c2b6cb2caeda27"
+    },
+    "data/v12/chips/2025-08.json": {
+      "ref": "6c93a1f46ef22acf47eb1713d097b1da5c37eb3f",
+      "sha": "859115d1a7414ab42296b4a165525b3d958c0735"
+    },
+    "data/v12/chips/2025-09.json": {
+      "ref": "6c93a1f46ef22acf47eb1713d097b1da5c37eb3f",
+      "sha": "19fd4f480b06dd6370af61282376e0cdb1682f9d"
+    },
+    "data/v12/chips/2025-10.json": {
+      "ref": "6c93a1f46ef22acf47eb1713d097b1da5c37eb3f",
+      "sha": "f8c159fbeb773b65a95795e7687860f9c1222a08"
+    },
+    "data/v12/chips/2025-11.json": {
+      "ref": "6c93a1f46ef22acf47eb1713d097b1da5c37eb3f",
+      "sha": "dc23b5ab710c37e38b5782646f8c9829ec7a56f3"
+    },
+    "data/v12/chips/2025-12.json": {
+      "ref": "6c93a1f46ef22acf47eb1713d097b1da5c37eb3f",
+      "sha": "ac8c398651bfcdd5aa5eb902bc7c26001541d2e5"
+    },
+    "data/v12/chips/2026-01.json": {
+      "ref": "6c93a1f46ef22acf47eb1713d097b1da5c37eb3f",
+      "sha": "5a44d74bc3e869f2d73d8b41499541880610828d"
+    },
+    "data/v12/chips/2026-02.json": {
+      "ref": "6c93a1f46ef22acf47eb1713d097b1da5c37eb3f",
+      "sha": "a7948edc3b09923ec4b1a4cd60ee8c29cd371be8"
+    },
+    "data/v12/chips/2026-03.json": {
+      "ref": "6c93a1f46ef22acf47eb1713d097b1da5c37eb3f",
+      "sha": "4bc9a76ccd3d603547622d3a6fea90c42846a347"
+    },
+    "data/v12/chips/2026-04.json": {
+      "ref": "6c93a1f46ef22acf47eb1713d097b1da5c37eb3f",
+      "sha": "5555af95f935040ab003b22728e66a8382830fd1"
+    },
+    "data/v12/chips/2026-05.json": {
+      "ref": "6c93a1f46ef22acf47eb1713d097b1da5c37eb3f",
+      "sha": "6e38de104189672e5a24813df12d970687298087"
+    },
+    "data/v12/chips/2026-06.json": {
+      "ref": "6c93a1f46ef22acf47eb1713d097b1da5c37eb3f",
+      "sha": "d08be29c0a81cd0bc8d6b6ebd268d7a0affad9a2"
+    },
+    "data/v12/chips/2026-07.json": {
+      "ref": "6c93a1f46ef22acf47eb1713d097b1da5c37eb3f",
+      "sha": "1e0a8246f9efd0ab564aacbc3582c1fd8ccc4382"
+    },
+    "data/v12/chips/2026-08.json": {
+      "ref": "6c93a1f46ef22acf47eb1713d097b1da5c37eb3f",
+      "sha": "6a05fb983fd73f34935b8de11e81733a4a977681"
+    },
+    "data/v12/chips/2026-09.json": {
+      "ref": "6c93a1f46ef22acf47eb1713d097b1da5c37eb3f",
+      "sha": "039bb6c509a297b17455ab32e8ff7677a05c1557"
+    },
+    "data/v12/chips/2026-10.json": {
+      "ref": "6c93a1f46ef22acf47eb1713d097b1da5c37eb3f",
+      "sha": "07876d5e03e8ba42d41b72bb3c651882653b4250"
+    },
+    "data/v12/chips/2026-11.json": {
+      "ref": "6c93a1f46ef22acf47eb1713d097b1da5c37eb3f",
+      "sha": "ee374143990ef730d8fb49bc9cc734949f27268a"
+    },
+    "data/v12/chips/2026-12.json": {
+      "ref": "6c93a1f46ef22acf47eb1713d097b1da5c37eb3f",
+      "sha": "76a03ac168f6f0b5b5f3d2d0b327417c453a7f06"
+    },
+    "data/v19/archive/revenue-2025-01-31-otc.json": {
+      "ref": "6c93a1f46ef22acf47eb1713d097b1da5c37eb3f",
+      "sha": "caedd9241e1d9de19d84ec17408645ffae5f985b"
+    },
+    "data/v19/archive/revenue-2025-01-31-sii.json": {
+      "ref": "6c93a1f46ef22acf47eb1713d097b1da5c37eb3f",
+      "sha": "f438a09d75c726c52e7b5f936521fb83f1a230af"
+    },
+    "data/v19/archive/revenue-2025-02-28-otc.json": {
+      "ref": "6c93a1f46ef22acf47eb1713d097b1da5c37eb3f",
+      "sha": "5f561e84d7957eb12b227e52ff6d7643e01e5452"
+    },
+    "data/v19/archive/revenue-2025-02-28-sii.json": {
+      "ref": "6c93a1f46ef22acf47eb1713d097b1da5c37eb3f",
+      "sha": "84c2e156a306ef752cfe95a0d1736cbd03b53212"
+    },
+    "data/v19/archive/revenue-2025-03-31-otc.json": {
+      "ref": "6c93a1f46ef22acf47eb1713d097b1da5c37eb3f",
+      "sha": "2d96ff43144e4d89546483c1b711f258d4b98e5a"
+    },
+    "data/v19/archive/revenue-2025-03-31-sii.json": {
+      "ref": "6c93a1f46ef22acf47eb1713d097b1da5c37eb3f",
+      "sha": "c0b2da7eebba36e6b7bc9a0aef91389923710ecc"
+    },
+    "data/v19/archive/revenue-2025-04-30-otc.json": {
+      "ref": "6c93a1f46ef22acf47eb1713d097b1da5c37eb3f",
+      "sha": "f88c77d1efeaafc10c85bdd8822b5d78a6643c97"
+    },
+    "data/v19/archive/revenue-2025-04-30-sii.json": {
+      "ref": "6c93a1f46ef22acf47eb1713d097b1da5c37eb3f",
+      "sha": "31345e1387c34d05f023be78fa36f68097b1ca16"
+    },
+    "data/v19/archive/revenue-2025-05-31-otc.json": {
+      "ref": "6c93a1f46ef22acf47eb1713d097b1da5c37eb3f",
+      "sha": "4e69751f82ae07f2acd11fab47e5fbd40ed8c1d6"
+    },
+    "data/v19/archive/revenue-2025-05-31-sii.json": {
+      "ref": "6c93a1f46ef22acf47eb1713d097b1da5c37eb3f",
+      "sha": "550e0c1b2430e3ed54c4e3e951dbf7ffd7f78bbc"
+    },
+    "data/v19/archive/revenue-2025-06-30-otc.json": {
+      "ref": "6c93a1f46ef22acf47eb1713d097b1da5c37eb3f",
+      "sha": "608e849d55f81ed76c29fbdfc3afeade95d2bb16"
+    },
+    "data/v19/archive/revenue-2025-06-30-sii.json": {
+      "ref": "6c93a1f46ef22acf47eb1713d097b1da5c37eb3f",
+      "sha": "68c7783fa7c041630aa815c63d73363e22b1b6c0"
+    },
+    "data/v19/archive/revenue-2025-07-31-otc.json": {
+      "ref": "6c93a1f46ef22acf47eb1713d097b1da5c37eb3f",
+      "sha": "fc081742cca488aa14696e9e87836da750b7f720"
+    },
+    "data/v19/archive/revenue-2025-07-31-sii.json": {
+      "ref": "6c93a1f46ef22acf47eb1713d097b1da5c37eb3f",
+      "sha": "31d713d93ed9747b7dfe744d11f5395b0eee4b20"
+    },
+    "data/v19/archive/revenue-2025-08-31-otc.json": {
+      "ref": "6c93a1f46ef22acf47eb1713d097b1da5c37eb3f",
+      "sha": "d1ddb42dba90070a5ac34ab9ba8664bef62ec5d2"
+    },
+    "data/v19/archive/revenue-2025-08-31-sii.json": {
+      "ref": "6c93a1f46ef22acf47eb1713d097b1da5c37eb3f",
+      "sha": "72647ae4d33566d2301328217a812f0894120861"
+    },
+    "data/v19/archive/revenue-2025-09-30-otc.json": {
+      "ref": "6c93a1f46ef22acf47eb1713d097b1da5c37eb3f",
+      "sha": "8893cbbfaf0396b7f56b3789f4313cccd7f1fb0d"
+    },
+    "data/v19/archive/revenue-2025-09-30-sii.json": {
+      "ref": "6c93a1f46ef22acf47eb1713d097b1da5c37eb3f",
+      "sha": "af6ee53e715264932e6a833fc7c9b46e8ef10e90"
+    },
+    "data/v19/archive/revenue-2025-10-31-otc.json": {
+      "ref": "6c93a1f46ef22acf47eb1713d097b1da5c37eb3f",
+      "sha": "7e86f61143bf4321630644d012f2182ba8cda5a1"
+    },
+    "data/v19/archive/revenue-2025-10-31-sii.json": {
+      "ref": "6c93a1f46ef22acf47eb1713d097b1da5c37eb3f",
+      "sha": "1909bbea52e9d616844eeb64fe17165d419ceea1"
+    },
+    "data/v19/archive/revenue-2025-11-30-otc.json": {
+      "ref": "6c93a1f46ef22acf47eb1713d097b1da5c37eb3f",
+      "sha": "7715249892f3149855db4dfd9d3b23e445b85f39"
+    },
+    "data/v19/archive/revenue-2025-11-30-sii.json": {
+      "ref": "6c93a1f46ef22acf47eb1713d097b1da5c37eb3f",
+      "sha": "8e93d47757cae199cc35b0af61f0ca73cc19a2da"
+    },
+    "data/v19/archive/revenue-2025-12-31-otc.json": {
+      "ref": "6c93a1f46ef22acf47eb1713d097b1da5c37eb3f",
+      "sha": "1c3e57cf2cea25a2de32d6f6850f6749c79eccfa"
+    },
+    "data/v19/archive/revenue-2025-12-31-sii.json": {
+      "ref": "6c93a1f46ef22acf47eb1713d097b1da5c37eb3f",
+      "sha": "d72a081faf0bdfacbf5f1941571909a84c34ae96"
+    },
+    "data/v19/archive/revenue-2026-01-31-otc.json": {
+      "ref": "6c93a1f46ef22acf47eb1713d097b1da5c37eb3f",
+      "sha": "97d4714131bc26c6a30eb2e892b86b263ae77723"
+    },
+    "data/v19/archive/revenue-2026-01-31-sii.json": {
+      "ref": "6c93a1f46ef22acf47eb1713d097b1da5c37eb3f",
+      "sha": "2b8d496dcba85613315d23ddfcff68d8563878b1"
+    },
+    "data/v19/archive/revenue-2026-02-28-otc.json": {
+      "ref": "6c93a1f46ef22acf47eb1713d097b1da5c37eb3f",
+      "sha": "1f9800b17f2f524c32da5f164eb15007a9871274"
+    },
+    "data/v19/archive/revenue-2026-02-28-sii.json": {
+      "ref": "6c93a1f46ef22acf47eb1713d097b1da5c37eb3f",
+      "sha": "2d8714d0010e6fd90bfee84a6d035e679ee4b1ae"
+    },
+    "data/v19/archive/revenue-2026-03-31-otc.json": {
+      "ref": "6c93a1f46ef22acf47eb1713d097b1da5c37eb3f",
+      "sha": "64c1973874d1c5e96cdb757d4e454808650cba95"
+    },
+    "data/v19/archive/revenue-2026-03-31-sii.json": {
+      "ref": "6c93a1f46ef22acf47eb1713d097b1da5c37eb3f",
+      "sha": "597c91c19fbaf8d5207eaafbd81dec58689baac6"
+    },
+    "data/v19/archive/revenue-2026-04-30-otc.json": {
+      "ref": "6c93a1f46ef22acf47eb1713d097b1da5c37eb3f",
+      "sha": "167524cbb3389cec5792363caea8be188f420035"
+    },
+    "data/v19/archive/revenue-2026-04-30-sii.json": {
+      "ref": "6c93a1f46ef22acf47eb1713d097b1da5c37eb3f",
+      "sha": "3b46629ca827d69f487bf498ad882b9375438cbf"
+    },
+    "data/v19/archive/revenue-2026-05-31-otc.json": {
+      "ref": "6c93a1f46ef22acf47eb1713d097b1da5c37eb3f",
+      "sha": "560f7b8f3fa9c749cea20b435703b57da93cfc9f"
+    },
+    "data/v19/archive/revenue-2026-05-31-sii.json": {
+      "ref": "6c93a1f46ef22acf47eb1713d097b1da5c37eb3f",
+      "sha": "046c58ec1c9c53d966770be2f9930574218538c6"
+    },
+    "data/v19/archive/revenue-2026-06-30-otc.json": {
+      "ref": "6c93a1f46ef22acf47eb1713d097b1da5c37eb3f",
+      "sha": "b0e40b670a1dfa371a782d77b502531d0835b723"
+    },
+    "data/v19/archive/revenue-2026-06-30-sii.json": {
+      "ref": "6c93a1f46ef22acf47eb1713d097b1da5c37eb3f",
+      "sha": "33f3b431db672d106d79093dd0baf06735857c3d"
+    },
+    "data/v19/archive/revenue-2026-07-31-otc.json": {
+      "ref": "6c93a1f46ef22acf47eb1713d097b1da5c37eb3f",
+      "sha": "a24685fecc23dc3d64270660a36abfd565dd3b9f"
+    },
+    "data/v19/archive/revenue-2026-07-31-sii.json": {
+      "ref": "6c93a1f46ef22acf47eb1713d097b1da5c37eb3f",
+      "sha": "f4c36f729f8faabee24aeb225bb4d584241f24c6"
+    },
+    "data/v19/archive/revenue-2026-08-31-otc.json": {
+      "ref": "6c93a1f46ef22acf47eb1713d097b1da5c37eb3f",
+      "sha": "d5e76a95609cd01bbb4381d78a60d4d8c40a47af"
+    },
+    "data/v19/archive/revenue-2026-08-31-sii.json": {
+      "ref": "6c93a1f46ef22acf47eb1713d097b1da5c37eb3f",
+      "sha": "3486794b90b044c51698a588733f2bf5ddd27fa9"
+    },
+    "data/v19/archive/revenue-2026-09-30-otc.json": {
+      "ref": "6c93a1f46ef22acf47eb1713d097b1da5c37eb3f",
+      "sha": "5a93accfba0c28e4ab29946cf06e24a113d0717d"
+    },
+    "data/v19/archive/revenue-2026-09-30-sii.json": {
+      "ref": "6c93a1f46ef22acf47eb1713d097b1da5c37eb3f",
+      "sha": "790a470c9049bb9dce3489f66ddde7e30fcaa388"
+    },
+    "data/v19/archive/revenue-2026-10-31-otc.json": {
+      "ref": "6c93a1f46ef22acf47eb1713d097b1da5c37eb3f",
+      "sha": "02d5cea4c367334c2ca1647d95bcfb4da5abe5fe"
+    },
+    "data/v19/archive/revenue-2026-10-31-sii.json": {
+      "ref": "6c93a1f46ef22acf47eb1713d097b1da5c37eb3f",
+      "sha": "8370d8a891d72c266615d6debe9414666ecc376a"
+    },
+    "data/v19/archive/revenue-2026-11-30-otc.json": {
+      "ref": "6c93a1f46ef22acf47eb1713d097b1da5c37eb3f",
+      "sha": "0db8f26c46d9429657bce0df55c70b12a66b9452"
+    },
+    "data/v19/archive/revenue-2026-11-30-sii.json": {
+      "ref": "6c93a1f46ef22acf47eb1713d097b1da5c37eb3f",
+      "sha": "7d14f7bba51be76593d70b2e7e443306a62c9ec3"
+    },
+    "update_context_v07.py": {
+      "ref": "6c93a1f46ef22acf47eb1713d097b1da5c37eb3f",
+      "sha": "2d1caba2333a26a8121078f183e6a14b1b670c4e"
+    },
+    "backfill_context_v10.py": {
+      "ref": "6c93a1f46ef22acf47eb1713d097b1da5c37eb3f",
+      "sha": "23e20fe1a9afe023d1d51fa32ff71a592b45728a"
+    },
+    "data/v19/archive/income-2024-03-31-otc.json": {
+      "ref": "6c93a1f46ef22acf47eb1713d097b1da5c37eb3f",
+      "sha": "c59cb10ba287377709cedca9786b0bf0922ee89d"
+    },
+    "data/v19/archive/income-2024-03-31-sii.json": {
+      "ref": "6c93a1f46ef22acf47eb1713d097b1da5c37eb3f",
+      "sha": "e1b1ba707f7ebba0b110a7a56634fab82e35ec5f"
+    },
+    "data/v19/archive/income-2024-06-30-otc.json": {
+      "ref": "6c93a1f46ef22acf47eb1713d097b1da5c37eb3f",
+      "sha": "4f2c79f6ffc7cc4b520ff4185b52acfe398186bb"
+    },
+    "data/v19/archive/income-2024-06-30-sii.json": {
+      "ref": "6c93a1f46ef22acf47eb1713d097b1da5c37eb3f",
+      "sha": "3398fbb1c6562c08e4f17c87fe84caa69a4f1f06"
+    },
+    "data/v19/archive/income-2024-09-30-otc.json": {
+      "ref": "6c93a1f46ef22acf47eb1713d097b1da5c37eb3f",
+      "sha": "e19e4c9f61a7e7bb3880c0fe68f3d1c6172daaae"
+    },
+    "data/v19/archive/income-2024-09-30-sii.json": {
+      "ref": "6c93a1f46ef22acf47eb1713d097b1da5c37eb3f",
+      "sha": "c873a764fdba57f2998f94136c4dfa1682b7b375"
+    },
+    "data/v19/archive/income-2024-12-31-otc.json": {
+      "ref": "6c93a1f46ef22acf47eb1713d097b1da5c37eb3f",
+      "sha": "b26916926c2b9716f0b45b0debffb137375c89e6"
+    },
+    "data/v19/archive/income-2024-12-31-sii.json": {
+      "ref": "6c93a1f46ef22acf47eb1713d097b1da5c37eb3f",
+      "sha": "c7e8b1d9ed74c7350922a482a8d40845e8cf07b3"
+    },
+    "data/v19/archive/income-2025-03-31-otc.json": {
+      "ref": "6c93a1f46ef22acf47eb1713d097b1da5c37eb3f",
+      "sha": "def3c575858aced7f7f08ccd5173be16b6a6134e"
+    },
+    "data/v19/archive/income-2025-03-31-sii.json": {
+      "ref": "6c93a1f46ef22acf47eb1713d097b1da5c37eb3f",
+      "sha": "65dce5d439133ffa0f99cbc31e3cdff61d77f416"
+    },
+    "data/v19/archive/income-2025-06-30-otc.json": {
+      "ref": "6c93a1f46ef22acf47eb1713d097b1da5c37eb3f",
+      "sha": "adad496381a2a9d6fe9b320add9bcf539e8ff331"
+    },
+    "data/v19/archive/income-2025-06-30-sii.json": {
+      "ref": "6c93a1f46ef22acf47eb1713d097b1da5c37eb3f",
+      "sha": "a7193f5c1e274ccf771c9f582c4cff4d35701b0d"
+    },
+    "data/v19/archive/income-2025-09-30-otc.json": {
+      "ref": "6c93a1f46ef22acf47eb1713d097b1da5c37eb3f",
+      "sha": "df327efe85be8e2bd297db98b64f423f3fe5e5d7"
+    },
+    "data/v19/archive/income-2025-09-30-sii.json": {
+      "ref": "6c93a1f46ef22acf47eb1713d097b1da5c37eb3f",
+      "sha": "3910abb9586fb6ac4dfb999548681700c5b2f50d"
+    },
+    "data/v19/archive/income-2025-12-31-otc.json": {
+      "ref": "6c93a1f46ef22acf47eb1713d097b1da5c37eb3f",
+      "sha": "ea2f2e252ad12df2ed85bd88e210662d33fc41b4"
+    },
+    "data/v19/archive/income-2025-12-31-sii.json": {
+      "ref": "6c93a1f46ef22acf47eb1713d097b1da5c37eb3f",
+      "sha": "0b40a10d643f89930dc885efab77f2590f9f5061"
+    },
+    "data/v19/archive/income-2026-03-31-otc.json": {
+      "ref": "6c93a1f46ef22acf47eb1713d097b1da5c37eb3f",
+      "sha": "940c3a58f3d282444a056d58f96cb2f0c059d163"
+    },
+    "data/v19/archive/income-2026-03-31-sii.json": {
+      "ref": "6c93a1f46ef22acf47eb1713d097b1da5c37eb3f",
+      "sha": "b7946007343cc6a0da756e54f001c4c684885a27"
+    },
+    "data/v19/archive/income-2026-06-30-otc.json": {
+      "ref": "6c93a1f46ef22acf47eb1713d097b1da5c37eb3f",
+      "sha": "e118efeed81222f648349d53201a812eb499f99d"
+    },
+    "data/v19/archive/income-2026-06-30-sii.json": {
+      "ref": "6c93a1f46ef22acf47eb1713d097b1da5c37eb3f",
+      "sha": "bc91e9a5f96132fd137007fe2cb7ba9b9c588ef2"
+    },
+    "data/v19/archive/income-2026-09-30-otc.json": {
+      "ref": "6c93a1f46ef22acf47eb1713d097b1da5c37eb3f",
+      "sha": "5a544b1040ab788e56d8836a314ec74117b3f701"
+    },
+    "data/v19/archive/income-2026-09-30-sii.json": {
+      "ref": "6c93a1f46ef22acf47eb1713d097b1da5c37eb3f",
+      "sha": "77d1b0880fdfc4fad489f724354eed9a39ad3e80"
+    },
+    "research/v40-integrated-validation/policy.cjs": {
+      "ref": "472aea49937ac80f6755513c472d487672792a19",
+      "sha": "de22e3b15a0ee256be30944c02453efb5632b7b3"
+    },
+    "research/v44-regime-review/engine.cjs": {
+      "ref": "472aea49937ac80f6755513c472d487672792a19",
+      "sha": "d7f4eae9e9ca39a3b70c92bc190ca4b615a0543d"
+    },
+    "research/v40-integrated-validation/integrated.cjs": {
+      "ref": "472aea49937ac80f6755513c472d487672792a19",
+      "sha": "08b343964870bc234ab24a45577855d2ecb38f15"
+    },
+    "research/v58-five-indicators/indicators.cjs": {
+      "ref": "472aea49937ac80f6755513c472d487672792a19",
+      "sha": "3e9cebe728f7ace9185a1372a1cfda619aeaed17"
+    },
+    "research/v59-adaptive/simulator.cjs": {
+      "ref": "472aea49937ac80f6755513c472d487672792a19",
+      "sha": "9e3f073ca171f4a22d9f0f1142521cb23f21c44c"
+    },
+    "research/v59-adaptive/inputs/market-index.json": {
+      "ref": "472aea49937ac80f6755513c472d487672792a19",
+      "sha": "0ecced9c6ac924d5f416e3d73141ae9319072b03"
+    },
+    "macro_v32.cjs": {
+      "ref": "6c93a1f46ef22acf47eb1713d097b1da5c37eb3f",
+      "sha": "7bb012d8a5e6a8c774a94c7b738b93787bf9a07d"
+    },
+    "data/v32/macro.json": {
+      "ref": "6c93a1f46ef22acf47eb1713d097b1da5c37eb3f",
+      "sha": "a42ebec30173850ed2916db96509eb9dd486b2ab"
+    }
+  }
+}
