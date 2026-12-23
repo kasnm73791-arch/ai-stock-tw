@@ -44,7 +44,7 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
-      - run: node --test telegram-v41/notify.test.cjs telegram-v42/query.test.cjs telegram-v43/worker.test.cjs
+      - run: node --test telegram-v41/notify.test.cjs telegram-v42/query.test.cjs telegram-v43/worker.test.cjs telegram-v43/v62.test.cjs
   deploy_sync:
     # Only tested trusted main pushes may publish code. Daily runs still sync data only.
     needs: verify
@@ -80,10 +80,12 @@ jobs:
             /data/research-web/latest.json
             /data/research-web/status.json
             /data/research-web/market.json
+            /data/v62/latest.json
+            /data/v62/status.json
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
-      - run: node --test telegram-v41/notify.test.cjs telegram-v42/query.test.cjs telegram-v43/worker.test.cjs
+      - run: node --test telegram-v41/notify.test.cjs telegram-v42/query.test.cjs telegram-v43/worker.test.cjs telegram-v43/v62.test.cjs
       - name: Deploy or refresh private Worker
         env:
           MODE: ${{ github.event_name == 'push' && 'deploy' || inputs.mode || 'sync' }}

@@ -44,7 +44,9 @@ function generate(){
  // V5.3 is independent; an optional source or strategy adapter error cannot break existing versions.
  try{data.v53=require('./v53-dashboard.cjs').generate({root,out,db,act,adaptive,states,feature,names,cfg,k,hi,end,summarize,write});}
  catch(e){data.v53Error=String(e.message).slice(0,240);console.error('V5.3 only:',e);}
+ // Independent V6.2 production-facing paper analysis; the original V5.3 research remains intact.
+ try{require('./v62-dashboard.cjs').generate({root,db,act,names,cfg,write});}catch(e){write(path.join(root,'data/v62/status.json'),{version:'6.2',ok:false,requested,reason:'V6.2 adapter failed'});console.error('V6.2:',e.message);}
  for(const [d,j] of archived)if(!fs.existsSync(path.join(journal,d+'.json')))write(path.join(journal,d+'.json'),j);
  write(path.join(out,'latest.json'),data);write(path.join(out,'status.json'),{ok:true,requested,date:requested});console.log('Research web snapshot',requested,'candidates',Object.values(data.versions).map(a=>a.length),'paper sessions',k>=0?hi-k+1:0);
 }
-try{generate()}catch(e){write(path.join(out,'status.json'),{ok:false,requested,reason:String(e.message).slice(0,240)});console.error(e);process.exitCode=1}
+try{generate()}catch(e){write(path.join(root,'data/v62/status.json'),{version:'6.2',ok:false,requested,reason:'上游盤後資料未通過驗證'});write(path.join(out,'status.json'),{ok:false,requested,reason:String(e.message).slice(0,240)});console.error(e);process.exitCode=1}

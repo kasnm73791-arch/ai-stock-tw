@@ -2,7 +2,7 @@
 // Run only in trusted main-branch Actions. Never print credentials, private state, API response bodies or URLs.
 const fs=require('node:fs'),crypto=require('node:crypto');
 const Q=require('../telegram-v42/query.cjs'),S=require('../telegram-v42/state.cjs'),V=require('../telegram-v41/notify.cjs'),B=require('./bridge.cjs');
-const O=require('./observations.cjs'),A=require('./adaptive.cjs');
+const O=require('./observations.cjs'),A=require('./adaptive.cjs'),N=require('./v62.cjs');
 const NAME='ai-stock-tw-telegram-v43';
 const SCHEMA=[
  'CREATE TABLE IF NOT EXISTS v43_answers(snapshot TEXT NOT NULL,code TEXT NOT NULL,answer TEXT NOT NULL,PRIMARY KEY(snapshot,code))',
@@ -38,7 +38,7 @@ function buildSnapshot(data,today,minimum=500){
   const codes=v.rows.filter(r=>/^(上市|上櫃):\d{4}$/.test(r?.id)).map(r=>r.id.slice(-4));
   const count=new Map();for(const c of codes)count.set(c,(count.get(c)||0)+1);const unique=[...count].filter(([,n])=>n===1).map(([c])=>c);
   if(unique.length<minimum)throw Error('V4.3 市場資料覆蓋不足；保留原有快照');
-  return {id:crypto.randomUUID(),date:v.date,at:new Date().toISOString(),rows:unique.map(code=>({code,answer:Q.quote(data,today,code)})),status:Q.status(data,today,[]),top:momentumTop(data.v40,today),extras:{top34:O.qualityTop(data.v34,today,v.date,data.v30),adaptive:A.build(data.research,data.researchStatus,data.market,today,v.date)}};
+  return {id:crypto.randomUUID(),date:v.date,at:new Date().toISOString(),rows:unique.map(code=>({code,answer:Q.quote(data,today,code)})),status:Q.status(data,today,[]),top:momentumTop(data.v40,today),extras:{top34:O.qualityTop(data.v34,today,v.date,data.v30),adaptive:Object.hasOwn(data,'v62')?N.build(data.v62,data.v62Status,today,v.date):A.build(data.research,data.researchStatus,data.market,today,v.date)}};
 }
 function cloud(e,fetcher=fetch){
   if(!/^[a-f0-9]{32}$/i.test(e.CLOUDFLARE_ACCOUNT_ID||''))throw Error('V4.3 Cloudflare Account ID 格式錯誤');
@@ -86,20 +86,21 @@ async function migrate(sql,e,refresh=false){
 // Existing risk notifications and watchlists are independent; an ambiguous send is never replayed.
 async function notifyAdaptive(sql,snapshot,tg,e,today=V.taipei()){
   const x=snapshot.extras?.adaptive;
-  if(!x?.fresh||x.date!==snapshot.date||x.date!==today){console.log('V5.3 自適應推播：等待當日已驗證資料');return false;}
+  if(!x?.fresh||x.date!==snapshot.date||x.date!==today){console.log('自適應推播：等待當日已驗證資料');return false;}
+  const key=x.version==='6.2'?'v62_notice':'adaptive_notice';
   const active=await sql([stmt('SELECT snapshot FROM v43_active WHERE id=1')]);
   if(active[0]?.results?.[0]?.snapshot!==snapshot.id)return false;
-  const previous=await sql([stmt("SELECT value FROM v43_meta WHERE key='adaptive_notice'")]);
+  const previous=await sql([stmt('SELECT value FROM v43_meta WHERE key=?',key)]);
   let prior=null;try{prior=JSON.parse(previous[0]?.results?.[0]?.value||'null');}catch{}
   if(prior?.date>=x.date)return false;
   const state={date:x.date,group:x.group,state:x.state,rows:x.rows,status:'reserved'};
-  const reserve=await sql([stmt("INSERT INTO v43_meta(key,value) VALUES('adaptive_notice',?) ON CONFLICT(key) DO UPDATE SET value=excluded.value WHERE json_extract(v43_meta.value,'$.date') < ?",JSON.stringify(state),x.date)]);
+  const reserve=await sql([stmt("INSERT INTO v43_meta(key,value) VALUES(?,?) ON CONFLICT(key) DO UPDATE SET value=excluded.value WHERE json_extract(v43_meta.value,'$.date') < ?",key,JSON.stringify(state),x.date)]);
   if(Number(reserve[0]?.meta?.changes)!==1)return false;
   let msg=x.answer+A.changes(prior,x);
   if(msg.length>3900)msg=x.answer+'\n\n榜單異動請查看網頁。';
   try{await tg('sendMessage',{chat_id:e.TELEGRAM_CHAT_ID,text:msg});
-    state.status='sent';await sql([stmt("UPDATE v43_meta SET value=? WHERE key='adaptive_notice' AND json_extract(value,'$.date')=?",JSON.stringify(state),x.date)]);console.log('V5.3 自適應日報 Telegram accepted '+x.date);return true;
-  }catch{console.log('V5.3 自適應日報傳送未確認，保留日期預約避免重複');return false;}
+    state.status='sent';await sql([stmt("UPDATE v43_meta SET value=? WHERE key=? AND json_extract(value,'$.date')=?",JSON.stringify(state),key,x.date)]);console.log((x.version==='6.2'?'V6.2':'V5.3')+' 自適應日報 Telegram accepted '+x.date);return true;
+  }catch{console.log('自適應日報傳送未確認，保留日期預約避免重複');return false;}
 }
 async function run(mode,e=process.env){
   if(!['deploy','sync'].includes(mode))throw Error('V4.3 部署模式錯誤');
@@ -122,6 +123,7 @@ async function run(mode,e=process.env){
   try{data.v40=JSON.parse(fs.readFileSync('data/v40/live.json','utf8'));}catch{data.v40=null;}
   try{data.v34=JSON.parse(fs.readFileSync('data/v34/live.json','utf8'));}catch{data.v34=null;}
   for(const [key,file] of Object.entries({research:'latest.json',researchStatus:'status.json',market:'market.json'})){try{data[key]=JSON.parse(fs.readFileSync('data/research-web/'+file,'utf8'));}catch{data[key]=null;}}
+  for(const [key,file] of Object.entries({v62:'latest.json',v62Status:'status.json'})){try{data[key]=JSON.parse(fs.readFileSync('data/v62/'+file,'utf8'));}catch{data[key]=null;}}
   const snapshot=buildSnapshot(data,V.taipei());
   const id=await database(api,mode==='deploy'),sql=sqlClient(api,id);
   await sql(SCHEMA.map(s=>stmt(s)));

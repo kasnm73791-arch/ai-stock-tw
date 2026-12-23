@@ -1,0 +1,38 @@
+{
+  "chipBlobs": {
+    "data/v12/chips/2025-01.json": "2f94f7a3dad03a0453f5c03d9aaaaccbd319da1c",
+    "data/v12/chips/2025-02.json": "5d4b2cbad3c07d204df0f3490a59788c24649798",
+    "data/v12/chips/2025-03.json": "676b891df0f4cc0a49ae81434d9a23212b58acb1",
+    "data/v12/chips/2025-04.json": "80a3d0d9bf2c074c8b3d8f0ddfb7f96ae52c28cd",
+    "data/v12/chips/2025-05.json": "a6492b5fb90a88177da3f5178fe6fd8831c3ee0d",
+    "data/v12/chips/2025-06.json": "c2f4c873b71ee86fe0775070138cdb1714626b56",
+    "data/v12/chips/2025-07.json": "f8f53e6c2d67c1b76bad0682e0c2b6cb2caeda27",
+    "data/v12/chips/2025-08.json": "859115d1a7414ab42296b4a165525b3d958c0735",
+    "data/v12/chips/2025-09.json": "19fd4f480b06dd6370af61282376e0cdb1682f9d",
+    "data/v12/chips/2025-10.json": "f8c159fbeb773b65a95795e7687860f9c1222a08",
+    "data/v12/chips/2025-11.json": "dc23b5ab710c37e38b5782646f8c9829ec7a56f3",
+    "data/v12/chips/2025-12.json": "ac8c398651bfcdd5aa5eb902bc7c26001541d2e5",
+    "data/v12/chips/2026-01.json": "5a44d74bc3e869f2d73d8b41499541880610828d",
+    "data/v12/chips/2026-02.json": "a7948edc3b09923ec4b1a4cd60ee8c29cd371be8",
+    "data/v12/chips/2026-03.json": "4bc9a76ccd3d603547622d3a6fea90c42846a347",
+    "data/v12/chips/2026-04.json": "5555af95f935040ab003b22728e66a8382830fd1",
+    "data/v12/chips/2026-05.json": "6e38de104189672e5a24813df12d970687298087",
+    "data/v12/chips/2026-06.json": "d08be29c0a81cd0bc8d6b6ebd268d7a0affad9a2",
+    "data/v12/chips/2026-07.json": "1e0a8246f9efd0ab564aacbc3582c1fd8ccc4382",
+    "data/v12/chips/2026-08.json": "6a05fb983fd73f34935b8de11e81733a4a977681",
+    "data/v12/chips/2026-09.json": "039bb6c509a297b17455ab32e8ff7677a05c1557",
+    "data/v12/chips/2026-10.json": "07876d5e03e8ba42d41b72bb3c651882653b4250",
+    "data/v12/chips/2026-11.json": "ee374143990ef730d8fb49bc9cc734949f27268a",
+    "data/v12/chips/2026-12.json": "76a03ac168f6f0b5b5f3d2d0b327417c453a7f06"
+  },
+  "benchmarkEquity": 1013941.4789776679,
+  "historical": {
+    "from": "2026-01-15",
+    "to": "2026-12-18",
+    "halfFrom": "2026-06-18",
+    "fullPnl": 13941.478977667866,
+    "halfPnl": -26230.23927136138,
+    "halfDD": -0.05131808049217734,
+    "halfSlip2": -29854
+  }
+}

@@ -326,9 +326,14 @@ jobs:
         timeout-minutes: 4
         run: python -u research-web/refresh_v53_fundamentals.py
 
-      - name: Update independent V4.9 V5.1 V5.2 V5.3 research dashboards
+      - name: Refresh official TAIEX for V6.2 before analysis
         continue-on-error: true
-        timeout-minutes: 5
+        timeout-minutes: 16
+        run: python -u research-web/market_diagnosis.py
+
+      - name: Update V6.2 and independent legacy research dashboards
+        continue-on-error: true
+        timeout-minutes: 12
         run: node --max-old-space-size=4096 research-web/generate.cjs
 
       - name: Save research dashboard snapshots
@@ -336,6 +341,9 @@ jobs:
         run: |
           rm -f data/research-web/actions-current.json
           git add data/research-web/latest.json data/research-web/status.json
+          if [ -d data/v62 ]; then git add data/v62/; fi
+          if [ -f data/research-web/market.json ]; then git add data/research-web/market.json; fi
+          if [ -f data/research-web/market-index-cache.json ]; then git add data/research-web/market-index-cache.json; fi
           if [ -d data/research-web/journal ]; then git add data/research-web/journal/; fi
           if [ -d data/research-web/v53-signals ]; then git add data/research-web/v53-signals/; fi
           if [ -d data/research-web/v53-fundamentals ]; then git add data/research-web/v53-fundamentals/; fi
@@ -475,7 +483,9 @@ jobs:
               if [ -f "data/v40/$f" ]; then cp "data/v40/$f" _site/data/v40/; fi
             done
           fi
-          cp research.html research-web.js market-diagnosis.js _site/
+          cp research.html research-web.js market-diagnosis.js v62.html v62-ui.js _site/
+          mkdir -p _site/data/v62
+          cp data/v62/latest.json data/v62/status.json _site/data/v62/
           mkdir -p _site/data/research-web
           cp data/research-web/latest.json data/research-web/status.json data/research-web/market.json _site/data/research-web/
           touch _site/.nojekyll
