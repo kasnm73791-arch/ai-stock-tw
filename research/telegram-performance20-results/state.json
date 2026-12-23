@@ -2,7 +2,8 @@
   "receipts": {
     "2026-12-21|verified": "sent",
     "2026-12-22|provisional": "sent",
-    "2026-12-23|provisional": "sent"
+    "2026-12-23|provisional": "sent",
+    "2026-12-22|verified": "reserved"
   },
   "quotes": {
     "2026-12-21": {
