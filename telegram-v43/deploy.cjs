@@ -141,9 +141,19 @@ async function run(mode,e=process.env){
   if(!ready)throw Error('V4.3 Worker 健康檢查未通過；保留原輪詢');
   const privateCheck=await fetch(origin+'/internal/watchlist',{headers:{authorization:'Bearer '+iSecret},signal:AbortSignal.timeout(10000),redirect:'error'});
   if(!privateCheck.ok||!Array.isArray((await privateCheck.json()).watchlist))throw Error('V4.3 私人監控檢查失敗；不切換');
-  const obs=await fetch(origin+'/internal/observation-check',{headers:{authorization:'Bearer '+iSecret},signal:AbortSignal.timeout(10000),redirect:'error'});
-  const checks=await obs.json();
-  if(!obs.ok||checks.top34!==true||checks.top!==true||checks.adaptive!==true||checks.hold49Removed!==true)throw Error('V4.3 新觀察指令健康檢查未通過');
+  // Newly uploaded workers can take time to propagate. Verify exact V6.2 route, active D1 date and retained legacy commands.
+  let checked=false,lastChecks={};for(let i=0;i<8&&!checked;i++){
+    try{
+      const opts={headers:{authorization:'Bearer '+iSecret},signal:AbortSignal.timeout(10000),redirect:'error'};
+      const exact=await fetch(origin+'/internal/v62-check',opts),x=await exact.json();
+      const obs=await fetch(origin+'/internal/observation-check',opts),c=await obs.json();
+      lastChecks={v62:exact.ok&&x.v62===true,activeDate:x.date===(snapshot.extras.adaptive.date||null),legacyTop34:c.top34===true,legacyTop40:c.top===true,adaptive:c.adaptive===true,hold49Removed:c.hold49Removed===true};
+      checked=obs.ok&&Object.values(lastChecks).every(Boolean);
+    }catch{}
+    if(!checked)await new Promise(r=>setTimeout(r,4000));
+  }
+  if(!checked){console.log('V6.2 verification flags '+JSON.stringify(lastChecks));throw Error('V4.3 新觀察指令健康檢查未通過');}
+  console.log('V6.2 /top title and active snapshot date verified');
   console.log('V4.3 /top 自適應、/top40 與 /top34 私人讀取測試通過；/hold49 已移除');
   const result=await tg('setWebhook',{url,secret_token:wSecret,allowed_updates:['message'],drop_pending_updates:false,max_connections:1});
   if(result!==true||(await tg('getWebhookInfo',{}))?.url!==url)throw Error('V4.3 Webhook 未驗證；請檢查部署');

@@ -44,6 +44,12 @@ async function send(env,text,fetcher){const r=await fetcher('https://api.telegra
 async function handle(req,env,{fetcher=fetch,now=Date.now()}={}){
   const path=new URL(req.url).pathname;
   if(path==='/health'&&req.method==='GET'){try{const r=await query(env.DB,'SELECT id FROM v43_active WHERE id=1').first();const extras=await query(env.DB,'SELECT count(*) AS n FROM v43_extra e JOIN v43_active a ON e.snapshot=a.snapshot WHERE a.id=1').first();return json({version:'4.3',ready:!!r,observationCommands:extras?.n===2});}catch{return json({ready:false},503);}}
+  if(path==='/internal/v62-check'&&req.method==='GET'){
+    if(!eq(req.headers.get('authorization'),'Bearer '+env.INTERNAL_SECRET)||!env.INTERNAL_SECRET)return json({error:'unauthorized'},403);
+    try{const r=await query(env.DB,'SELECT e.trade_date,e.answer FROM v43_extra e JOIN v43_active a ON e.snapshot=a.snapshot WHERE a.id=1 AND e.kind=?','adaptive').first();
+      return json({v62:!!r?.answer?.startsWith('台股 AI V6.2｜牛熊自適應盤後選股'),date:r?.trade_date||null,ready:!!r?.answer});
+    }catch{return json({error:'unavailable'},503);}
+  }
   if(path==='/internal/observation-check'&&req.method==='GET'){
     if(!eq(req.headers.get('authorization'),'Bearer '+env.INTERNAL_SECRET)||!env.INTERNAL_SECRET)return json({error:'unauthorized'},403);
     try{const top34=await command(env.DB,'/top34',now),top=await command(env.DB,'/top40',now),adaptive=await command(env.DB,'/top',now),hold49=await command(env.DB,'/hold49',now);
