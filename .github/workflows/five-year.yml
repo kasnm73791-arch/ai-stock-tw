@@ -15,7 +15,7 @@ concurrency:
   cancel-in-progress: false
 jobs:
   radar-package:
-    if: github.event_name == 'push' && (startsWith(github.event.head_commit.message, 'Fix radar lookup only:') || startsWith(github.event.head_commit.message, 'Release V3.7:') || startsWith(github.event.head_commit.message, 'Release V3.8:') || startsWith(github.event.head_commit.message, 'Release V3.9:') || startsWith(github.event.head_commit.message, 'Release V4.0:'))
+    if: github.event_name == 'push' && (startsWith(github.event.head_commit.message, 'Fix radar lookup only:') || startsWith(github.event.head_commit.message, 'Release V6.2:') || startsWith(github.event.head_commit.message, 'Release V3.7:') || startsWith(github.event.head_commit.message, 'Release V3.8:') || startsWith(github.event.head_commit.message, 'Release V3.9:') || startsWith(github.event.head_commit.message, 'Release V4.0:'))
     runs-on: ubuntu-latest
     timeout-minutes: 25
     steps:
@@ -216,6 +216,11 @@ jobs:
               if [ -f "data/v40/$f" ]; then cp "data/v40/$f" _site/data/v40/; fi
             done
           fi
+          cp research.html research-web.js market-diagnosis.js v62.html v62-ui.js _site/
+          mkdir -p _site/data/v62
+          cp data/v62/latest.json data/v62/status.json _site/data/v62/
+          mkdir -p _site/data/research-web
+          cp data/research-web/latest.json data/research-web/status.json data/research-web/market.json _site/data/research-web/
           touch _site/.nojekyll
 
       - uses: actions/upload-pages-artifact@v3
@@ -235,7 +240,7 @@ jobs:
         uses: actions/deploy-pages@v4
 
   fiveyear:
-    if: github.event_name != 'push' || !(startsWith(github.event.head_commit.message, 'Fix radar lookup only:') || startsWith(github.event.head_commit.message, 'Release V3.7:') || startsWith(github.event.head_commit.message, 'Release V3.8:') || startsWith(github.event.head_commit.message, 'Release V3.9:') || startsWith(github.event.head_commit.message, 'Release V4.0:'))
+    if: github.event_name != 'push' || !(startsWith(github.event.head_commit.message, 'Fix radar lookup only:') || startsWith(github.event.head_commit.message, 'Release V6.2:') || startsWith(github.event.head_commit.message, 'Release V3.7:') || startsWith(github.event.head_commit.message, 'Release V3.8:') || startsWith(github.event.head_commit.message, 'Release V3.9:') || startsWith(github.event.head_commit.message, 'Release V4.0:'))
     runs-on: ubuntu-latest
     timeout-minutes: 355
     outputs:
@@ -686,6 +691,11 @@ jobs:
               if [ -f "data/v40/$f" ]; then cp "data/v40/$f" _site/data/v40/; fi
             done
           fi
+          cp research.html research-web.js market-diagnosis.js v62.html v62-ui.js _site/
+          mkdir -p _site/data/v62
+          cp data/v62/latest.json data/v62/status.json _site/data/v62/
+          mkdir -p _site/data/research-web
+          cp data/research-web/latest.json data/research-web/status.json data/research-web/market.json _site/data/research-web/
           touch _site/.nojekyll
 
       - uses: actions/upload-pages-artifact@v3
