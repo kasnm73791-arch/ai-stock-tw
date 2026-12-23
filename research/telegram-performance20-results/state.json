@@ -1442,9 +1442,9 @@
       }
     }
   },
-  "verifiedThrough": "2026-12-21",
+  "verifiedThrough": "2026-12-23",
   "status": {
-    "state": "provisional",
+    "state": "verified",
     "date": "2026-12-23",
     "reason": null
   }
