@@ -1,0 +1,218 @@
+{
+  "baseline": {
+    "engineVersion": 35,
+    "start": "2024-12-18",
+    "end": "2026-12-18",
+    "complete": true,
+    "status": {
+      "twse": {
+        "state": "ok",
+        "rows": 1,
+        "source": "TWSE TWT49U"
+      },
+      "tpex": {
+        "state": "ok",
+        "rows": 1,
+        "source": "TPEx exDailyQ"
+      },
+      "twse_reduction": {
+        "state": "ok",
+        "rows": 1,
+        "source": "TWSE TWTAUU"
+      },
+      "twse_par": {
+        "state": "ok",
+        "rows": 1,
+        "source": "TWSE TWTB8U"
+      },
+      "tpex_reduction": {
+        "state": "ok",
+        "rows": 1,
+        "source": "TPEx revivt"
+      },
+      "tpex_par": {
+        "state": "ok",
+        "rows": 1,
+        "source": "TPEx pvChgRslt"
+      }
+    },
+    "rows": [
+      {
+        "date": "2024-12-24",
+        "id": "上市:00907",
+        "previous": 16.01,
+        "reference": 15.79,
+        "factor": 0.986258588382261,
+        "type": "息",
+        "source": "TWSE TWT49U"
+      },
+      {
+        "date": "2024-12-24",
+        "id": "上櫃:00836B",
+        "previous": 30.56,
+        "reference": 30.13,
+        "factor": 0.9859293193717278,
+        "type": "除息",
+        "source": "TPEx exDailyQ"
+      },
+      {
+        "date": "2024-12-30",
+        "id": "上市:1538",
+        "previous": 17.35,
+        "reference": 28.91,
+        "factor": 1.6662824207492795,
+        "type": null,
+        "source": "TWSE TWTAUU"
+      },
+      {
+        "date": "2025-06-30",
+        "id": "上市:4763",
+        "previous": 885,
+        "reference": 88.5,
+        "factor": 0.1,
+        "type": null,
+        "source": "TWSE TWTB8U"
+      },
+      {
+        "date": "2025-01-13",
+        "id": "上櫃:2740",
+        "previous": 21.55,
+        "reference": 39.18,
+        "factor": 1.8180974477958236,
+        "type": null,
+        "source": "TPEx revivt"
+      },
+      {
+        "date": "2025-03-31",
+        "id": "上櫃:5314",
+        "previous": 1390,
+        "reference": 69.5,
+        "factor": 0.05,
+        "type": null,
+        "source": "TPEx pvChgRslt"
+      }
+    ],
+    "method": "官方除權息、減資及面額變更之參考價／停止前收盤價比率；只調整OHLC，不以資料缺漏冒充完整。歷史產業分類仍需另行完整驗證。"
+  },
+  "journals": [
+    {
+      "date": "2026-12-21",
+      "actions": [
+        {
+          "date": "2026-12-21",
+          "id": "上市:00713",
+          "previous": 59.1,
+          "reference": 57.85,
+          "factor": 0.9788494077834179,
+          "type": "息",
+          "source": "TWSE TWT49U"
+        },
+        {
+          "date": "2026-12-21",
+          "id": "上市:1817",
+          "previous": 40.8,
+          "reference": 39,
+          "factor": 0.9558823529411765,
+          "type": "息",
+          "source": "TWSE TWT49U"
+        },
+        {
+          "date": "2026-12-21",
+          "id": "上市:5306",
+          "previous": 84.1,
+          "reference": 82.85,
+          "factor": 0.9851367419738407,
+          "type": "息",
+          "source": "TWSE TWT49U"
+        },
+        {
+          "date": "2026-12-21",
+          "id": "上市:6141",
+          "previous": 26.75,
+          "reference": 33.69,
+          "factor": 1.2594392523364486,
+          "type": null,
+          "source": "TWSE TWTAUU"
+        },
+        {
+          "date": "2026-12-21",
+          "id": "上櫃:00697B",
+          "previous": 36.35,
+          "reference": 36.02,
+          "factor": 0.9909215955983495,
+          "type": "除息",
+          "source": "TPEx exDailyQ"
+        },
+        {
+          "date": "2026-12-21",
+          "id": "上櫃:00751B",
+          "previous": 31,
+          "reference": 30.57,
+          "factor": 0.9861290322580645,
+          "type": "除息",
+          "source": "TPEx exDailyQ"
+        },
+        {
+          "date": "2026-12-21",
+          "id": "上櫃:00787B",
+          "previous": 32.46,
+          "reference": 32.05,
+          "factor": 0.9873690696241527,
+          "type": "除息",
+          "source": "TPEx exDailyQ"
+        },
+        {
+          "date": "2026-12-21",
+          "id": "上櫃:00967B",
+          "previous": 9.14,
+          "reference": 9.11,
+          "factor": 0.9967177242888401,
+          "type": "除息",
+          "source": "TPEx exDailyQ"
+        },
+        {
+          "date": "2026-12-21",
+          "id": "上櫃:00968B",
+          "previous": 9.08,
+          "reference": 9.04,
+          "factor": 0.9955947136563875,
+          "type": "除息",
+          "source": "TPEx exDailyQ"
+        }
+      ]
+    },
+    {
+      "date": "2026-12-22",
+      "actions": [
+        {
+          "date": "2026-12-22",
+          "id": "上市:1727",
+          "previous": 62.4,
+          "reference": 60.99,
+          "factor": 0.9774038461538462,
+          "type": "權",
+          "source": "TWSE TWT49U"
+        },
+        {
+          "date": "2026-12-22",
+          "id": "上市:4562",
+          "previous": 28,
+          "reference": 26.7,
+          "factor": 0.9535714285714285,
+          "type": "權",
+          "source": "TWSE TWT49U"
+        },
+        {
+          "date": "2026-12-22",
+          "id": "上市:6924",
+          "previous": 119.5,
+          "reference": 117.33,
+          "factor": 0.9818410041841004,
+          "type": "權",
+          "source": "TWSE TWT49U"
+        }
+      ]
+    }
+  ],
+  "notes": "Representative baseline rows and 12 archived action rows taken from main; raw API payloads in tests are synthetic, not actual 12/23 HTTP bodies."
+}

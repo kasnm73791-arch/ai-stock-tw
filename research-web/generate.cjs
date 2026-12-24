@@ -17,7 +17,7 @@ function generate(){
  const history=read('data/v03/history.json'),live=read('data/v40/live.json');
  const dates=Object.keys(history.days).sort();requested=dates.at(-1);
  assert(history.complete&&dates.length===160,'Incomplete 160-session history');assert(live.complete&&live.date===requested,'V4.0 / OHLC date mismatch');
- const currentPath='data/research-web/actions-current.json', newer=read(fs.existsSync(path.join(root,currentPath))?currentPath:'data/v37/actions.json');assert(newer.complete&&newer.end>=requested,'官方公司行動資料不完整或日期未更新');
+ const currentPath='data/research-web/actions-current.json', newer=fs.existsSync(path.join(root,currentPath))?read(currentPath):{};assert(newer.complete&&newer.end>=requested,'官方公司行動資料不完整或日期未更新');
  const archived=new Map;fs.mkdirSync(journal,{recursive:true});for(const f of fs.readdirSync(journal).filter(x=>/^\d{4}-\d{2}-\d{2}\.json$/.test(x))){const j=JSON.parse(fs.readFileSync(path.join(journal,f)));assert.equal(j.date,f.slice(0,10));assert(j.date>end);archived.set(j.date,j)}
  const last=[...archived.keys()].sort().at(-1)||end;assert(newer.start<=last,'公司行動來源未涵蓋上次有效交易日');assert(requested>=last,'Source regressed');assert(dates.includes(last),'Research journal has a gap or no overlap with rolling history');
  for(const d of dates.filter(d=>d>end)){const rows=history.days[d],old=archived.get(d);if(old){assert.equal(rowsKey(old.rows),rowsKey(rows),'Archived quote correction requires review: '+d);continue;}assert(d>last,'Missing archived session '+d);quoteMap(rows,0);archived.set(d,{date:d,rows,actions:newer.rows.filter(a=>a.date>last&&a.date<=d&&a.date>(dates[dates.indexOf(d)-1]||last))});}

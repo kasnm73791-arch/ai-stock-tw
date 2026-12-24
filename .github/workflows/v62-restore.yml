@@ -1,0 +1,88 @@
+name: Verify and restore V6.2 close
+on:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/v62-restore.yml'
+      - 'research-web/replay-v62.cjs'
+      - 'v62.html'
+      - 'v62-ui.js'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+concurrency:
+  group: tw-stock-v03
+  cancel-in-progress: false
+jobs:
+  recover:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 24
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          ref: main
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.11'
+      - name: Test retries, validation, and preservation of archives
+        run: |
+          PYTHONPATH=research-web python -m unittest discover -s research-web/tests -v
+          node --test research-web/replay-v62.test.cjs
+      - name: Determine whether a replay is needed
+        id: check
+        run: |
+          if ! test -f data/v62/replay/2026-12-23.json; then echo "missing=yes" >> "$GITHUB_OUTPUT"; fi
+      - uses: actions/checkout@v5
+        if: steps.check.outputs.missing == 'yes'
+        with:
+          path: replay-input
+          ref: ea1009309b8b1e6910a5875fb7ba4267b5c806f1
+          persist-credentials: false
+      - name: Validate December 23 with the original dated inputs and all six official feeds
+        if: steps.check.outputs.missing == 'yes'
+        working-directory: replay-input
+        env:
+          EXPECTED_SESSION: '2026-12-23'
+        run: |
+          test "$(git rev-parse HEAD)" = ea1009309b8b1e6910a5875fb7ba4267b5c806f1
+          timeout 420s python -u ../research-web/refresh_actions.py
+          RESEARCH_WEB_ROOT="$PWD" node --max-old-space-size=4096 ../research-web/generate.cjs
+          node ../research-web/verify-session.cjs
+          git diff --exit-code -- data/v37/actions.json data/v12/ research-web/engine/ research-web/v62-config.json data/research-web/journal/ data/v62/journal/
+      - name: Import verified results without rolling back later market data
+        if: steps.check.outputs.missing == 'yes'
+        run: |
+          node research-web/replay-v62.cjs "$PWD/replay-input"
+          git add data/v62/ data/research-web/journal/ data/research-web/latest.json data/research-web/status.json data/research-web/v53-signals/
+          git diff --cached --stat
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -m "Restore verified 2026-12-23 V6.2 and research records without revising history"
+          git push origin HEAD:main
+      - name: Package full website
+        run: |
+          test -s data/v62/replay/2026-12-23.json
+          bash .github/scripts/package-site.sh
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: _site
+  publish:
+    needs: recover
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.publish.outputs.page_url }}
+    steps:
+      - uses: actions/deploy-pages@v4
+        id: publish
