@@ -1,3 +1,4 @@
+import {GUEST_ALERT_CAP,member} from './members.mjs';
 // Private, opt-in, one-shot alerts. No new public quote route, orders or changes to nightly strategies.
 // TWSE MIS is a best-effort website feed. A missing trade is never replaced by a bid, ask or close.
 const HOME='https://mis.twse.com.tw/';
@@ -96,20 +97,20 @@ async function scheduleStatus(db){
   const status=await dbq(db,"SELECT value FROM v43_meta WHERE key='intraday_cron'").first();
   return status?.value==='enabled'?'排程已登記':'⚠️ 排程尚未確認，提醒可能無法送達';
 }
-async function list(db){
-  const {results}=await dbq(db,'SELECT * FROM v43_alert ORDER BY (hit_ms IS NOT NULL),hit_ms DESC,code,side LIMIT 30').all();
+async function list(db,chat=null){
+  const {results}=await (chat?dbq(db,'SELECT * FROM v43_member_alert WHERE chat=? ORDER BY (hit_ms IS NOT NULL),hit_ms DESC,code,side LIMIT 30',chat):dbq(db,'SELECT * FROM v43_alert ORDER BY (hit_ms IS NOT NULL),hit_ms DESC,code,side LIMIT 30')).all();
   const lines=results.map(r=>r.code+' '+signs[r.side]+' '+amount(r.target)+' 元｜'+(r.hit_ms==null?'監看中':(r.accepted?'已送達 Telegram':'送出狀態待確認，不重送')+' '+local(r.hit_ms).slice(5,19).replace('T',' ')));
-  const last=await dbq(db,"SELECT value FROM v43_meta WHERE key='intraday_last'").first();
+  const last=await dbq(db,"SELECT value FROM v43_meta WHERE key=?",chat?"member_intraday_last":"intraday_last").first();
   const health=await dbq(db,"SELECT value FROM v43_meta WHERE key='intraday_check'").first();
   return ['個人一次到價提醒｜'+await scheduleStatus(db),...(health?.value?[health.value]:[]),...lines,lines.length?'每股每方向一筆，新設定取代舊門檻。到價後需重新設定。列出監看中及最近觸價，共最多 30 筆。':'尚未設定提醒。',last?.value||'尚無排程查價紀錄。',guide,caveat].join('\n');
 }
-export async function intradayCommand(db,text,clock,fetcher){
+export async function intradayCommand(db,text,clock,fetcher,chat=null){
   const t=text.trim(),q=/^(?:\/price\s+|\/start\s+price_|\/stock\s+)?(\d{4})$/.exec(t);
   if(q)return quote(db,q[1],clock,fetcher);
-  if(t==='/alerts')return list(db);
+  if(t==='/alerts')return list(db,chat);
   const rm=/^\/unalert\s+(\d{4})(?:\s+(>=|<=|≥|≤))?$/.exec(t);
   if(rm){
-    const r=await (rm[2]?dbq(db,'DELETE FROM v43_alert WHERE code=? AND side=?',rm[1],/^(>=|≥)$/.test(rm[2])?'up':'down'):dbq(db,'DELETE FROM v43_alert WHERE code=?',rm[1])).run();
+    const r=await (chat?(rm[2]?dbq(db,'DELETE FROM v43_member_alert WHERE chat=? AND code=? AND side=?',chat,rm[1],/^(>=|≥)$/.test(rm[2])?'up':'down'):dbq(db,'DELETE FROM v43_member_alert WHERE chat=? AND code=?',chat,rm[1])):rm[2]?dbq(db,'DELETE FROM v43_alert WHERE code=? AND side=?',rm[1],/^(>=|≥)$/.test(rm[2])?'up':'down'):dbq(db,'DELETE FROM v43_alert WHERE code=?',rm[1])).run();
     return r.meta.changes?'已取消 '+rm[1]+' 的指定到價提醒。盤後監控不變。':'找不到該提醒，可用 /alerts 查看。';
   }
   const a=/^\/alert\s+(\d{4})\s*(>=|<=|≥|≤)\s*(\d{1,7}(?:\.\d{1,4})?)$/.exec(t);
@@ -117,41 +118,59 @@ export async function intradayCommand(db,text,clock,fetcher){
   const [,code,op,raw]=a,side=/^(>=|≥)$/.test(op)?'up':'down',target=Number(raw);
   const s=await listing(db,code,clock());
   if(!s)return '找不到已驗證代號，沒有新增提醒。';
-  const saved=await dbq(db,`INSERT INTO v43_alert(code,ex,side,target,created_ms,revision)
+  const saved=await (chat?dbq(db,`INSERT INTO v43_member_alert(chat,code,ex,side,target,created_ms,revision)
+    SELECT ?,?,?,?,?,?,? WHERE EXISTS (SELECT 1 FROM v43_member WHERE chat=?)
+    AND ((SELECT count(*) FROM v43_member_alert WHERE hit_ms IS NULL)<?
+    OR EXISTS (SELECT 1 FROM v43_member_alert WHERE chat=? AND code=? AND side=? AND hit_ms IS NULL))
+    ON CONFLICT(chat,code,side) DO UPDATE SET ex=excluded.ex,target=excluded.target,created_ms=excluded.created_ms,
+    revision=excluded.revision,hit_ms=NULL,accepted=0`,chat,code,s.ex,side,target,clock(),crypto.randomUUID(),chat,GUEST_ALERT_CAP,chat,code,side):dbq(db,`INSERT INTO v43_alert(code,ex,side,target,created_ms,revision)
     SELECT ?,?,?,?,?,? WHERE (SELECT count(*) FROM v43_alert WHERE hit_ms IS NULL)<?
     OR EXISTS (SELECT 1 FROM v43_alert WHERE code=? AND side=? AND hit_ms IS NULL)
     ON CONFLICT(code,side) DO UPDATE SET ex=excluded.ex,target=excluded.target,created_ms=excluded.created_ms,
-    revision=excluded.revision,hit_ms=NULL,accepted=0`,code,s.ex,side,target,clock(),crypto.randomUUID(),CAP,code,side).run();
-  if(!saved.meta.changes)return '監控上限 '+CAP+' 筆，可用 /alerts 查詢，/unalert '+code+' 取消。';
+    revision=excluded.revision,hit_ms=NULL,accepted=0`,code,s.ex,side,target,clock(),crypto.randomUUID(),CAP,code,side)).run();
+  if(!saved.meta.changes)return (chat?'免費測試會員共享到價提醒容量 ':'監控上限 ')+CAP+' 筆，可用 /alerts 查詢，/unalert '+code+' 取消。';
   return ['已設定一次提醒｜'+code+' '+signs[side]+' '+amount(target)+' 元',await scheduleStatus(db),'設定後的新成交符合條件就通知一次。/alerts 查詢，/unalert '+code+' 取消。',caveat].join('\n');
 }
 // A lease is the alert revision itself. Reconfiguration, cancellation and overlapping cron jobs
 // cannot reserve the same one-shot alert. Unknown Telegram delivery is not replayed.
-export async function checkAlerts(db,send,clock=Date.now,fetcher=fetch){
+export async function checkAlerts(db,send,clock=Date.now,fetcher=fetch,guests=false){
   if(!inSession(clock()))return;
-  const rows=(await dbq(db,`SELECT r.*,b.answer FROM v43_alert r JOIN v43_active a ON a.id=1
+  const table=guests?'v43_member_alert':'v43_alert';
+  const rows=(await dbq(db,`SELECT r.*,b.answer FROM ${table} r ${guests?'JOIN v43_member m ON m.chat=r.chat':''} JOIN v43_active a ON a.id=1
     JOIN v43_answers b ON b.snapshot=a.snapshot AND b.code=r.code WHERE r.hit_ms IS NULL LIMIT 16`).all()).results
     .filter(r=>r.answer.startsWith('台股 AI V4.2｜'+market[r.ex]+':'+r.code+' '));
   if(!rows.length)return;
   const stocks=[...new Map(rows.map(r=>[r.code,{code:r.code,ex:r.ex}])).values()];
   const body=await fetchTicks(stocks,fetcher),now=clock(),ticks=parseTicks(body,stocks,now);
   const status='上次排程 '+local(now).slice(0,19).replace('T',' ')+'｜取得有效成交 '+ticks.size+'/'+stocks.length+' 檔。';
-  await dbq(db,"INSERT OR REPLACE INTO v43_meta(key,value) VALUES('intraday_last',?)",status).run();
+  await dbq(db,"INSERT OR REPLACE INTO v43_meta(key,value) VALUES(?,?)",guests?"member_intraday_last":"intraday_last",guests?"會員排程最近檢查 "+local(now).slice(0,19).replace("T"," "):status).run();
   const hits=[];
   for(const r of rows){
     const tick=ticks.get(r.code);
     if(!tick||tick.at<r.created_ms||!inSession(clock())||clock()-tick.at>MAX_AGE)continue;
     if(!(r.side==='up'?tick.price>=r.target:tick.price<=r.target))continue;
-    const lock=await dbq(db,'UPDATE v43_alert SET hit_ms=? WHERE revision=? AND hit_ms IS NULL',tick.at,r.revision).run();
+    const lock=await dbq(db,'UPDATE '+table+' SET hit_ms=? WHERE revision=? AND hit_ms IS NULL',tick.at,r.revision).run();
     if(lock.meta.changes===1)hits.push({r,tick});
   }
   if(!hits.length)return;
   const fresh=hits.filter(x=>inSession(clock())&&clock()-x.tick.at<=MAX_AGE);
   // An expired quote before transmission has no uncertain delivery, so release that reservation.
   const expired=hits.filter(x=>!fresh.includes(x));
-  if(expired.length)await db.batch(expired.map(({r})=>dbq(db,'UPDATE v43_alert SET hit_ms=NULL WHERE revision=? AND accepted=0',r.revision)));
+  if(expired.length)await db.batch(expired.map(({r})=>dbq(db,'UPDATE '+table+' SET hit_ms=NULL WHERE revision=? AND accepted=0',r.revision)));
   if(!fresh.length)return;
-  const items=fresh.map(({r,tick})=>describe(tick)+'\n自訂條件 '+signs[r.side]+' '+amount(r.target)+' 元');
-  await send(['台股到價提醒｜證交所 MIS',...items,'僅為自訂價位提醒，可能延遲。無自動下單。/alerts 查看狀態。'].join('\n'));
-  await db.batch(fresh.map(({r})=>dbq(db,'UPDATE v43_alert SET accepted=1 WHERE revision=?',r.revision)));
+  const groups=new Map();
+  for(const x of fresh){const key=guests?x.r.chat:'';if(!groups.has(key))groups.set(key,[]);groups.get(key).push(x);}
+  for(const [chat,group] of groups){
+    if(guests&&!await member(db,chat))continue;
+    const liveGroup=group.filter(x=>inSession(clock())&&clock()-x.tick.at<=MAX_AGE);
+    const expiredGroup=group.filter(x=>!liveGroup.includes(x));
+    if(expiredGroup.length)await db.batch(expiredGroup.map(({r})=>dbq(db,'UPDATE '+table+' SET hit_ms=NULL WHERE revision=? AND accepted=0',r.revision)));
+    if(!liveGroup.length)continue;
+    const items=liveGroup.map(({r,tick})=>describe(tick)+'\n自訂條件 '+signs[r.side]+' '+amount(r.target)+' 元');
+    try{
+      const message=['台股到價提醒｜證交所 MIS',...items,'僅為自訂價位提醒，可能延遲。無自動下單。/alerts 查看狀態。'].join('\n');
+      if(guests)await send(message,chat);else await send(message);
+      await db.batch(liveGroup.map(({r})=>dbq(db,'UPDATE '+table+' SET accepted=1 WHERE revision=?',r.revision)));
+    }catch(e){if(!guests)throw e;/* uncertain send, do not retry or block other guests */}
+  }
 }

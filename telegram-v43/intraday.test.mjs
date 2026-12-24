@@ -152,3 +152,21 @@ test('MIS rejects redirects and never follows destinations outside the feed',asy
   assert.equal(f.replies.length,0);
   assert.match(await f.command('/alerts'),/監看中/);
 });
+
+
+test('member alert threshold, cancellation and delivery are scoped separately from owner and other member',async()=>{
+ const f=fixture();f.sql.exec("INSERT INTO v43_member(chat,joined_ms) VALUES('999',1),('888',2);");
+ const command=(text,chat)=>intradayCommand(f.db,text,()=>now-30000,f.fetcher,chat);
+ await f.command('/alert 2330 >= 110');
+ assert.match(await command('/alert 2330 >= 100','999'),/已設定一次/);
+ assert.match(await command('/alert 2330 >= 105','888'),/已設定一次/);
+ assert.match(await command('/alerts','999'),/100\.00/);
+ assert.doesNotMatch(await command('/alerts','999'),/105\.00|110\.00/);
+ const sent=[];
+ await checkAlerts(f.db,async(t,chat)=>sent.push({t,chat}),()=>now,f.fetcher,true);
+ assert.equal(sent.length,1);assert.equal(sent[0].chat,'999');
+ assert.match(sent[0].t,/100\.00/);assert.doesNotMatch(sent[0].t,/105\.00|110\.00/);
+ await command('/unalert 2330','999');
+ assert.match(await command('/alerts','888'),/105\.00/);
+ assert.match(await f.command('/alerts'),/110\.00/);
+});

@@ -149,3 +149,62 @@ test('adaptive top through private webhook and one daily push with comparison',a
  assert.equal(await D.notifyAdaptive(f.api,f.snap,tg,f.env,d),false);
  assert.equal(sent.length,1);assert.match(sent[0],/策略切換：A → E/);assert.match(sent[0],/新進榜：上市:2356/);assert.match(sent[0],/移出榜：上市:1234/);
 });
+
+
+test('single-use invitations, independent lists, admin-only commands, revoke, expiry and no owner data mutation',async()=>{
+ const {handle}=await import('./worker.mjs'),f=fixture();await f.ready();
+ let id=100;const msg=async(t,chat=123,opts=f.opts)=>{const n=f.replies.length;await handle(f.update(id++,t,chat),f.env,opts);return f.replies.length>n?f.replies.at(-1):null;};
+ await msg('/watch 2356:short');
+ assert.match((await msg('/start',999)).text,/邀請制/);
+ assert.equal(await msg('/top',999),null);
+ const link=async()=>{const r=await msg('/invite');return r.text.match(/start=(invite_[a-f0-9]{32})/)[1];};
+ const a=await link(),b=await link();
+ assert.equal(f.sql.prepare('SELECT hash FROM v43_invite LIMIT 1').get().hash.length,64);
+ assert.match((await msg('/start '+a,999)).text,/已啟用/);
+ assert.match((await msg('/start '+a,888)).text,/無效/);
+ assert.match((await msg('/start '+b,888)).text,/已啟用/);
+ assert.match((await msg('/list',999)).text,/沒有賣出監控/);
+ assert.match((await msg('/watch 2356:swing',999)).text,/波段/);
+ assert.match((await msg('/list',888)).text,/沒有賣出監控/);
+ assert.doesNotMatch((await msg('/members',999)).text,/888|999|免費測試會員/);
+ assert.match((await msg('/list')).text,/2356｜短線/);
+ assert.match((await msg('/list',999)).text,/2356｜波段/);
+ await msg('/resetwatch',999);assert.match((await msg('/list')).text,/短線/);
+ assert.equal((await msg('/status',888)).chat_id,'888');
+ assert.match((await msg('/members')).text,/2\/5/);
+ await msg('/watch 2356:swing',999);
+ await msg('/revoke 999');assert.equal(await msg('/list',999),null);
+ assert.equal(f.sql.prepare("SELECT count(*) n FROM v43_member_watch WHERE chat='999'").get().n,0);
+ assert.match((await msg('/start '+a,999)).text,/無效/);
+ await msg('/stop',888);assert.equal(f.sql.prepare('SELECT count(*) n FROM v43_member').get().n,0);
+ const c=await link();f.sql.prepare('UPDATE v43_invite SET expires_ms=? WHERE claimed_by IS NULL').run(now-1);
+ assert.match((await msg('/start '+c,777)).text,/過期/);
+ assert.equal((await handle(new Request('https://example.test/internal/members-check'),f.env,f.opts)).status,403);
+ assert.deepEqual(await (await handle(new Request('https://example.test/internal/members-check',{headers:{authorization:'Bearer internal-secret'}}),f.env,f.opts)).json(),{inviteOnly:true,isolated:true});
+});
+
+test('member daily and risk pushes are isolated, date gated and deduplicated',async()=>{
+ const f=fixture(),day='2026-12-21';f.snap.date=day;f.snap.extras={adaptive:{date:day,fresh:true,answer:'V6.2 新日報'}};
+ await f.ready();f.sql.exec("INSERT INTO v43_member(chat,joined_ms) VALUES('999',1),('888',2); INSERT INTO v43_member_watch VALUES('999','2356','swing');");
+ const data={v30:{engineVersion:30,date:day,complete:true,riskAsOf:day,modes:{short:{rows:[]},swing:{rows:[]}}},v33:{engineVersion:33,date:day,complete:true,rows:[{id:'上市:2356',p:100,name:'測試股',modes:{swing:{coverage:100,risk:90,action:'exit',why:['測試']}}}]},v37:{engineVersion:37,date:day,complete:true,dataQuality:{officialCorporateActions:true},rows:[]}};
+ const sent=[],tg=async(_,p)=>sent.push(p);
+ await D.notifyMembers(f.api,f.snap,data,tg,f.env,day);
+ assert.deepEqual(sent.filter(x=>/新日報/.test(x.text)).map(x=>x.chat_id).sort(),['888','999']);
+ assert.deepEqual(sent.filter(x=>/賣出風險/.test(x.text)).map(x=>x.chat_id),['999']);
+ assert.ok(sent.every(x=>x.chat_id!=='123'));
+ await D.notifyMembers(f.api,f.snap,data,tg,f.env,day);
+ assert.equal(sent.length,3);
+});
+
+test('trial enforces five seats, cancels unused invitations, and protects an owner from self-revocation',async()=>{
+ const {handle}=await import('./worker.mjs'),f=fixture();await f.ready();let id=200;
+ const msg=async(t,chat=123)=>{await handle(f.update(id++,t,chat),f.env,f.opts);return f.replies.at(-1).text;};
+ const token=async()=> (await msg('/invite')).match(/start=(invite_[a-f0-9]{32})/)[1];
+ const unused=await token();await msg('/cancelinvites');
+ assert.match(await msg('/start '+unused,888),/無效/);
+ for(let i=0;i<5;i++){const code=await token();assert.match(await msg('/start '+code,800+i),/已啟用/);}
+ assert.match(await msg('/members'),/5\/5/);
+ assert.match(await msg('/invite'),/已滿/);
+ assert.match(await msg('/revoke 123'),/無法移除管理員/);
+ await msg('/revoke 800');assert.match(await msg('/start '+await token(),900),/已啟用/);
+});

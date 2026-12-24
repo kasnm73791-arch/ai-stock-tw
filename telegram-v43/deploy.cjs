@@ -4,7 +4,9 @@ const fs=require('node:fs'),crypto=require('node:crypto');
 const Q=require('../telegram-v42/query.cjs'),S=require('../telegram-v42/state.cjs'),V=require('../telegram-v41/notify.cjs'),B=require('./bridge.cjs');
 const O=require('./observations.cjs'),A=require('./adaptive.cjs'),N=require('./v62.cjs');
 const NAME='ai-stock-tw-telegram-v43';
+const {MEMBER_SCHEMA}=require('./members.mjs');
 const SCHEMA=[
+ ...MEMBER_SCHEMA,
  "CREATE TABLE IF NOT EXISTS v43_alert(code TEXT NOT NULL,ex TEXT NOT NULL CHECK(ex IN ('tse','otc')),side TEXT NOT NULL CHECK(side IN ('up','down')),target REAL NOT NULL CHECK(target>0),created_ms INTEGER NOT NULL,revision TEXT NOT NULL UNIQUE,hit_ms INTEGER,accepted INTEGER NOT NULL DEFAULT 0,PRIMARY KEY(code,side))",
  'CREATE TABLE IF NOT EXISTS v43_answers(snapshot TEXT NOT NULL,code TEXT NOT NULL,answer TEXT NOT NULL,PRIMARY KEY(snapshot,code))',
  'CREATE TABLE IF NOT EXISTS v43_active(id INTEGER PRIMARY KEY CHECK(id=1),snapshot TEXT NOT NULL,trade_date TEXT NOT NULL,generated_at TEXT NOT NULL,status TEXT NOT NULL,top TEXT NOT NULL,row_count INTEGER NOT NULL)',
@@ -155,13 +157,53 @@ async function verifyTop(sql,snapshot,origin,iSecret,fetcher=fetch){
   if(!response.ok||x.ready!==true||x.v62!==true||x.date!==(expected.date||null))throw Error('V4.3 /top 日期驗證失敗，暫停推播');
   console.log('V6.2 /top 已核對快照與日期 '+(x.date||'無有效資料'));
 }
-async function deliver(sql,snapshot,tg,e,origin,iSecret){
+// Each member has a separate risk state in D1. No chat IDs or watchlists are
+// persisted to a public branch. Reserve before sending, never replay ambiguous sends.
+async function notifyMembers(sql,snapshot,data,tg,e,today=V.taipei()){
+  const [[active],members]=await (async()=>{const r=await sql([stmt('SELECT snapshot FROM v43_active WHERE id=1'),stmt('SELECT chat,joined_ms,state,daily_date FROM v43_member ORDER BY joined_ms LIMIT 5')]);return [r[0].results||[],r[1].results||[]];})();
+  if(active?.snapshot!==snapshot.id)return;
+  const x=snapshot.extras?.adaptive;
+  for(const m of members){
+    if(!/^[1-9]\d{0,15}$/.test(m.chat)||m.chat===e.TELEGRAM_CHAT_ID)continue;
+    try{
+      if(x?.fresh&&x.date===today&&snapshot.date===today&&m.daily_date<today){
+        const reserve=await sql([stmt('UPDATE v43_member SET daily_date=? WHERE chat=? AND joined_ms=? AND daily_date<? AND EXISTS (SELECT 1 FROM v43_active WHERE id=1 AND snapshot=?)',today,m.chat,m.joined_ms,today,snapshot.id)]);
+        if(Number(reserve[0]?.meta?.changes)===1){try{await tg('sendMessage',{chat_id:m.chat,text:x.answer.slice(0,3900)});}catch{/* uncertain, do not resend */}}
+      }
+      if(!V.validData(data,today))continue;
+      const list=await sql([stmt('SELECT code,mode FROM v43_member_watch WHERE chat=? ORDER BY code,mode',m.chat)]);
+      const watch=list[0]?.results||[];
+      if(watch.length>50||watch.some(r=>!/^\d{4}$/.test(r.code)||!['short','swing','long60','long120'].includes(r.mode)))continue;
+      const prev=m.state?V.checkState(JSON.parse(m.state)):V.emptyState();
+      const p=V.plan(V.collect(data,today,watch),prev,today,e.TELEGRAM_BOT_TOKEN+':'+m.chat);
+      if(!p)continue;
+      let old=m.state;
+      const reserve={version:1,date:today,active:{...prev.active},sent:{...p.final.sent}};
+      const save=async state=>{
+        const value=JSON.stringify(state);
+        const r=await sql([stmt('UPDATE v43_member SET state=? WHERE chat=? AND joined_ms=? AND state=?',value,m.chat,m.joined_ms,old)]);
+        if(Number(r[0]?.meta?.changes)!==1)return false;
+        old=value;return true;
+      };
+      let current=true;
+      for(const batch of V.batches(p.events,today)){
+        for(const ev of batch.events){reserve.sent[ev.hash]=ev.level;reserve.active[ev.hash]=Math.max(reserve.active[ev.hash]||0,ev.level);}
+        if(!await save(reserve)){current=false;break;}
+        try{await tg('sendMessage',{chat_id:m.chat,text:batch.text});}catch{/* uncertain, preserve reservation */}
+      }
+      p.final.sent={...reserve.sent};
+      if(current&&JSON.stringify(p.final)!==old)await save(p.final);
+    }catch{/* isolate a broken or revoked member; never log private data */}
+  }
+}
+async function deliver(sql,snapshot,tg,e,origin,iSecret,data){
   await verifyTop(sql,snapshot,origin,iSecret);
   const health=await sql([stmt("SELECT value FROM v43_meta WHERE key='intraday_check'")]);
   const value=health[0]?.results?.[0]?.value;
   if(typeof value==='string'&&/^盤中來源實測 [0-9: -]+｜有效成交 [012]\/2$/.test(value))console.log(value);
   await notifyReplay(sql,snapshot,tg,e);
   await notifyAdaptive(sql,snapshot,tg,e);
+  if(data)await notifyMembers(sql,snapshot,data,tg,e);
 }
 // Preserve any triggers already installed and keep price alerts independent of nightly delivery.
 // One Worker trigger, Taipei weekdays; the Worker further checks session and the actual trade date.
@@ -223,12 +265,13 @@ async function run(mode,e=process.env){
   await migrate(sql,e,mode==='deploy'&&!info.url);
   await syncSnapshot(sql,snapshot);
   console.log('V4.3 已驗證並同步 '+snapshot.rows.length+' 檔盤後個股快照（'+snapshot.date+'）');
-  if(mode==='sync'){await deliver(sql,snapshot,tg,e,origin,B.derive(e.TELEGRAM_BOT_TOKEN,'internal'));return;}
+  if(mode==='sync'){await deliver(sql,snapshot,tg,e,origin,B.derive(e.TELEGRAM_BOT_TOKEN,'internal'),data);return;}
   const wSecret=B.derive(e.TELEGRAM_BOT_TOKEN,'webhook'),iSecret=B.derive(e.TELEGRAM_BOT_TOKEN,'internal');
   const metadata={main_module:'worker.mjs',compatibility_date:'2025-12-01',bindings:[{name:'DB',type:'d1',id},...Object.entries({TELEGRAM_BOT_TOKEN:e.TELEGRAM_BOT_TOKEN,TELEGRAM_CHAT_ID:e.TELEGRAM_CHAT_ID,WEBHOOK_SECRET:wSecret,INTERNAL_SECRET:iSecret}).map(([name,text])=>({name,type:'secret_text',text}))]};
   // Cloudflare upload metadata uses id for a D1 binding, not Wrangler's database_id.
   const form=new FormData();form.append('metadata',new Blob([JSON.stringify(metadata)],{type:'application/json'}),'metadata.json');form.append('worker.mjs',new Blob([fs.readFileSync(__dirname+'/worker.mjs')],{type:'application/javascript+module'}),'worker.mjs');
   form.append('intraday.mjs',new Blob([fs.readFileSync(__dirname+'/intraday.mjs')],{type:'application/javascript+module'}),'intraday.mjs');
+  form.append('members.mjs',new Blob([fs.readFileSync(__dirname+'/members.mjs')],{type:'application/javascript+module'}),'members.mjs');
   await api('PUT','/workers/scripts/'+NAME,form);
   await api('POST','/workers/scripts/'+NAME+'/subdomain',{enabled:true,previews_enabled:false});
   let ready=false;for(let i=0;i<6&&!ready;i++){try{const r=await fetch(origin+'/health',{signal:AbortSignal.timeout(10000),redirect:'error'});const j=await r.json();ready=r.ok&&j.version==='4.3'&&j.ready===true&&j.observationCommands===true;}catch{}if(!ready)await new Promise(r=>setTimeout(r,3000));}
@@ -241,7 +284,8 @@ async function run(mode,e=process.env){
       const opts={headers:{authorization:'Bearer '+iSecret},signal:AbortSignal.timeout(10000),redirect:'error'};
       const exact=await fetch(origin+'/internal/v62-check',opts),x=await exact.json();
       const obs=await fetch(origin+'/internal/observation-check',opts),c=await obs.json();
-      lastChecks={v62:exact.ok&&x.v62===true,activeDate:x.date===(snapshot.extras.adaptive.date||null),legacyTop34:c.top34===true,legacyTop40:c.top===true,adaptive:c.adaptive===true,hold49Removed:c.hold49Removed===true};
+      const mem=await fetch(origin+'/internal/members-check',opts),m=await mem.json();
+      lastChecks={members:mem.ok&&m.inviteOnly===true&&m.isolated===true,v62:exact.ok&&x.v62===true,activeDate:x.date===(snapshot.extras.adaptive.date||null),legacyTop34:c.top34===true,legacyTop40:c.top===true,adaptive:c.adaptive===true,hold49Removed:c.hold49Removed===true};
       checked=obs.ok&&Object.values(lastChecks).every(Boolean);
     }catch{}
     if(!checked)await new Promise(r=>setTimeout(r,4000));
@@ -252,9 +296,10 @@ async function run(mode,e=process.env){
   const result=await tg('setWebhook',{url,secret_token:wSecret,allowed_updates:['message'],drop_pending_updates:false,max_connections:1});
   if(result!==true||(await tg('getWebhookInfo',{}))?.url!==url)throw Error('V4.3 Webhook 未驗證；請檢查部署');
   console.log('V4.3 Webhook 已確認；V4.2 輪詢自動略過');
-  if(info.url)await deliver(sql,snapshot,tg,e,origin,iSecret);
+  if(info.url)await deliver(sql,snapshot,tg,e,origin,iSecret,data);
   await registerPriceAlerts(api,sql,origin,iSecret);
   if(!info.url)await tg('sendMessage',{chat_id:e.TELEGRAM_CHAT_ID,text:'✅ V4.3 即時回覆 Webhook 已啟用。請輸入 /status、2356 或 /top 測試。行情為最新同步盤後資料，並非即時行情。此訊息不是股票訊號。'});
 }
 if(require.main===module)run(process.argv[2]||'deploy').catch(err=>{console.error(/^(V4\.3 |Telegram |TELEGRAM_|V4\.2 |觀察清單)/.test(err.message)?err.message:'V4.3 部署/同步失敗；請檢查設定');process.exitCode=1;});
-module.exports={registerPriceAlerts,SCHEMA,buildSnapshot,syncSnapshot,sqlClient,migrate,momentumTop,notifyAdaptive,notifyReplay,verifyTop};
+module.exports={notifyMembers,registerPriceAlerts,SCHEMA,buildSnapshot,syncSnapshot,sqlClient,migrate,momentumTop,notifyAdaptive,notifyReplay,verifyTop};
+
