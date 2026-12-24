@@ -44,7 +44,7 @@ async function fetchTicks(stocks,fetcher,info={}){
   if(!stocks.length||stocks.length>CAP||stocks.some(s=>!/^\d{4}$/.test(s.code)||!Object.hasOwn(market,s.ex)))return null;
   try{
     const url=FEED+'?ex_ch='+stocks.map(symbol).join('%7C')+'&json=1&delay=0';
-    const res=await fetcher(url,{redirect:'error',headers:{Accept:'application/json'},signal:AbortSignal.timeout(5500)});
+    const res=await fetcher(url,{redirect:'manual',headers:{Accept:'application/json'},signal:AbortSignal.timeout(5500)});
     info.http=res.status;
     if(!res.ok||Number(res.headers?.get('content-length'))>200000)return null;
     const text=await res.text();

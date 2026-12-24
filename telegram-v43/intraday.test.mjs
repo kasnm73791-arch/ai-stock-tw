@@ -28,7 +28,7 @@ function fixture(){
  const fetcher=async(url,opts)=>{
    if(url.startsWith('https://mis.twse.com.tw/')){
      requests.push(url);
-     assert.equal(opts.redirect,'error');
+     assert.equal(opts.redirect,'manual');
      assert.equal(opts.headers.authorization,undefined);
      return response();
    }
@@ -138,4 +138,17 @@ test('first-session check stores only a count, stops on success and never create
   const text=await f.command('/alerts',at);
   assert.match(text,/有效成交 2\/2/);assert.doesNotMatch(text,/100\.5/);
   assert.equal(f.sql.prepare('SELECT count(*) AS n FROM v43_alert').get().n,0);
+});
+test('MIS rejects redirects and never follows destinations outside the feed',async()=>{
+  const f=fixture();
+  await f.command('/alert 2330 >= 90');
+  let requests=0;
+  await f.run(undefined,async (url,opts)=>{
+    requests++;
+    assert.equal(opts.redirect,'manual');
+    return new Response(JSON.stringify(body(row)),{status:302,headers:{location:'https://example.invalid'}});
+  });
+  assert.equal(requests,1);
+  assert.equal(f.replies.length,0);
+  assert.match(await f.command('/alerts'),/監看中/);
 });
