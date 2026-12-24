@@ -62,7 +62,8 @@ def save(state_path, state):
     state_path.write_text(json.dumps(state,ensure_ascii=False,indent=2)+'\n')
     repo=state_path.parent.parent.parent
     subprocess.run(['git','-C',str(repo),'add',str(state_path.resolve())],check=True)
-    subprocess.run(['git','-C',str(repo),'commit','-m','Record daily ranking notification '+state['date']],check=True)
+    label = 'Record Top 10 follow-up ' if state_path.name == 'watch20.json' else 'Record daily ranking notification '
+    subprocess.run(['git','-C',str(repo),'commit','-m',label+state['date']],check=True)
     subprocess.run(['git','-C',str(repo),'push','origin','HEAD:refs/heads/'+BRANCH],check=True)
 def send(msg):
     token=os.environ.get('TELEGRAM_BOT_TOKEN','')
@@ -105,4 +106,15 @@ def main(root,state_path):
     save(state_path,state)
     if outcome!='sent': raise RuntimeError('Delivery uncertain; reservation prevents duplicates')
     print('Telegram accepted ranking changes for '+date)
-if __name__=='__main__': main(Path(sys.argv[1]).resolve(),Path(sys.argv[2]).resolve())
+def run_all(root, state_path):
+    # Independent checkpoints. A missing V3.8 list or an already-sent daily
+    # comparison must not suppress fresh follow-up signals, and vice versa.
+    try:
+        main(root, state_path)
+    finally:
+        import watch20
+        watch20.main(root, state_path, save, send)
+
+
+if __name__ == '__main__':
+    run_all(Path(sys.argv[1]).resolve(), Path(sys.argv[2]).resolve())
