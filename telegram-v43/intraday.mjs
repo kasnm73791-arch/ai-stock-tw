@@ -40,22 +40,32 @@ export function parseTicks(body,stocks,now){
   }
   return out;
 }
-async function fetchTicks(stocks,fetcher){
+async function fetchTicks(stocks,fetcher,info={}){
   if(!stocks.length||stocks.length>CAP||stocks.some(s=>!/^\d{4}$/.test(s.code)||!Object.hasOwn(market,s.ex)))return null;
   try{
     const url=FEED+'?ex_ch='+stocks.map(symbol).join('%7C')+'&json=1&delay=0';
     const res=await fetcher(url,{redirect:'error',headers:{Accept:'application/json'},signal:AbortSignal.timeout(5500)});
+    info.http=res.status;
     if(!res.ok||Number(res.headers?.get('content-length'))>200000)return null;
     const text=await res.text();
-    return text.length<=200000?JSON.parse(text):null;
-  }catch{return null;}
+    if(text.length>200000)return null;
+    info.kind=/^\s*[{]/.test(text)?'json':/^\s*</.test(text)?'markup':'other';
+    const data=JSON.parse(text);
+    info.rc=/^\d{4}$/.test(data?.rtcode)?String(data.rtcode):'other';
+    info.rows=Array.isArray(data?.msgArray)?data.msgArray.length:null;
+    return data;
+  }catch(e){
+    info.error=['AbortError','TimeoutError','SyntaxError','TypeError'].includes(e.name)?e.name:'unavailable';
+    return null;
+  }
 }
 // Authenticated, non-price diagnostic. Uses only two fixed test symbols, never the private watchlist.
 export async function probe(fetcher){
   const stocks=[{code:'2330',ex:'tse'},{code:'6488',ex:'otc'}];
-  const body=await fetchTicks(stocks,fetcher);
+  const info={};
+  const body=await fetchTicks(stocks,fetcher,info);
   const shape=s=>body?.rtcode==='0000'&&Array.isArray(body.msgArray)&&body.msgArray.some(r=>matches(r,s)&&/^\d{8}$/.test(r.d));
-  return {privateQuotes:true,tse:shape(stocks[0]),otc:shape(stocks[1]),fresh:parseTicks(body,stocks,Date.now()).size};
+  return {privateQuotes:true,info,tse:shape(stocks[0]),otc:shape(stocks[1]),fresh:parseTicks(body,stocks,Date.now()).size};
 }
 // Check the first live session privately; store only the outcome, never quote data.
 // Stop on success or after the initial deployment window. No alerts are created by this check.

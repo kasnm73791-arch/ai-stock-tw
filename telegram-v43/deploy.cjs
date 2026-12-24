@@ -186,6 +186,7 @@ async function registerPriceAlerts(api,sql,origin,secret,fetcher=fetch){
     const x=await res.json();
     if(!res.ok||x.privateQuotes!==true||x.alerts!==true)throw Error('probe');
     console.log('Private intraday route active and /alerts checked. MIS response shape only '+JSON.stringify({tse:x.tse===true,otc:x.otc===true,fresh:x.fresh===2}));
+    console.log('MIS transport, no prices or account data',JSON.stringify(x.info||{}));
     if(!x.tse||!x.otc)console.log('::warning::MIS reachability not confirmed. Do not assume live quotes.');
   }catch{console.log('::warning::Private intraday probe not verified');}
 }
