@@ -44,7 +44,7 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
-      - run: node --test telegram-v41/notify.test.cjs telegram-v42/query.test.cjs telegram-v43/worker.test.cjs telegram-v43/v62.test.cjs
+      - run: node --test telegram-v41/notify.test.cjs telegram-v42/query.test.cjs telegram-v43/worker.test.cjs telegram-v43/v62.test.cjs telegram-v43/intraday.test.mjs
   deploy_sync:
     # Only tested trusted main pushes may publish code. Daily runs still sync data only.
     needs: verify
@@ -82,10 +82,11 @@ jobs:
             /data/research-web/market.json
             /data/v62/latest.json
             /data/v62/status.json
+            /data/v62/replay/2026-12-23.json
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
-      - run: node --test telegram-v41/notify.test.cjs telegram-v42/query.test.cjs telegram-v43/worker.test.cjs telegram-v43/v62.test.cjs
+      - run: node --test telegram-v41/notify.test.cjs telegram-v42/query.test.cjs telegram-v43/worker.test.cjs telegram-v43/v62.test.cjs telegram-v43/intraday.test.mjs
       - name: Deploy or refresh private Worker
         env:
           MODE: ${{ github.event_name == 'push' && 'deploy' || inputs.mode || 'sync' }}
@@ -95,4 +96,3 @@ jobs:
           TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
           TELEGRAM_WATCHLIST: ${{ secrets.TELEGRAM_WATCHLIST }}
         run: node telegram-v43/deploy.cjs "$MODE"
-

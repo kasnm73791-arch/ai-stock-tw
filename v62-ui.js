@@ -5,9 +5,10 @@ const ev=e=>({trigger:'熔斷啟動',recover_defense:'恢復熊市保守策略',
 function stats(id,rows){const a=$(id);a.replaceChildren();for(const [k,v,c] of rows){const x=el('div',null,'stat');x.append(el('span',k),el('strong',v,c));a.append(x);}}
 function table(id,heads,rows){const t=$(id);t.replaceChildren();const h=el('tr');for(const v of heads)h.append(el('th',v));const thead=el('thead');thead.append(h);t.append(thead);const b=el('tbody');for(const a of rows){const r=el('tr');for(const x of a)r.append(el('td',x));b.append(r);}t.append(b);}
 function render(v,st){
- if(v?.version!=='6.2'||v.complete!==true||v.paperOnly!==true)throw Error('V6.2 快照尚未驗證');
- const today=tdy(),m=v.market,s=v.strategy,ref=v.reference,p=v.paper,h=v.historical,verified=st?.ok===true&&st.date===v.date&&st.requested===v.date&&v.date===today;
- $('status').className='panel'+(verified?'':' alert');$('status').textContent=(verified?'已確認本日盤後資料':'僅供最近有效盤後觀察；今日尚未確認／休市')+'｜資料日期 '+v.date+'｜'+v.source.quotes+' 檔';
+ if(v?.version!=='6.2'||v.complete!==true||v.paperOnly!==true||v.source?.actionsThrough!==v.date||v.source?.indexDate!==v.date||v.date>tdy())throw Error('V6.2 快照尚未驗證');
+ const today=tdy(),m=v.market,s=v.strategy,ref=v.reference,p=v.paper,h=v.historical,matched=st?.version==='6.2'&&st.ok===true&&st.date===v.date&&st.requested===v.date,verified=matched&&v.date===today;
+ $('status').className='panel'+(verified?'':' alert');$('status').textContent=(verified?'今日盤後已驗證':matched?'最近有效盤後資料，今日尚未更新或休市':'更新未通過驗證，暫停新訊號')+'｜資料日期 '+v.date+'｜'+v.source.quotes+' 檔';
+ renderQuick(v.ranks);
  stats('market',[['五級市場',m.label],['距252日高點',pct(m.drawdown)],['自動選股策略',group(s.group)],['模擬曝險上限',pct(s.cap)]]);
  $('reason').textContent=(s.locked?'🔴 熔斷中':s.recovered?'🟢 保守策略已恢復':'依市場自動運作')+'｜'+s.reason+'｜'+(s.cap?s.horizon+'交易日持有上限':'禁止新部位')+'｜加權指數 '+m.close.toLocaleString('zh-TW');
  const levels=[['strong','強勢牛市','60%','進攻型'],['mild','溫和牛市','42%','進攻型'],['range','震盪整理','20%','保守型'],['weak','弱勢熊市','20%','保守型'],['extreme','極端熊市','0%','現金']];$('tiers').replaceChildren();
@@ -24,4 +25,34 @@ function render(v,st){
  const e=$('events');e.replaceChildren();if(!v.events.length)e.append(el('p','部署後尚無新熔斷或恢復事件。'));else for(const x of v.events.slice(-10).reverse())e.append(el('p',x.signalDate+'｜'+ev(x)));
 }
 async function refresh(){try{const get=p=>fetch(p+'?t='+Date.now(),{cache:'no-store'}).then(r=>{if(!r.ok)throw Error(r.status);return r.json()});const [v,s]=await Promise.allSettled([get('./data/v62/latest.json'),get('./data/v62/status.json')]);if(v.status!=='fulfilled')throw Error('尚無V6.2有效快照');render(v.value,s.status==='fulfilled'?s.value:null);}catch(e){$('status').className='panel alert';$('status').textContent='V6.2 資料暫停：'+e.message+'。不發出新訊號。';}}
+// Only the owner can obtain quotes or activate a reminder in Telegram.
+const bot='https://t.me/AIStockAlertV41_bot',validCode=s=>/^[0-9]{4}$/.test(s);
+function updateCommand(){
+ const code=$('symbol').value.trim(),price=$('level').value.trim(),ok=validCode(code);
+ $('askPrice').href=bot+(ok?'?start=price_'+code:'');
+ $('askPrice').textContent=ok?'查 '+code+' 盤中價':'開啟機器人';
+ const valid=ok&&/^[0-9]{1,7}(?:[.][0-9]{1,4})?$/.test(price)&&Number(price)>0;
+ $('command').hidden=!valid;
+ $('command').textContent=valid?'/alert '+code+($('direction').value==='up'?' >= ':' <= ')+price:'';
+ $('copied').textContent='請將指令貼到私人機器人並送出，收到設定確認後才生效。';
+}
+function renderQuick(rows){
+ const group=$('quick');group.replaceChildren();
+ for(const r of rows){
+   const code=r.id.split(':')[1];if(!validCode(code))continue;
+   const b=el('button',code+' '+r.name);b.type='button';
+   b.addEventListener('click',()=>{$('symbol').value=code;updateCommand();$('askPrice').focus();});
+   group.append(b);
+ }
+}
+for(const id of ['symbol','level','direction'])$(id).addEventListener('input',updateCommand);
+$('alertForm').addEventListener('submit',async e=>{
+ e.preventDefault();updateCommand();
+ if(!validCode($('symbol').value.trim())){$('symbol').reportValidity();$('symbol').focus();return;}
+ const cmd=$('command').textContent;
+ if(!cmd){$('copied').textContent='請輸入大於零的價位，最多四位小數。';return;}
+ try{await navigator.clipboard.writeText(cmd);$('copied').textContent='已複製。請在 Telegram 貼上並送出，收到確認後才會啟用。';}
+ catch{$('copied').textContent='請長按上方指令複製，再貼到 Telegram 送出。';}
+});
+updateCommand();
 $('refresh').addEventListener('click',refresh);refresh();

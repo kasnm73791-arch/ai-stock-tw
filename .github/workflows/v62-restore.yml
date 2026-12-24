@@ -1,12 +1,5 @@
 name: Verify and restore V6.2 close
 on:
-  push:
-    branches: [main]
-    paths:
-      - '.github/workflows/v62-restore.yml'
-      - 'research-web/replay-v62.cjs'
-      - 'v62.html'
-      - 'v62-ui.js'
   workflow_dispatch:
 
 permissions:

@@ -5,6 +5,7 @@ const Q=require('../telegram-v42/query.cjs'),S=require('../telegram-v42/state.cj
 const O=require('./observations.cjs'),A=require('./adaptive.cjs'),N=require('./v62.cjs');
 const NAME='ai-stock-tw-telegram-v43';
 const SCHEMA=[
+ "CREATE TABLE IF NOT EXISTS v43_alert(code TEXT NOT NULL,ex TEXT NOT NULL CHECK(ex IN ('tse','otc')),side TEXT NOT NULL CHECK(side IN ('up','down')),target REAL NOT NULL CHECK(target>0),created_ms INTEGER NOT NULL,revision TEXT NOT NULL UNIQUE,hit_ms INTEGER,accepted INTEGER NOT NULL DEFAULT 0,PRIMARY KEY(code,side))",
  'CREATE TABLE IF NOT EXISTS v43_answers(snapshot TEXT NOT NULL,code TEXT NOT NULL,answer TEXT NOT NULL,PRIMARY KEY(snapshot,code))',
  'CREATE TABLE IF NOT EXISTS v43_active(id INTEGER PRIMARY KEY CHECK(id=1),snapshot TEXT NOT NULL,trade_date TEXT NOT NULL,generated_at TEXT NOT NULL,status TEXT NOT NULL,top TEXT NOT NULL,row_count INTEGER NOT NULL)',
  'CREATE TABLE IF NOT EXISTS v43_extra(snapshot TEXT NOT NULL,kind TEXT NOT NULL,trade_date TEXT,answer TEXT NOT NULL,PRIMARY KEY(snapshot,kind))',
@@ -38,7 +39,11 @@ function buildSnapshot(data,today,minimum=500){
   const codes=v.rows.filter(r=>/^(上市|上櫃):\d{4}$/.test(r?.id)).map(r=>r.id.slice(-4));
   const count=new Map();for(const c of codes)count.set(c,(count.get(c)||0)+1);const unique=[...count].filter(([,n])=>n===1).map(([c])=>c);
   if(unique.length<minimum)throw Error('V4.3 市場資料覆蓋不足；保留原有快照');
-  return {id:crypto.randomUUID(),date:v.date,at:new Date().toISOString(),rows:unique.map(code=>({code,answer:Q.quote(data,today,code)})),status:Q.status(data,today,[]),top:momentumTop(data.v40,today),extras:{top34:O.qualityTop(data.v34,today,v.date,data.v30),adaptive:Object.hasOwn(data,'v62')?N.build(data.v62,data.v62Status,today,v.date):A.build(data.research,data.researchStatus,data.market,today,v.date)}};
+  let adaptive=Object.hasOwn(data,'v62')?N.build(data.v62,data.v62Status,today,v.date):A.build(data.research,data.researchStatus,data.market,today,v.date);
+  const replay=v.date>=N.REPLAY_DATE?N.replay(data.v62Replay,today):null;
+  // A repaired close may advance /top, but it must never displace a newer report.
+  if(replay&&(!adaptive.date||adaptive.date<replay.date))adaptive=replay;
+  return {id:crypto.randomUUID(),date:v.date,at:new Date().toISOString(),rows:unique.map(code=>({code,answer:Q.quote(data,today,code)})),status:Q.status(data,today,[]),top:momentumTop(data.v40,today),extras:{top34:O.qualityTop(data.v34,today,v.date,data.v30),adaptive},replay};
 }
 function cloud(e,fetcher=fetch){
   if(!/^[a-f0-9]{32}$/i.test(e.CLOUDFLARE_ACCOUNT_ID||''))throw Error('V4.3 Cloudflare Account ID 格式錯誤');
@@ -71,7 +76,13 @@ async function syncSnapshot(sql,s){
     const x=extra;
     await sql([stmt('INSERT INTO v43_extra(snapshot,kind,trade_date,answer) VALUES(?,?,?,?)',s.id,kind,x.date||'',x.answer)]);
   }
-  await sql([stmt('INSERT INTO v43_active(id,snapshot,trade_date,generated_at,status,top,row_count) VALUES(1,?,?,?,?,?,?) ON CONFLICT(id) DO UPDATE SET snapshot=excluded.snapshot,trade_date=excluded.trade_date,generated_at=excluded.generated_at,status=excluded.status,top=excluded.top,row_count=excluded.row_count WHERE excluded.trade_date>=v43_active.trade_date AND excluded.generated_at>=v43_active.generated_at',s.id,s.date,s.at,s.status,s.top,s.rows.length)]);
+  await sql([stmt(`INSERT INTO v43_active(id,snapshot,trade_date,generated_at,status,top,row_count)
+    VALUES(1,?,?,?,?,?,?) ON CONFLICT(id) DO UPDATE SET snapshot=excluded.snapshot,
+    trade_date=excluded.trade_date,generated_at=excluded.generated_at,status=excluded.status,
+    top=excluded.top,row_count=excluded.row_count
+    WHERE excluded.trade_date>=v43_active.trade_date AND excluded.generated_at>=v43_active.generated_at
+    AND NOT EXISTS (SELECT 1 FROM v43_extra e WHERE e.snapshot=v43_active.snapshot
+      AND e.kind='adaptive' AND e.trade_date>?)`,s.id,s.date,s.at,s.status,s.top,s.rows.length,s.extras?.adaptive?.date||'')]);
   await sql([stmt('DELETE FROM v43_answers WHERE snapshot<>(SELECT snapshot FROM v43_active WHERE id=1)'),stmt('DELETE FROM v43_extra WHERE snapshot<>(SELECT snapshot FROM v43_active WHERE id=1)'),stmt('DELETE FROM v43_seen WHERE received_at<?',Date.now()-7*86400000)]);
 }
 async function migrate(sql,e,refresh=false){
@@ -81,6 +92,37 @@ async function migrate(sql,e,refresh=false){
   const copy=refresh||!initialized;
   const list=copy?S.effectiveList(S.open(e).state,e.TELEGRAM_WATCHLIST||''):[];
   await sql([...(copy?[stmt('DELETE FROM v43_watch'),...list.map(x=>stmt('INSERT OR IGNORE INTO v43_watch(code,mode) VALUES(?,?)',x.slice(0,4),x.slice(5)))]:[]),stmt("INSERT OR REPLACE INTO v43_meta(key,value) VALUES('baseline',?)",JSON.stringify(baseline)),stmt("INSERT OR IGNORE INTO v43_meta(key,value) VALUES('initialized','1')")]);
+}
+// The incident receipt survives ordinary daily notices rolling forward. Both
+// channels reserve the same key before sending. Ambiguous sends stay reserved.
+const receiptKey='v62_notice:'+N.REPLAY_DATE;
+async function claimIncident(sql,snapshot,kind){
+  const value=JSON.stringify({date:N.REPLAY_DATE,kind,status:'reserved'});
+  const claim=await sql([stmt('INSERT OR IGNORE INTO v43_meta(key,value) SELECT ?,? WHERE EXISTS (SELECT 1 FROM v43_active WHERE id=1 AND snapshot=?)',receiptKey,value,snapshot.id)]);
+  if(Number(claim[0]?.meta?.changes)!==1)return false;
+  const previous=await sql([stmt('SELECT value FROM v43_meta WHERE key=?','v62_notice')]);
+  const raw=previous[0]?.results?.[0]?.value;
+  if(!raw)return true;
+  try{return JSON.parse(raw).date!==N.REPLAY_DATE;}catch{return false;}
+}
+async function notifyReplay(sql,snapshot,tg,e,today=V.taipei()){
+  const r=snapshot.replay;
+  if(r?.version!=='6.2'||r.date!==N.REPLAY_DATE||r.verified!==true||r.fresh!==false||
+     !(r.date<today&&r.date<=snapshot.date&&r.date<=snapshot.extras?.adaptive?.date))return false;
+  if(!await claimIncident(sql,snapshot,'replay')){
+    console.log('V6.2 補發已預約、處理過或快照已切換，略過 '+r.date);
+    return false;
+  }
+  const text='【補發】'+r.date+' 盤後選股｜歷史觀察，非今日訊號\n'+r.answer;
+  try{
+    await tg('sendMessage',{chat_id:e.TELEGRAM_CHAT_ID,text});
+    console.log('V6.2 補發 Telegram accepted '+r.date);
+    await sql([stmt("UPDATE v43_meta SET value=? WHERE key=?",JSON.stringify({date:r.date,kind:'replay',status:'sent'}),receiptKey)]);
+    return true;
+  }catch{
+    console.log('V6.2 補發傳送或回執未確認，保留日期預約避免重複 '+r.date);
+    return false;
+  }
 }
 // Reserve a single fresh adaptive report per trading date before sending.
 // Existing risk notifications and watchlists are independent; an ambiguous send is never replayed.
@@ -93,6 +135,7 @@ async function notifyAdaptive(sql,snapshot,tg,e,today=V.taipei()){
   const previous=await sql([stmt('SELECT value FROM v43_meta WHERE key=?',key)]);
   let prior=null;try{prior=JSON.parse(previous[0]?.results?.[0]?.value||'null');}catch{}
   if(prior?.date>=x.date)return false;
+  if(x.version==='6.2'&&x.date===N.REPLAY_DATE&&!await claimIncident(sql,snapshot,'daily'))return false;
   const state={date:x.date,group:x.group,state:x.state,rows:x.rows,status:'reserved'};
   const reserve=await sql([stmt("INSERT INTO v43_meta(key,value) VALUES(?,?) ON CONFLICT(key) DO UPDATE SET value=excluded.value WHERE json_extract(v43_meta.value,'$.date') < ?",key,JSON.stringify(state),x.date)]);
   if(Number(reserve[0]?.meta?.changes)!==1)return false;
@@ -101,6 +144,50 @@ async function notifyAdaptive(sql,snapshot,tg,e,today=V.taipei()){
   try{await tg('sendMessage',{chat_id:e.TELEGRAM_CHAT_ID,text:msg});
     state.status='sent';await sql([stmt("UPDATE v43_meta SET value=? WHERE key=? AND json_extract(value,'$.date')=?",JSON.stringify(state),key,x.date)]);console.log((x.version==='6.2'?'V6.2':'V5.3')+' 自適應日報 Telegram accepted '+x.date);return true;
   }catch{console.log('自適應日報傳送未確認，保留日期預約避免重複');return false;}
+}
+async function verifyTop(sql,snapshot,origin,iSecret,fetcher=fetch){
+  const expected=snapshot.extras.adaptive;
+  const active=await sql([stmt("SELECT e.trade_date,e.answer FROM v43_extra e JOIN v43_active a ON e.snapshot=a.snapshot WHERE a.id=1 AND a.snapshot=? AND e.kind='adaptive'",snapshot.id)]);
+  const row=active[0]?.results?.[0];
+  if(!row||row.trade_date!==(expected.date||'')||row.answer!==expected.answer)throw Error('V4.3 /top 快照內容驗證失敗，暫停推播');
+  const response=await fetcher(origin+'/internal/v62-check',{headers:{authorization:'Bearer '+iSecret},signal:AbortSignal.timeout(10000),redirect:'error'});
+  const x=await response.json();
+  if(!response.ok||x.ready!==true||x.v62!==true||x.date!==(expected.date||null))throw Error('V4.3 /top 日期驗證失敗，暫停推播');
+  console.log('V6.2 /top 已核對快照與日期 '+(x.date||'無有效資料'));
+}
+async function deliver(sql,snapshot,tg,e,origin,iSecret){
+  await verifyTop(sql,snapshot,origin,iSecret);
+  const health=await sql([stmt("SELECT value FROM v43_meta WHERE key='intraday_check'")]);
+  const value=health[0]?.results?.[0]?.value;
+  if(typeof value==='string'&&/^盤中來源實測 [0-9: -]+｜有效成交 [012]\/2$/.test(value))console.log(value);
+  await notifyReplay(sql,snapshot,tg,e);
+  await notifyAdaptive(sql,snapshot,tg,e);
+}
+// Preserve any triggers already installed and keep price alerts independent of nightly delivery.
+// One Worker trigger, Taipei weekdays; the Worker further checks session and the actual trade date.
+async function registerPriceAlerts(api,sql,origin,secret,fetcher=fetch){
+  const path='/workers/scripts/'+NAME+'/schedules',cron='* 1-5 * * mon-fri';
+  const get=async()=>{
+    const rows=(await api('GET',path))?.schedules;
+    if(!Array.isArray(rows)||rows.some(x=>typeof x?.cron!=='string'||!x.cron.trim()))throw Error('invalid schedules');
+    return rows.map(({cron})=>({cron}));
+  };
+  const found=rows=>rows.some(x=>x.cron.toLowerCase()===cron||x.cron==='* 1-5 * * 2-6');
+  let enabled=false;
+  try{
+    const existing=await get();
+    if(!found(existing))await api('PUT',path,[...existing,{cron}]);
+    enabled=found(await get());
+  }catch{/* The account might not permit another trigger. Never remove an existing one. */}
+  console.log(enabled?'Private intraday Cron registered and verified':'::warning::Private intraday Cron not verified');
+  try{await sql([stmt("INSERT OR REPLACE INTO v43_meta(key,value) VALUES('intraday_cron',?)",enabled?'enabled':'unknown')]);}catch{console.log('::warning::Intraday Cron status not saved');}
+  try{
+    const res=await fetcher(origin+'/internal/intraday-check',{headers:{authorization:'Bearer '+secret},signal:AbortSignal.timeout(10000),redirect:'error'});
+    const x=await res.json();
+    if(!res.ok||x.privateQuotes!==true||x.alerts!==true)throw Error('probe');
+    console.log('Private intraday route active and /alerts checked. MIS response shape only '+JSON.stringify({tse:x.tse===true,otc:x.otc===true,fresh:x.fresh===2}));
+    if(!x.tse||!x.otc)console.log('::warning::MIS reachability not confirmed. Do not assume live quotes.');
+  }catch{console.log('::warning::Private intraday probe not verified');}
 }
 async function run(mode,e=process.env){
   if(!['deploy','sync'].includes(mode))throw Error('V4.3 部署模式錯誤');
@@ -124,17 +211,23 @@ async function run(mode,e=process.env){
   try{data.v34=JSON.parse(fs.readFileSync('data/v34/live.json','utf8'));}catch{data.v34=null;}
   for(const [key,file] of Object.entries({research:'latest.json',researchStatus:'status.json',market:'market.json'})){try{data[key]=JSON.parse(fs.readFileSync('data/research-web/'+file,'utf8'));}catch{data[key]=null;}}
   for(const [key,file] of Object.entries({v62:'latest.json',v62Status:'status.json'})){try{data[key]=JSON.parse(fs.readFileSync('data/v62/'+file,'utf8'));}catch{data[key]=null;}}
+  const file='data/v62/replay/'+N.REPLAY_DATE+'.json';
+  if(fs.existsSync(file)){
+    try{data.v62Replay=JSON.parse(fs.readFileSync(file,'utf8'));}catch{data.v62Replay=null;}
+    if(!N.replay(data.v62Replay,V.taipei()))console.log('V6.2 無有效歷史補發檔，略過補發');
+  }
   const snapshot=buildSnapshot(data,V.taipei());
   const id=await database(api,mode==='deploy'),sql=sqlClient(api,id);
   await sql(SCHEMA.map(s=>stmt(s)));
   await migrate(sql,e,mode==='deploy'&&!info.url);
   await syncSnapshot(sql,snapshot);
   console.log('V4.3 已驗證並同步 '+snapshot.rows.length+' 檔盤後個股快照（'+snapshot.date+'）');
-  if(mode==='sync'){await notifyAdaptive(sql,snapshot,tg,e);return;}
+  if(mode==='sync'){await deliver(sql,snapshot,tg,e,origin,B.derive(e.TELEGRAM_BOT_TOKEN,'internal'));return;}
   const wSecret=B.derive(e.TELEGRAM_BOT_TOKEN,'webhook'),iSecret=B.derive(e.TELEGRAM_BOT_TOKEN,'internal');
   const metadata={main_module:'worker.mjs',compatibility_date:'2025-12-01',bindings:[{name:'DB',type:'d1',id},...Object.entries({TELEGRAM_BOT_TOKEN:e.TELEGRAM_BOT_TOKEN,TELEGRAM_CHAT_ID:e.TELEGRAM_CHAT_ID,WEBHOOK_SECRET:wSecret,INTERNAL_SECRET:iSecret}).map(([name,text])=>({name,type:'secret_text',text}))]};
   // Cloudflare upload metadata uses id for a D1 binding, not Wrangler's database_id.
   const form=new FormData();form.append('metadata',new Blob([JSON.stringify(metadata)],{type:'application/json'}),'metadata.json');form.append('worker.mjs',new Blob([fs.readFileSync(__dirname+'/worker.mjs')],{type:'application/javascript+module'}),'worker.mjs');
+  form.append('intraday.mjs',new Blob([fs.readFileSync(__dirname+'/intraday.mjs')],{type:'application/javascript+module'}),'intraday.mjs');
   await api('PUT','/workers/scripts/'+NAME,form);
   await api('POST','/workers/scripts/'+NAME+'/subdomain',{enabled:true,previews_enabled:false});
   let ready=false;for(let i=0;i<6&&!ready;i++){try{const r=await fetch(origin+'/health',{signal:AbortSignal.timeout(10000),redirect:'error'});const j=await r.json();ready=r.ok&&j.version==='4.3'&&j.ready===true&&j.observationCommands===true;}catch{}if(!ready)await new Promise(r=>setTimeout(r,3000));}
@@ -158,9 +251,9 @@ async function run(mode,e=process.env){
   const result=await tg('setWebhook',{url,secret_token:wSecret,allowed_updates:['message'],drop_pending_updates:false,max_connections:1});
   if(result!==true||(await tg('getWebhookInfo',{}))?.url!==url)throw Error('V4.3 Webhook 未驗證；請檢查部署');
   console.log('V4.3 Webhook 已確認；V4.2 輪詢自動略過');
-  if(info.url)await notifyAdaptive(sql,snapshot,tg,e);
+  if(info.url)await deliver(sql,snapshot,tg,e,origin,iSecret);
+  await registerPriceAlerts(api,sql,origin,iSecret);
   if(!info.url)await tg('sendMessage',{chat_id:e.TELEGRAM_CHAT_ID,text:'✅ V4.3 即時回覆 Webhook 已啟用。請輸入 /status、2356 或 /top 測試。行情為最新同步盤後資料，並非即時行情。此訊息不是股票訊號。'});
 }
 if(require.main===module)run(process.argv[2]||'deploy').catch(err=>{console.error(/^(V4\.3 |Telegram |TELEGRAM_|V4\.2 |觀察清單)/.test(err.message)?err.message:'V4.3 部署/同步失敗；請檢查設定');process.exitCode=1;});
-module.exports={SCHEMA,buildSnapshot,syncSnapshot,sqlClient,migrate,momentumTop,notifyAdaptive};
-
+module.exports={registerPriceAlerts,SCHEMA,buildSnapshot,syncSnapshot,sqlClient,migrate,momentumTop,notifyAdaptive,notifyReplay,verifyTop};

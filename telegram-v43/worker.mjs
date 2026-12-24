@@ -1,7 +1,8 @@
+import {intradayCommand,checkAlerts,guide,probe,verifyFirstSession} from './intraday.mjs';
 // Private, read-only Telegram webhook. Market answers are produced by existing V4.2 code.
 const MODE={short:'短線',swing:'波段',long60:'長線60日',long120:'長線120日'};
 const ITEM=/^\d{4}:(short|swing|long60|long120)$/;
-const HELP='台股 AI V4.3｜即時回覆\n直接輸入股票代號（例如 2356）\n/top V6.2 五級市場與熔斷／復甦盤後選股\n/top40 V4.0 原版動能前十名\n/top34 V3.4 波段優質股排行\n/watch 2356:swing 加入賣出監控\n/list 我的監控\n/remove 2356 移除該股全部週期\n/remove 2356:short 移除短線\n/status 資料狀態\n/resetwatch 恢復初始清單\n週期：short、swing、long60、long120。即時回覆使用已驗證的盤後資料；不是即時行情，不下單。';
+const HELP='台股 AI V4.3｜即時回覆\n直接輸入股票代號（例如 2356）\n/top V6.2 五級市場與熔斷／復甦盤後選股\n/top40 V4.0 原版動能前十名\n/top34 V3.4 波段優質股排行\n/watch 2356:swing 加入賣出監控\n/list 我的監控\n/remove 2356 移除該股全部週期\n/remove 2356:short 移除短線\n/status 資料狀態\n/resetwatch 恢復初始清單\n週期：short、swing、long60、long120。策略及評分採用已驗證盤後資料。\n'+guide+'\n盤中查價僅供本人參考，可能延遲。無自動下單。';
 const day=now=>new Date(now+8*3600000).toISOString().slice(0,10);
 const json=(x,status=200)=>new Response(JSON.stringify(x),{status,headers:{'content-type':'application/json','cache-control':'no-store'}});
 function eq(a,b){if(typeof a!=='string'||typeof b!=='string'||!b||a.length!==b.length)return false;let diff=0;for(let i=0;i<a.length;i++)diff|=a.charCodeAt(i)^b.charCodeAt(i);return diff===0;}
@@ -15,11 +16,11 @@ function stamp(r,today,answer){
 async function command(db,text,now){
   const t=text.trim(),today=day(now),stock=/^(?:\/stock\s+)?(\d{4})$/.exec(t);
   if(stock){const r=await query(db,'SELECT a.trade_date,b.answer FROM v43_active a LEFT JOIN v43_answers b ON a.snapshot=b.snapshot AND b.code=? WHERE a.id=1',stock[1]).first();return stamp(r,today,r?.answer);}
-  if(t==='/top40'||t==='/status'){const r=await query(db,'SELECT trade_date,status,top FROM v43_active WHERE id=1').first();if(t==='/top40'&&r?.top?.startsWith('台股 AI V4.0｜盤後動能前十名\n'))return r.top;return stamp(r,today,t==='/top40'?r?.top:r?.status?.replace('個人監控：0 組','個人監控：'+(await list(db)).length+' 組'));}
+  if(t==='/top40'||t==='/status'){const r=await query(db,'SELECT trade_date,status,top FROM v43_active WHERE id=1').first();if(t==='/top40'&&r?.top?.startsWith('台股 AI V4.0｜盤後動能前十名\n'))return r.top;return stamp(r,today,t==='/top40'?r?.top:r?.status?.replace('查詢方式：最新盤後資料，非即時行情','策略為盤後資料。盤中查價請用 /price 加代號，到價提醒請用 /alerts。').replace('個人監控：0 組','個人監控：'+(await list(db)).length+' 組'));}
   if(t==='/top'||t==='/top34'){
     const r=await query(db,'SELECT e.trade_date,e.answer FROM v43_extra e JOIN v43_active a ON e.snapshot=a.snapshot WHERE a.id=1 AND e.kind=?',t==='/top'?'adaptive':t.slice(1)).first();
     if(!r?.answer||(r.trade_date&&(!/^\d{4}-\d{2}-\d{2}$/.test(r.trade_date)||r.trade_date>today)))return t==='/top'?'台股 AI V6.2｜牛熊自適應盤後選股\n策略榜單暫停：資料尚未同步，請稍後再試。':'資料尚未同步，請稍後再試。';
-    return r.answer+(r.trade_date&&r.trade_date!==today?'\n⚠️ 非今日資料；僅供上次盤後觀察，不代表今日新進場訊號。':'');
+    return (r.trade_date&&r.trade_date!==today?r.answer.replace('【本日事件】','【'+r.trade_date+' 事件】'):r.answer)+(r.trade_date&&r.trade_date!==today?'\n⚠️ 非今日資料；僅供上次盤後觀察，不代表今日新進場訊號。':'');
   }
   if(t==='/list')return show(await list(db));
   const w=/^\/watch\s+(\d{4})(?::(short|swing|long60|long120))?$/.exec(t);
@@ -41,9 +42,16 @@ async function command(db,text,now){
 }
 function owner(u,chat,now){const m=u?.message;return m?.chat?.type==='private'&&String(m.chat.id)===chat&&String(m.from?.id)===chat&&m.from?.is_bot!==true&&typeof m.text==='string'&&Number.isFinite(m.date)&&m.date*1000>=now-3600000&&m.date*1000<=now+60000;}
 async function send(env,text,fetcher){const r=await fetcher('https://api.telegram.org/bot'+env.TELEGRAM_BOT_TOKEN+'/sendMessage',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({chat_id:env.TELEGRAM_CHAT_ID,text:text.slice(0,3900)}),signal:AbortSignal.timeout(15000)});if(!r.ok||(await r.json()).ok!==true)throw Error('send failed');}
-async function handle(req,env,{fetcher=fetch,now=Date.now()}={}){
+async function handle(req,env,opts={}){
+  const {fetcher=fetch,now=Date.now()}=opts;
   const path=new URL(req.url).pathname;
   if(path==='/health'&&req.method==='GET'){try{const r=await query(env.DB,'SELECT id FROM v43_active WHERE id=1').first();const extras=await query(env.DB,'SELECT count(*) AS n FROM v43_extra e JOIN v43_active a ON e.snapshot=a.snapshot WHERE a.id=1').first();return json({version:'4.3',ready:!!r,observationCommands:extras?.n===2});}catch{return json({ready:false},503);}}
+  if(path==='/internal/intraday-check'&&req.method==='GET'){
+    if(!env.INTERNAL_SECRET||!eq(req.headers.get('authorization'),'Bearer '+env.INTERNAL_SECRET))return json({error:'unauthorized'},403);
+    const status=await intradayCommand(env.DB,'/alerts',Date.now,fetcher);
+    const samples=await probe(fetcher);
+    return json({...samples,alerts:status.startsWith('個人一次到價提醒')});
+  }
   if(path==='/internal/v62-check'&&req.method==='GET'){
     if(!eq(req.headers.get('authorization'),'Bearer '+env.INTERNAL_SECRET)||!env.INTERNAL_SECRET)return json({error:'unauthorized'},403);
     try{const r=await query(env.DB,'SELECT e.trade_date,e.answer FROM v43_extra e JOIN v43_active a ON e.snapshot=a.snapshot WHERE a.id=1 AND e.kind=?','adaptive').first();
@@ -65,10 +73,26 @@ async function handle(req,env,{fetcher=fetch,now=Date.now()}={}){
   if(!owner(u,env.TELEGRAM_CHAT_ID,now)||!Number.isSafeInteger(u.update_id)||u.update_id<0)return json({ok:true});
   // Reserve before replying or changing watchlist. Ambiguous Telegram delivery is not retried.
   try{const r=await query(env.DB,'INSERT OR IGNORE INTO v43_seen(update_id,received_at) VALUES(?,?)',u.update_id,now).run();if(!r.meta.changes)return json({ok:true});}catch{return json({error:'unavailable'},503);}
-  let answer;try{answer=await command(env.DB,u.message.text,now);}catch{answer='暫時無法處理，請重新輸入指令。';}
+  let answer;try{
+    const text=u.message.text.trim(),both=/^(?:\/stock\s+)?\d{4}$/.test(text);
+    const clock=opts.now!==undefined?()=>now:Date.now;
+    const live=await intradayCommand(env.DB,text,clock,fetcher).catch(()=>'盤中查價或提醒狀態無法確認，可用 /alerts 查詢。');
+    if(both)answer=live+'\n\n'+await command(env.DB,text,now);
+    else answer=live??await command(env.DB,text,now);
+  }catch{answer='暫時無法處理，請重新輸入指令。';}
   try{await send(env,answer,fetcher);}catch{/* never log credentials or private messages */}
   return json({ok:true});
 }
 export {handle,command,day,owner};
-export default {fetch(req,env){return handle(req,env);}};
-
+export default {
+  fetch(req,env){return handle(req,env);},
+  async scheduled(event,env){
+    if(!['* 1-5 * * mon-fri','* 1-5 * * 2-6'].includes(event.cron.toLowerCase()))return;
+    if(!/^[1-9]\d{0,15}$/.test(env.TELEGRAM_CHAT_ID)||!env.TELEGRAM_BOT_TOKEN)return;
+    try{
+      await checkAlerts(env.DB,text=>send(env,text,fetch));
+      await verifyFirstSession(env.DB,Date.now());
+    }
+    catch{throw Error('Private price reminder could not complete');}
+  }
+};
