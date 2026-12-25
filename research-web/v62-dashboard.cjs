@@ -1,6 +1,8 @@
 'use strict';
 const fs=require('node:fs'),path=require('node:path'),crypto=require('node:crypto'),assert=require('node:assert/strict');
 const S=require('./engine/research/v60-five-regimes/strategy.cjs'),U=require('./engine/research/v61-loss-fuse/simulator.cjs'),G=require('./engine/research/v62-bear-reentry/reentry.cjs');
+const E=require('./engine/research/v44-regime-review/engine.cjs');
+const D5_BOARD_FROM='2026-12-24';
 const config=require('./v62-config.json'),fixedIndex=require('./v62-index.json'),fixedChoices=require('./v62-choices.json');
 const START='2026-01-15',BASE_END='2026-12-18',FORWARD_AFTER='2026-12-23',CAPITAL=1e6;
 const NAMES={strong:'強勢牛市',mild:'溫和牛市',range:'震盪整理',weak:'弱勢熊市',extreme:'極端熊市',unknown:'資料不足'};
@@ -39,6 +41,15 @@ function historyFor(db,act,signals,market,cfg){
  }}
  return {h,first};
 }
+// Display-only ranking cutover. Preserve the frozen V6.2 reference account, paper account,
+ // market governor, journal policies, caps and stop/take equations. Filter the entire
+ // eligible universe BEFORE scanning, rather than dropping OTC from a mixed top ten.
+function listedD5(db,act,policy){
+ const {hi,dates}=db,listed={...db,quotes:db.quotes.map(q=>new Map([...q].filter(([id])=>/^上市:\d{4}$/.test(id))))};
+ const scan=E.scan(listed,act)[hi];assert(scan.total>=500&&Number.isFinite(scan.breadth),'V4.0 D 純上市動能暖機不足');
+ assert(scan.picks.length<=10&&scan.picks.every(x=>/^上市:\d{4}$/.test(x.id)&&Number.isFinite(x.mom)&&Number.isFinite(x.atr)&&x.atr>0),'V4.0 D 排名無效');
+ return {rank:policy.cap>0?scan.picks:[],selection:{version:'4.0',group:'D',scope:'上市',date:dates[hi],horizon:5,eligible:scan.total,breadth:scan.breadth,mode:'ranking-only',paperAccount:'V6.2-original'}};
+}
 function compute({db,act,names,cfg,index,chips,journal}){
  const {dates,hi}=db,market=S.market(dates,index),last=dates[hi],start=dates.indexOf(START),benchmarkEnd=dates.indexOf(BASE_END);
  assert(start>=1&&benchmarkEnd>=start&&market[hi].full,'市場暖機不足');
@@ -57,14 +68,14 @@ function compute({db,act,names,cfg,index,chips,journal}){
  const ref=U.simulate(db,act,signals,base,start,hi,cfg,adapt);
  const match=ref.curve[benchmarkEnd-start];assert(Math.abs(match.eq-config.benchmarkEquity)<1e-6,'V6.2 歷史重現不同');
  // Calculate the next-session policy from the final completed close, with no fictitious trade date or trade.
- const d=adapt.at(hi+1,ref.curve.at(-1).eq,ref.curve,base[hi]),g=gov.daily.at(-1),m=market[hi],rank=signals[d.group][hi].picks;
+ const d=adapt.at(hi+1,ref.curve.at(-1).eq,ref.curve,base[hi]),g=gov.daily.at(-1),m=market[hi],board=last>=D5_BOARD_FROM?listedD5(db,act,d):null,rank=board?board.rank:signals[d.group][hi].picks;
  const futureStart=dates.findIndex(x=>x>FORWARD_AFTER);
  const sim=futureStart>=0?U.simulate(db,act,signals,eff,futureStart,hi,cfg):null;
  const summarized=sim?{pnl:sim.pnl,equity:CAPITAL+sim.pnl,dd:sim.dd,trades:sim.trades,win:sim.win,open:sim.open,entries:sim.entries,unresolved:sim.ledger.filter(e=>!['verified','announcedTerms','declinedSubscription'].includes(e.quality)||(e.cashClaim>0&&!e.payDate)||e.fractionalDiscarded>1e-8).length,jumps:sim.jumps.length,curve:sim.curve.map(q=>({date:q.date,equity:q.eq,invested:q.invested,open:q.open,group:q.group}))}:{pnl:0,equity:CAPITAL,dd:0,trades:0,win:null,open:0,entries:0,unresolved:0,jumps:0,curve:[]};
  const events=gov.events.map(({nextSession,...e})=>e);
- const rows=rank.map((x,j)=>{const p=x.p,defensive=d.state!=='bull',stop=p-Math.max((defensive?.02:.03)*p,Math.min((defensive?.05:.12)*p,(defensive?1.5:2)*x.atr));return {rank:j+1,id:x.id,name:names.get(x.id)||x.id,price:p,stop,take:p*(defensive?1.05:1.10),atr:x.atr,relative:x.relative,flow:x.flow?.sum??null,rsi:x.rsi};});
+ const rows=rank.map((x,j)=>{const p=x.p,defensive=d.state!=='bull',stop=p-Math.max((defensive?.02:.03)*p,Math.min((defensive?.05:.12)*p,(defensive?1.5:2)*x.atr));return {rank:j+1,id:x.id,name:names.get(x.id)||x.id,price:p,stop,take:p*(defensive?1.05:1.10),atr:x.atr,relative:x.relative,flow:x.flow?.sum??null,rsi:x.rsi,...(board?{momentum:x.mom}: {})};});
  assert(rows.length<=10&&(!d.cap?rows.length===0:true),'Invalid candidate count');
- const result={version:'6.2',date:last,complete:true,paperOnly:true,source:{quotes:db.quotes[hi].size,eligible:dist[hi].eligible,flowCovered:dist[hi].flowCovered,indexDate:last,actionsThrough:last,benchmarkEnd:BASE_END},market:{state:m.state,label:NAMES[m.state],raw:m.raw,close:m.close,drawdown:m.dd,ma60:m.ma60,ma240:m.ma240,confirmDays:m.streak},strategy:{group:d.group,horizon:d.horizon,cap:d.cap,reason:d.reason??base[hi].reason,locked:g.locked,recovered:g.defensive,baseGroup:base[hi].group},reference:{equity:ref.curve.at(-1).eq,rolling:g.rolling,shadow:g.shadow,source:'連續模擬風控帳戶（含部署前歷史模擬）',lastEvent:events.at(-1)??null},paper:{authorizedAfter:FORWARD_AFTER,start:futureStart>=0?dates[futureStart]:null,...summarized},events:events.filter(e=>e.signalDate>=FORWARD_AFTER),ranks:rows,historical:config.historical};
+ const result={version:'6.2',date:last,complete:true,paperOnly:true,source:{quotes:db.quotes[hi].size,eligible:dist[hi].eligible,flowCovered:dist[hi].flowCovered,indexDate:last,actionsThrough:last,benchmarkEnd:BASE_END},market:{state:m.state,label:NAMES[m.state],raw:m.raw,close:m.close,drawdown:m.dd,ma60:m.ma60,ma240:m.ma240,confirmDays:m.streak},strategy:{group:d.group,horizon:d.horizon,cap:d.cap,reason:d.reason??base[hi].reason,locked:g.locked,recovered:g.defensive,baseGroup:base[hi].group},reference:{equity:ref.curve.at(-1).eq,rolling:g.rolling,shadow:g.shadow,source:'連續模擬風控帳戶（含部署前歷史模擬）',lastEvent:events.at(-1)??null},paper:{authorizedAfter:FORWARD_AFTER,start:futureStart>=0?dates[futureStart]:null,...summarized},events:events.filter(e=>e.signalDate>=FORWARD_AFTER),ranks:rows,historical:config.historical,...(board?{selection:board.selection}:{})};
  // Persist EOD decisions/marks from all already archived forward sessions; refuse to overwrite.
  const records={};
  for(let i=benchmarkEnd+1;i<=hi;i++){const date=dates[i],q=journal[date],r=ref.curve[i-start],decision=eff[i],day=gov.daily[i-start+1],p=sim?.curve.find(x=>x.date===date);
@@ -86,4 +97,4 @@ function generate({root,db,act,names,cfg,write}){
  return result;
  }catch(e){write(path.join(out,'status.json'),{version:'6.2',ok:false,requested:db.dates[db.hi],reason:String(e.message).slice(0,240)});console.error('V6.2 withheld:',e.message);return null;}
 }
-module.exports={inputs,compute,generate,validateFlow};
+module.exports={inputs,compute,generate,validateFlow,listedD5};
