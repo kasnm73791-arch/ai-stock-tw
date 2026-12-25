@@ -16,7 +16,7 @@ test('actual V6.2 title and active dates checked through private Worker commands
 });
 
 const next='2026-12-24', replayRecord={snapshot:v,status:s,quoteDate:day};
-const v24={...v,date:next,source:{...v.source,actionsThrough:next,indexDate:next}};
+const v24={...v,date:next,source:{...v.source,actionsThrough:next,indexDate:next},selection:{version:'4.0',group:'D',scope:'上市',date:next,horizon:5,mode:'ranking-only'}};
 const s24={...s,date:next,requested:next};
 function replayFixture({latest=v24,status=s24,record=replayRecord,quoteDate=next}={}){
  const db=new DatabaseSync(':memory:');
@@ -101,3 +101,5 @@ test('an ambiguous send, an earlier 12/23 notice or inactive snapshot suppress r
    assert.equal(f.sent.length,1);
  }
 });
+
+test('new official D5 list requires TWSE scope, preserves freshness and old risk gate',()=>{const report=N.build(v24,s24,next,next);assert.equal(report.fresh,true);assert.match(report.answer,/V4.0 短線 D 組/);assert.match(report.answer,/V6.2 風控參考策略/);assert.equal(N.build({...v24,selection:undefined},s24,next,next).date,null);assert.equal(N.build({...v24,ranks:[{...v24.ranks[0],id:'上櫃:1210'}]},s24,next,next).date,null);assert.equal(N.build(v24,{...s24,ok:false},next,next).fresh,false);assert.equal(N.build({...v24,strategy:{...v24.strategy,locked:true,cap:0},ranks:v24.ranks},s24,next,next).date,null);});
