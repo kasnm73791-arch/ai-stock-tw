@@ -1,1 +1,1 @@
-{"version":"49-fixed-cohort-daily","sourceCommit":"fff2c1a6f557e6bc2ff176f729f0b50e2a9390c3","requestedThrough":"2026-12-24","checkedAt":"2026-12-24T22:11:39.657887+08:00","state":"waiting","reason":"固定持股公司行動條款待核對：2026-12-21|上市:6141","lastVerifiedThrough":"2026-12-18"}
+{"version":"49-fixed-cohort-daily","sourceCommit":"fff2c1a6f557e6bc2ff176f729f0b50e2a9390c3","requestedThrough":"2026-12-25","checkedAt":"2026-12-25T22:00:17.480602+08:00","state":"waiting","reason":"2026 官方市場日曆無法確認","lastVerifiedThrough":"2026-12-18"}
