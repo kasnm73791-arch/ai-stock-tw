@@ -1960,8 +1960,8 @@
   },
   "verifiedThrough": "2026-12-24",
   "status": {
-    "state": "provisional",
+    "state": "verified",
     "date": "2026-12-24",
-    "reason": null
+    "reason": "等待 2026-12-25 兩市場完整盤後資料／休市證明"
   }
 }
