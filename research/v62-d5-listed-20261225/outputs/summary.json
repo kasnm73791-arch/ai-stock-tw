@@ -1,0 +1,1478 @@
+{
+  "version": "V40D5+V62",
+  "researchOnly": true,
+  "capital": 1000000,
+  "sourceBase": "5321f6d058068287ad6d466d17dcd7dea3ab5a5f",
+  "priorBranch": "9e2db7eaddb7fc5bb380907f7d27904bf114c183",
+  "sourceSha": "382774876667408783aba3c622cddb49db443fce08293baa3d1205060e4edf97",
+  "patchedSha": "f0a15002cd5e02d1f7b3f7ded525d0d43a4d5b9b153ff2a2515814200fd475a9",
+  "standaloneSourceSha": "18f52b5c62ed6668b55f9c29b328e8e22c1f4e5e6b592f76fadc85d705bc7c51",
+  "standaloneInstrumentedSha": "1d202d2187c714dc270717879b58812db659769a87101ce974c5bfab4586042a",
+  "periods": {
+    "twoYear": {
+      "from": "2024-12-24",
+      "to": "2026-12-24",
+      "sessions": 486
+    },
+    "halfYear": {
+      "from": "2026-06-24",
+      "to": "2026-12-24",
+      "sessions": 126
+    }
+  },
+  "costs": [
+    {
+      "id": "base",
+      "label": "原始成本",
+      "slots": 10,
+      "fee": 0.001425,
+      "tax": 0.003,
+      "slip": 0.001
+    },
+    {
+      "id": "slip2",
+      "label": "2 倍滑價",
+      "slots": 10,
+      "fee": 0.001425,
+      "tax": 0.003,
+      "slip": 0.002
+    }
+  ],
+  "coverage": [
+    {
+      "date": "2025-04-07",
+      "market": "上櫃",
+      "matched": 519,
+      "total": 845,
+      "coverage": 0.6142011834319526
+    }
+  ],
+  "flowGateDays": [
+    "2025-04-08",
+    "2025-04-09",
+    "2025-04-10",
+    "2025-04-11",
+    "2025-04-14"
+  ],
+  "variants": {
+    "V62": "純上市V6.2原策略",
+    "V40_D5_NATIVE": "牛市V4.0 D原動態曝險、5日檢查、無個股停損；其他市場V6.2",
+    "V40_D5_ATR": "牛市D選股+5日檢查；維持V6.2牛熊曝險、ATR及移動停利",
+    "D5_ALL": "全市場時段V4.0 D5，純上市、同權息修正"
+  },
+  "results": {
+    "V62": {
+      "twoYear": {
+        "base": {
+          "pnl": 210451.9712191217,
+          "win": 0.47619047619047616,
+          "dd": -0.07434061407703052,
+          "cagr": 0.10027738779881967,
+          "trades": 315,
+          "entries": 322,
+          "open": 7,
+          "meanInvested": 0.15134888792404338,
+          "payoffRatio": 1.5793704675685116,
+          "blocked": 21,
+          "stale": 6,
+          "jumps": 0,
+          "unresolved": 13,
+          "rotations": 224,
+          "switches": 24,
+          "fuseEvents": 11,
+          "fuseDays": 153,
+          "regimes": {
+            "extreme": {
+              "sessions": 0,
+              "pnl": 0,
+              "entries": 0,
+              "trades": 0,
+              "wins": 0,
+              "exposure": 0,
+              "meanInvested": null,
+              "win": null
+            },
+            "weak": {
+              "sessions": 57,
+              "pnl": -10469.541936306283,
+              "entries": 62,
+              "trades": 55,
+              "wins": 25,
+              "exposure": 2.1605339780462103,
+              "meanInvested": 0.03790410487800369,
+              "win": 0.45454545454545453
+            },
+            "range": {
+              "sessions": 168,
+              "pnl": -62860.53398611001,
+              "entries": 68,
+              "trades": 68,
+              "wins": 24,
+              "exposure": 5.358195008937987,
+              "meanInvested": 0.03189401791034516,
+              "win": 0.35294117647058826
+            },
+            "mild": {
+              "sessions": 162,
+              "pnl": 187525.04344664305,
+              "entries": 112,
+              "trades": 112,
+              "wins": 57,
+              "exposure": 29.865310083898184,
+              "meanInvested": 0.18435376594998878,
+              "win": 0.5089285714285714
+            },
+            "strong": {
+              "sessions": 99,
+              "pnl": 96257.00369489496,
+              "entries": 80,
+              "trades": 80,
+              "wins": 44,
+              "exposure": 36.17152046020265,
+              "meanInvested": 0.3653688935374005,
+              "win": 0.55
+            },
+            "unknown": {
+              "sessions": 0,
+              "pnl": 0,
+              "entries": 0,
+              "trades": 0,
+              "wins": 0,
+              "exposure": 0,
+              "meanInvested": null,
+              "win": null
+            }
+          }
+        },
+        "slip2": {
+          "pnl": 201746.73503423412,
+          "win": 0.4820846905537459,
+          "dd": -0.07805240676798808,
+          "cagr": 0.0963110932951281,
+          "trades": 307,
+          "entries": 314,
+          "open": 7,
+          "meanInvested": 0.14539580401404123,
+          "payoffRatio": 1.5578359431741402,
+          "blocked": 21,
+          "stale": 6,
+          "jumps": 0,
+          "unresolved": 13,
+          "rotations": 232,
+          "switches": 24,
+          "fuseEvents": 11,
+          "fuseDays": 161,
+          "regimes": {
+            "extreme": {
+              "sessions": 0,
+              "pnl": 0,
+              "entries": 0,
+              "trades": 0,
+              "wins": 0,
+              "exposure": 0,
+              "meanInvested": null,
+              "win": null
+            },
+            "weak": {
+              "sessions": 57,
+              "pnl": -11899.601309219608,
+              "entries": 62,
+              "trades": 55,
+              "wins": 25,
+              "exposure": 2.1558514318432924,
+              "meanInvested": 0.037821954944619166,
+              "win": 0.45454545454545453
+            },
+            "range": {
+              "sessions": 168,
+              "pnl": -64822.987042307504,
+              "entries": 68,
+              "trades": 68,
+              "wins": 22,
+              "exposure": 5.29462452447774,
+              "meanInvested": 0.03151562216951036,
+              "win": 0.3235294117647059
+            },
+            "mild": {
+              "sessions": 162,
+              "pnl": 170224.38345084654,
+              "entries": 105,
+              "trades": 105,
+              "wins": 58,
+              "exposure": 28.75993695668137,
+              "meanInvested": 0.177530475041243,
+              "win": 0.5523809523809524
+            },
+            "strong": {
+              "sessions": 99,
+              "pnl": 108244.9399349147,
+              "entries": 79,
+              "trades": 79,
+              "wins": 43,
+              "exposure": 34.45194783782164,
+              "meanInvested": 0.3479994731093095,
+              "win": 0.5443037974683544
+            },
+            "unknown": {
+              "sessions": 0,
+              "pnl": 0,
+              "entries": 0,
+              "trades": 0,
+              "wins": 0,
+              "exposure": 0,
+              "meanInvested": null,
+              "win": null
+            }
+          }
+        }
+      },
+      "halfYear": {
+        "base": {
+          "pnl": -59970.15436742152,
+          "win": 0.3630573248407643,
+          "dd": -0.0803787569589941,
+          "cagr": -0.11611989158026836,
+          "trades": 157,
+          "entries": 164,
+          "open": 7,
+          "meanInvested": 0.07333784438227489,
+          "payoffRatio": 0.9395450447909194,
+          "blocked": 14,
+          "stale": 1,
+          "jumps": 0,
+          "unresolved": 4,
+          "rotations": 57,
+          "switches": 5,
+          "fuseEvents": 4,
+          "fuseDays": 50,
+          "regimes": {
+            "extreme": {
+              "sessions": 0,
+              "pnl": 0,
+              "entries": 0,
+              "trades": 0,
+              "wins": 0,
+              "exposure": 0,
+              "meanInvested": null,
+              "win": null
+            },
+            "weak": {
+              "sessions": 34,
+              "pnl": -8377.398499820498,
+              "entries": 62,
+              "trades": 55,
+              "wins": 25,
+              "exposure": 2.1522424251971612,
+              "meanInvested": 0.06330124779991651,
+              "win": 0.45454545454545453
+            },
+            "range": {
+              "sessions": 45,
+              "pnl": -34374.023664873326,
+              "entries": 76,
+              "trades": 76,
+              "wins": 24,
+              "exposure": 2.978638576085963,
+              "meanInvested": 0.06619196835746585,
+              "win": 0.3157894736842105
+            },
+            "mild": {
+              "sessions": 41,
+              "pnl": -13548.782213173807,
+              "entries": 10,
+              "trades": 10,
+              "wins": 3,
+              "exposure": 3.6194554659835374,
+              "meanInvested": 0.08827940160935457,
+              "win": 0.3
+            },
+            "strong": {
+              "sessions": 6,
+              "pnl": -3669.94998955389,
+              "entries": 16,
+              "trades": 16,
+              "wins": 5,
+              "exposure": 0.49023192489997713,
+              "meanInvested": 0.08170532081666286,
+              "win": 0.3125
+            },
+            "unknown": {
+              "sessions": 0,
+              "pnl": 0,
+              "entries": 0,
+              "trades": 0,
+              "wins": 0,
+              "exposure": 0,
+              "meanInvested": null,
+              "win": null
+            }
+          }
+        },
+        "slip2": {
+          "pnl": -63973.74111369008,
+          "win": 0.3630573248407643,
+          "dd": -0.08293447430975831,
+          "cagr": -0.12361741916625713,
+          "trades": 157,
+          "entries": 164,
+          "open": 7,
+          "meanInvested": 0.07324790825791348,
+          "payoffRatio": 0.9011326687063741,
+          "blocked": 14,
+          "stale": 1,
+          "jumps": 0,
+          "unresolved": 4,
+          "rotations": 57,
+          "switches": 5,
+          "fuseEvents": 4,
+          "fuseDays": 50,
+          "regimes": {
+            "extreme": {
+              "sessions": 0,
+              "pnl": 0,
+              "entries": 0,
+              "trades": 0,
+              "wins": 0,
+              "exposure": 0,
+              "meanInvested": null,
+              "win": null
+            },
+            "weak": {
+              "sessions": 34,
+              "pnl": -9457.89462897554,
+              "entries": 62,
+              "trades": 55,
+              "wins": 25,
+              "exposure": 2.150966172568021,
+              "meanInvested": 0.06326371095788297,
+              "win": 0.45454545454545453
+            },
+            "range": {
+              "sessions": 45,
+              "pnl": -36165.46556171728,
+              "entries": 76,
+              "trades": 76,
+              "wins": 24,
+              "exposure": 2.9735175703375796,
+              "meanInvested": 0.066078168229724,
+              "win": 0.3157894736842105
+            },
+            "mild": {
+              "sessions": 41,
+              "pnl": -14391.915999262244,
+              "entries": 10,
+              "trades": 10,
+              "wins": 3,
+              "exposure": 3.615433760493024,
+              "meanInvested": 0.08818131123153718,
+              "win": 0.3
+            },
+            "strong": {
+              "sessions": 6,
+              "pnl": -3958.4649237350095,
+              "entries": 16,
+              "trades": 16,
+              "wins": 5,
+              "exposure": 0.48931893709847357,
+              "meanInvested": 0.08155315618307893,
+              "win": 0.3125
+            },
+            "unknown": {
+              "sessions": 0,
+              "pnl": 0,
+              "entries": 0,
+              "trades": 0,
+              "wins": 0,
+              "exposure": 0,
+              "meanInvested": null,
+              "win": null
+            }
+          }
+        }
+      }
+    },
+    "V40_D5_NATIVE": {
+      "twoYear": {
+        "base": {
+          "pnl": 12403.333048142958,
+          "win": 0.4128113879003559,
+          "dd": -0.10907172694904188,
+          "cagr": 0.006186802232658994,
+          "trades": 281,
+          "entries": 288,
+          "open": 7,
+          "meanInvested": 0.1450388831817383,
+          "payoffRatio": 1.470955900497953,
+          "blocked": 10,
+          "stale": 0,
+          "jumps": 0,
+          "unresolved": 7,
+          "rotations": 302,
+          "switches": 14,
+          "fuseEvents": 13,
+          "fuseDays": 228,
+          "regimes": {
+            "extreme": {
+              "sessions": 0,
+              "pnl": 0,
+              "entries": 0,
+              "trades": 0,
+              "wins": 0,
+              "exposure": 0,
+              "meanInvested": null,
+              "win": null
+            },
+            "weak": {
+              "sessions": 57,
+              "pnl": -9120.909397661453,
+              "entries": 62,
+              "trades": 55,
+              "wins": 25,
+              "exposure": 2.1538510083060336,
+              "meanInvested": 0.0377868597948427,
+              "win": 0.45454545454545453
+            },
+            "range": {
+              "sessions": 168,
+              "pnl": -16689.864364300855,
+              "entries": 39,
+              "trades": 39,
+              "wins": 16,
+              "exposure": 2.128295716862239,
+              "meanInvested": 0.012668426886084756,
+              "win": 0.41025641025641024
+            },
+            "mild": {
+              "sessions": 162,
+              "pnl": -34066.87772380246,
+              "entries": 104,
+              "trades": 104,
+              "wins": 45,
+              "exposure": 27.50456473928854,
+              "meanInvested": 0.16978126382276876,
+              "win": 0.4326923076923077
+            },
+            "strong": {
+              "sessions": 99,
+              "pnl": 72280.98453390773,
+              "entries": 83,
+              "trades": 83,
+              "wins": 30,
+              "exposure": 38.70218576186806,
+              "meanInvested": 0.39093116931179855,
+              "win": 0.3614457831325301
+            },
+            "unknown": {
+              "sessions": 0,
+              "pnl": 0,
+              "entries": 0,
+              "trades": 0,
+              "wins": 0,
+              "exposure": 0,
+              "meanInvested": null,
+              "win": null
+            }
+          }
+        },
+        "slip2": {
+          "pnl": 4716.387377697858,
+          "win": 0.4233576642335766,
+          "dd": -0.10605349837247469,
+          "cagr": 0.0023570348888639625,
+          "trades": 274,
+          "entries": 281,
+          "open": 7,
+          "meanInvested": 0.1439160538018155,
+          "payoffRatio": 1.3821562306608262,
+          "blocked": 10,
+          "stale": 0,
+          "jumps": 0,
+          "unresolved": 7,
+          "rotations": 313,
+          "switches": 14,
+          "fuseEvents": 13,
+          "fuseDays": 241,
+          "regimes": {
+            "extreme": {
+              "sessions": 0,
+              "pnl": 0,
+              "entries": 0,
+              "trades": 0,
+              "wins": 0,
+              "exposure": 0,
+              "meanInvested": null,
+              "win": null
+            },
+            "weak": {
+              "sessions": 57,
+              "pnl": -10263.252586019458,
+              "entries": 62,
+              "trades": 55,
+              "wins": 25,
+              "exposure": 2.1510110119879498,
+              "meanInvested": 0.037737035298034204,
+              "win": 0.45454545454545453
+            },
+            "range": {
+              "sessions": 168,
+              "pnl": -17332.39207182033,
+              "entries": 39,
+              "trades": 39,
+              "wins": 15,
+              "exposure": 2.126657041664191,
+              "meanInvested": 0.012658672867048757,
+              "win": 0.38461538461538464
+            },
+            "mild": {
+              "sessions": 162,
+              "pnl": -33089.48587104201,
+              "entries": 97,
+              "trades": 97,
+              "wins": 46,
+              "exposure": 26.984823240749055,
+              "meanInvested": 0.16657298296758677,
+              "win": 0.4742268041237113
+            },
+            "strong": {
+              "sessions": 99,
+              "pnl": 65401.517906579655,
+              "entries": 83,
+              "trades": 83,
+              "wins": 30,
+              "exposure": 38.68071085328115,
+              "meanInvested": 0.3907142510432439,
+              "win": 0.3614457831325301
+            },
+            "unknown": {
+              "sessions": 0,
+              "pnl": 0,
+              "entries": 0,
+              "trades": 0,
+              "wins": 0,
+              "exposure": 0,
+              "meanInvested": null,
+              "win": null
+            }
+          }
+        }
+      },
+      "halfYear": {
+        "base": {
+          "pnl": -79982.7441455063,
+          "win": 0.37383177570093457,
+          "dd": -0.12413466705319554,
+          "cagr": -0.1532790152397424,
+          "trades": 107,
+          "entries": 114,
+          "open": 7,
+          "meanInvested": 0.08258642637632121,
+          "payoffRatio": 0.5773081230146522,
+          "blocked": 32,
+          "stale": 0,
+          "jumps": 0,
+          "unresolved": 8,
+          "rotations": 60,
+          "switches": 5,
+          "fuseEvents": 4,
+          "fuseDays": 50,
+          "regimes": {
+            "extreme": {
+              "sessions": 0,
+              "pnl": 0,
+              "entries": 0,
+              "trades": 0,
+              "wins": 0,
+              "exposure": 0,
+              "meanInvested": null,
+              "win": null
+            },
+            "weak": {
+              "sessions": 34,
+              "pnl": -8165.868292505154,
+              "entries": 62,
+              "trades": 55,
+              "wins": 25,
+              "exposure": 2.1562452200012654,
+              "meanInvested": 0.06341897705886075,
+              "win": 0.45454545454545453
+            },
+            "range": {
+              "sessions": 45,
+              "pnl": -6903.791344181169,
+              "entries": 20,
+              "trades": 20,
+              "wins": 7,
+              "exposure": 0.6337584218838477,
+              "meanInvested": 0.014083520486307725,
+              "win": 0.35
+            },
+            "mild": {
+              "sessions": 41,
+              "pnl": -61313.535920878756,
+              "entries": 16,
+              "trades": 16,
+              "wins": 3,
+              "exposure": 7.125346449424405,
+              "meanInvested": 0.17378893779083915,
+              "win": 0.1875
+            },
+            "strong": {
+              "sessions": 6,
+              "pnl": -3599.5485879412154,
+              "entries": 16,
+              "trades": 16,
+              "wins": 5,
+              "exposure": 0.4905396321069577,
+              "meanInvested": 0.08175660535115963,
+              "win": 0.3125
+            },
+            "unknown": {
+              "sessions": 0,
+              "pnl": 0,
+              "entries": 0,
+              "trades": 0,
+              "wins": 0,
+              "exposure": 0,
+              "meanInvested": null,
+              "win": null
+            }
+          }
+        },
+        "slip2": {
+          "pnl": -83046.71350733272,
+          "win": 0.37383177570093457,
+          "dd": -0.12540558103874144,
+          "cagr": -0.15889786075974344,
+          "trades": 107,
+          "entries": 114,
+          "open": 7,
+          "meanInvested": 0.08246876764694408,
+          "payoffRatio": 0.5541625106567928,
+          "blocked": 32,
+          "stale": 0,
+          "jumps": 0,
+          "unresolved": 8,
+          "rotations": 60,
+          "switches": 5,
+          "fuseEvents": 4,
+          "fuseDays": 50,
+          "regimes": {
+            "extreme": {
+              "sessions": 0,
+              "pnl": 0,
+              "entries": 0,
+              "trades": 0,
+              "wins": 0,
+              "exposure": 0,
+              "meanInvested": null,
+              "win": null
+            },
+            "weak": {
+              "sessions": 34,
+              "pnl": -9251.816311895382,
+              "entries": 62,
+              "trades": 55,
+              "wins": 25,
+              "exposure": 2.1542144684262032,
+              "meanInvested": 0.06335924907135893,
+              "win": 0.45454545454545453
+            },
+            "range": {
+              "sessions": 45,
+              "pnl": -7032.066536060069,
+              "entries": 20,
+              "trades": 20,
+              "wins": 7,
+              "exposure": 0.6237043606940426,
+              "meanInvested": 0.013860096904312056,
+              "win": 0.35
+            },
+            "mild": {
+              "sessions": 41,
+              "pnl": -62877.09033792734,
+              "entries": 16,
+              "trades": 16,
+              "wins": 3,
+              "exposure": 7.122993166193071,
+              "meanInvested": 0.1737315406388554,
+              "win": 0.1875
+            },
+            "strong": {
+              "sessions": 6,
+              "pnl": -3885.7403214499354,
+              "entries": 16,
+              "trades": 16,
+              "wins": 5,
+              "exposure": 0.4901527282016358,
+              "meanInvested": 0.0816921213669393,
+              "win": 0.3125
+            },
+            "unknown": {
+              "sessions": 0,
+              "pnl": 0,
+              "entries": 0,
+              "trades": 0,
+              "wins": 0,
+              "exposure": 0,
+              "meanInvested": null,
+              "win": null
+            }
+          }
+        }
+      }
+    },
+    "V40_D5_ATR": {
+      "twoYear": {
+        "base": {
+          "pnl": 99566.11016120715,
+          "win": 0.43653250773993807,
+          "dd": -0.07014381859914187,
+          "cagr": 0.048636064644686616,
+          "trades": 323,
+          "entries": 330,
+          "open": 7,
+          "meanInvested": 0.12672336551963045,
+          "payoffRatio": 1.5789366193392569,
+          "blocked": 16,
+          "stale": 0,
+          "jumps": 0,
+          "unresolved": 7,
+          "rotations": 297,
+          "switches": 19,
+          "fuseEvents": 10,
+          "fuseDays": 208,
+          "regimes": {
+            "extreme": {
+              "sessions": 0,
+              "pnl": 0,
+              "entries": 0,
+              "trades": 0,
+              "wins": 0,
+              "exposure": 0,
+              "meanInvested": null,
+              "win": null
+            },
+            "weak": {
+              "sessions": 57,
+              "pnl": -22651.39849385852,
+              "entries": 62,
+              "trades": 55,
+              "wins": 25,
+              "exposure": 2.306273208188573,
+              "meanInvested": 0.04046093347699251,
+              "win": 0.45454545454545453
+            },
+            "range": {
+              "sessions": 168,
+              "pnl": -458.68654678494204,
+              "entries": 38,
+              "trades": 38,
+              "wins": 14,
+              "exposure": 3.9579532805183266,
+              "meanInvested": 0.023559245717370992,
+              "win": 0.3684210526315789
+            },
+            "mild": {
+              "sessions": 162,
+              "pnl": 40012.82755075453,
+              "entries": 114,
+              "trades": 114,
+              "wins": 48,
+              "exposure": 23.550541596161096,
+              "meanInvested": 0.14537371355655,
+              "win": 0.42105263157894735
+            },
+            "strong": {
+              "sessions": 99,
+              "pnl": 82663.36765109608,
+              "entries": 116,
+              "trades": 116,
+              "wins": 54,
+              "exposure": 31.77278755767239,
+              "meanInvested": 0.3209372480572969,
+              "win": 0.46551724137931033
+            },
+            "unknown": {
+              "sessions": 0,
+              "pnl": 0,
+              "entries": 0,
+              "trades": 0,
+              "wins": 0,
+              "exposure": 0,
+              "meanInvested": null,
+              "win": null
+            }
+          }
+        },
+        "slip2": {
+          "pnl": 85595.81471335678,
+          "win": 0.43125,
+          "dd": -0.07198434099555973,
+          "cagr": 0.041948599572297685,
+          "trades": 320,
+          "entries": 327,
+          "open": 7,
+          "meanInvested": 0.12326162669578711,
+          "payoffRatio": 1.57887799476534,
+          "blocked": 19,
+          "stale": 5,
+          "jumps": 0,
+          "unresolved": 5,
+          "rotations": 297,
+          "switches": 19,
+          "fuseEvents": 10,
+          "fuseDays": 208,
+          "regimes": {
+            "extreme": {
+              "sessions": 0,
+              "pnl": 0,
+              "entries": 0,
+              "trades": 0,
+              "wins": 0,
+              "exposure": 0,
+              "meanInvested": null,
+              "win": null
+            },
+            "weak": {
+              "sessions": 57,
+              "pnl": -11221.531648470322,
+              "entries": 62,
+              "trades": 55,
+              "wins": 25,
+              "exposure": 2.1512676426788984,
+              "meanInvested": 0.03774153759085787,
+              "win": 0.45454545454545453
+            },
+            "range": {
+              "sessions": 168,
+              "pnl": 1256.4437095352914,
+              "entries": 37,
+              "trades": 37,
+              "wins": 15,
+              "exposure": 3.7676397342856514,
+              "meanInvested": 0.022426426989795543,
+              "win": 0.40540540540540543
+            },
+            "mild": {
+              "sessions": 162,
+              "pnl": 25087.152884740266,
+              "entries": 113,
+              "trades": 113,
+              "wins": 46,
+              "exposure": 22.29765796302696,
+              "meanInvested": 0.13763986396930222,
+              "win": 0.40707964601769914
+            },
+            "strong": {
+              "sessions": 99,
+              "pnl": 70473.74976755155,
+              "entries": 115,
+              "trades": 115,
+              "wins": 52,
+              "exposure": 31.68858523416102,
+              "meanInvested": 0.32008671953698004,
+              "win": 0.45217391304347826
+            },
+            "unknown": {
+              "sessions": 0,
+              "pnl": 0,
+              "entries": 0,
+              "trades": 0,
+              "wins": 0,
+              "exposure": 0,
+              "meanInvested": null,
+              "win": null
+            }
+          }
+        }
+      },
+      "halfYear": {
+        "base": {
+          "pnl": -58007.525148581015,
+          "win": 0.3879310344827586,
+          "dd": -0.08818371176770268,
+          "cagr": -0.11243283003529381,
+          "trades": 116,
+          "entries": 123,
+          "open": 7,
+          "meanInvested": 0.06563282563552131,
+          "payoffRatio": 0.734400035640825,
+          "blocked": 29,
+          "stale": 0,
+          "jumps": 0,
+          "unresolved": 8,
+          "rotations": 60,
+          "switches": 5,
+          "fuseEvents": 4,
+          "fuseDays": 50,
+          "regimes": {
+            "extreme": {
+              "sessions": 0,
+              "pnl": 0,
+              "entries": 0,
+              "trades": 0,
+              "wins": 0,
+              "exposure": 0,
+              "meanInvested": null,
+              "win": null
+            },
+            "weak": {
+              "sessions": 34,
+              "pnl": -8380.136656893766,
+              "entries": 62,
+              "trades": 55,
+              "wins": 25,
+              "exposure": 2.155487526705438,
+              "meanInvested": 0.06339669196192464,
+              "win": 0.45454545454545453
+            },
+            "range": {
+              "sessions": 45,
+              "pnl": -7621.873636809876,
+              "entries": 20,
+              "trades": 20,
+              "wins": 7,
+              "exposure": 0.5933762661650135,
+              "meanInvested": 0.013186139248111411,
+              "win": 0.35
+            },
+            "mild": {
+              "sessions": 41,
+              "pnl": -38318.14344495232,
+              "entries": 25,
+              "trades": 25,
+              "wins": 8,
+              "exposure": 5.030248406061906,
+              "meanInvested": 0.12268898551370502,
+              "win": 0.32
+            },
+            "strong": {
+              "sessions": 6,
+              "pnl": -3687.37140992505,
+              "entries": 16,
+              "trades": 16,
+              "wins": 5,
+              "exposure": 0.49062383114332714,
+              "meanInvested": 0.08177063852388786,
+              "win": 0.3125
+            },
+            "unknown": {
+              "sessions": 0,
+              "pnl": 0,
+              "entries": 0,
+              "trades": 0,
+              "wins": 0,
+              "exposure": 0,
+              "meanInvested": null,
+              "win": null
+            }
+          }
+        },
+        "slip2": {
+          "pnl": -61261.92043970607,
+          "win": 0.3879310344827586,
+          "dd": -0.08977597441245744,
+          "cagr": -0.11854246779343203,
+          "trades": 116,
+          "entries": 123,
+          "open": 7,
+          "meanInvested": 0.06552049903776948,
+          "payoffRatio": 0.7024424220496831,
+          "blocked": 29,
+          "stale": 0,
+          "jumps": 0,
+          "unresolved": 8,
+          "rotations": 60,
+          "switches": 5,
+          "fuseEvents": 4,
+          "fuseDays": 50,
+          "regimes": {
+            "extreme": {
+              "sessions": 0,
+              "pnl": 0,
+              "entries": 0,
+              "trades": 0,
+              "wins": 0,
+              "exposure": 0,
+              "meanInvested": null,
+              "win": null
+            },
+            "weak": {
+              "sessions": 34,
+              "pnl": -9483.066521388013,
+              "entries": 62,
+              "trades": 55,
+              "wins": 25,
+              "exposure": 2.151065915199266,
+              "meanInvested": 0.0632666445646843,
+              "win": 0.45454545454545453
+            },
+            "range": {
+              "sessions": 45,
+              "pnl": -7966.576688205008,
+              "entries": 20,
+              "trades": 20,
+              "wins": 7,
+              "exposure": 0.5907871067222268,
+              "meanInvested": 0.01312860237160504,
+              "win": 0.35
+            },
+            "mild": {
+              "sessions": 41,
+              "pnl": -39851.797428885475,
+              "entries": 25,
+              "trades": 25,
+              "wins": 8,
+              "exposure": 5.024434736610322,
+              "meanInvested": 0.12254718869781274,
+              "win": 0.32
+            },
+            "strong": {
+              "sessions": 6,
+              "pnl": -3960.4798012275714,
+              "entries": 16,
+              "trades": 16,
+              "wins": 5,
+              "exposure": 0.4892951202271396,
+              "meanInvested": 0.08154918670452327,
+              "win": 0.3125
+            },
+            "unknown": {
+              "sessions": 0,
+              "pnl": 0,
+              "entries": 0,
+              "trades": 0,
+              "wins": 0,
+              "exposure": 0,
+              "meanInvested": null,
+              "win": null
+            }
+          }
+        }
+      }
+    },
+    "D5_ALL": {
+      "twoYear": {
+        "base": {
+          "pnl": 738337.605284248,
+          "win": 0.4312267657992565,
+          "dd": -0.1652687116797067,
+          "cagr": 0.3187100025660574,
+          "trades": 269,
+          "entries": 279,
+          "open": 10,
+          "meanInvested": 0.33506914164959434,
+          "payoffRatio": 2.670888265185137,
+          "blocked": 21,
+          "stale": 1,
+          "jumps": 0,
+          "unresolved": 25,
+          "rotations": null,
+          "switches": null,
+          "fuseEvents": 0,
+          "fuseDays": 0,
+          "regimes": {
+            "extreme": {
+              "sessions": 0,
+              "pnl": 0,
+              "entries": 0,
+              "trades": 0,
+              "wins": 0,
+              "exposure": 0,
+              "meanInvested": null,
+              "win": null
+            },
+            "weak": {
+              "sessions": 57,
+              "pnl": 24848.853974104975,
+              "entries": 26,
+              "trades": 16,
+              "wins": 9,
+              "exposure": 5.767864668350133,
+              "meanInvested": 0.101190608216669,
+              "win": 0.5625
+            },
+            "range": {
+              "sessions": 168,
+              "pnl": 46407.733546227915,
+              "entries": 110,
+              "trades": 110,
+              "wins": 44,
+              "exposure": 40.35392691520661,
+              "meanInvested": 0.24020194592384886,
+              "win": 0.4
+            },
+            "mild": {
+              "sessions": 162,
+              "pnl": 562559.3686332494,
+              "entries": 84,
+              "trades": 84,
+              "wins": 33,
+              "exposure": 71.70868693318361,
+              "meanInvested": 0.4426462156369359,
+              "win": 0.39285714285714285
+            },
+            "strong": {
+              "sessions": 99,
+              "pnl": 104521.6491306657,
+              "entries": 59,
+              "trades": 59,
+              "wins": 30,
+              "exposure": 45.0131243249625,
+              "meanInvested": 0.4546780234844697,
+              "win": 0.5084745762711864
+            },
+            "unknown": {
+              "sessions": 0,
+              "pnl": 0,
+              "entries": 0,
+              "trades": 0,
+              "wins": 0,
+              "exposure": 0,
+              "meanInvested": null,
+              "win": null
+            }
+          }
+        },
+        "slip2": {
+          "pnl": 718357.4733570649,
+          "win": 0.4216417910447761,
+          "dd": -0.16509527168088856,
+          "cagr": 0.31110440449506727,
+          "trades": 268,
+          "entries": 278,
+          "open": 10,
+          "meanInvested": 0.33391487094085054,
+          "payoffRatio": 2.741847801115089,
+          "blocked": 21,
+          "stale": 1,
+          "jumps": 0,
+          "unresolved": 25,
+          "rotations": null,
+          "switches": null,
+          "fuseEvents": 0,
+          "fuseDays": 0,
+          "regimes": {
+            "extreme": {
+              "sessions": 0,
+              "pnl": 0,
+              "entries": 0,
+              "trades": 0,
+              "wins": 0,
+              "exposure": 0,
+              "meanInvested": null,
+              "win": null
+            },
+            "weak": {
+              "sessions": 57,
+              "pnl": 24311.90043917799,
+              "entries": 26,
+              "trades": 16,
+              "wins": 9,
+              "exposure": 5.759496412546115,
+              "meanInvested": 0.10104379671133536,
+              "win": 0.5625
+            },
+            "range": {
+              "sessions": 168,
+              "pnl": 39966.377440447104,
+              "entries": 110,
+              "trades": 110,
+              "wins": 43,
+              "exposure": 40.28413792124733,
+              "meanInvested": 0.23978653524551982,
+              "win": 0.39090909090909093
+            },
+            "mild": {
+              "sessions": 162,
+              "pnl": 555587.3255140228,
+              "entries": 83,
+              "trades": 83,
+              "wins": 31,
+              "exposure": 71.3320666613833,
+              "meanInvested": 0.4403213991443413,
+              "win": 0.37349397590361444
+            },
+            "strong": {
+              "sessions": 99,
+              "pnl": 98491.86996341695,
+              "entries": 59,
+              "trades": 59,
+              "wins": 30,
+              "exposure": 44.906926282076554,
+              "meanInvested": 0.45360531598057124,
+              "win": 0.5084745762711864
+            },
+            "unknown": {
+              "sessions": 0,
+              "pnl": 0,
+              "entries": 0,
+              "trades": 0,
+              "wins": 0,
+              "exposure": 0,
+              "meanInvested": null,
+              "win": null
+            }
+          }
+        }
+      },
+      "halfYear": {
+        "base": {
+          "pnl": -3794.5456274555763,
+          "win": 0.41818181818181815,
+          "dd": -0.10738716253548353,
+          "cagr": -0.0075592295825505085,
+          "trades": 55,
+          "entries": 65,
+          "open": 10,
+          "meanInvested": 0.24685980403511343,
+          "payoffRatio": 1.3855907581153082,
+          "blocked": 23,
+          "stale": 0,
+          "jumps": 0,
+          "unresolved": 12,
+          "rotations": null,
+          "switches": null,
+          "fuseEvents": 0,
+          "fuseDays": 0,
+          "regimes": {
+            "extreme": {
+              "sessions": 0,
+              "pnl": 0,
+              "entries": 0,
+              "trades": 0,
+              "wins": 0,
+              "exposure": 0,
+              "meanInvested": null,
+              "win": null
+            },
+            "weak": {
+              "sessions": 34,
+              "pnl": 20624.305036107544,
+              "entries": 10,
+              "trades": 0,
+              "wins": 0,
+              "exposure": 7.764651885516866,
+              "meanInvested": 0.2283721142799078,
+              "win": null
+            },
+            "range": {
+              "sessions": 45,
+              "pnl": -34890.770813317155,
+              "entries": 24,
+              "trades": 24,
+              "wins": 13,
+              "exposure": 7.429998864466207,
+              "meanInvested": 0.16511108587702683,
+              "win": 0.5416666666666666
+            },
+            "mild": {
+              "sessions": 41,
+              "pnl": 23764.543658673996,
+              "entries": 27,
+              "trades": 27,
+              "wins": 10,
+              "exposure": 13.397735429177597,
+              "meanInvested": 0.32677403485799017,
+              "win": 0.37037037037037035
+            },
+            "strong": {
+              "sessions": 6,
+              "pnl": -13292.623508919962,
+              "entries": 4,
+              "trades": 4,
+              "wins": 0,
+              "exposure": 2.511949129263608,
+              "meanInvested": 0.4186581882106013,
+              "win": 0
+            },
+            "unknown": {
+              "sessions": 0,
+              "pnl": 0,
+              "entries": 0,
+              "trades": 0,
+              "wins": 0,
+              "exposure": 0,
+              "meanInvested": null,
+              "win": null
+            }
+          }
+        },
+        "slip2": {
+          "pnl": -7317.826282737427,
+          "win": 0.4,
+          "dd": -0.10790515491524189,
+          "cagr": -0.014552439114269178,
+          "trades": 55,
+          "entries": 65,
+          "open": 10,
+          "meanInvested": 0.24661297693045114,
+          "payoffRatio": 1.465102124399849,
+          "blocked": 23,
+          "stale": 0,
+          "jumps": 0,
+          "unresolved": 12,
+          "rotations": null,
+          "switches": null,
+          "fuseEvents": 0,
+          "fuseDays": 0,
+          "regimes": {
+            "extreme": {
+              "sessions": 0,
+              "pnl": 0,
+              "entries": 0,
+              "trades": 0,
+              "wins": 0,
+              "exposure": 0,
+              "meanInvested": null,
+              "win": null
+            },
+            "weak": {
+              "sessions": 34,
+              "pnl": 20511.841117310105,
+              "entries": 10,
+              "trades": 0,
+              "wins": 0,
+              "exposure": 7.759203063760839,
+              "meanInvested": 0.22821185481649525,
+              "win": null
+            },
+            "range": {
+              "sessions": 45,
+              "pnl": -35433.359511799994,
+              "entries": 24,
+              "trades": 24,
+              "wins": 13,
+              "exposure": 7.418272211416351,
+              "meanInvested": 0.16485049358703002,
+              "win": 0.5416666666666666
+            },
+            "mild": {
+              "sessions": 41,
+              "pnl": 21279.772461147397,
+              "entries": 27,
+              "trades": 27,
+              "wins": 9,
+              "exposure": 13.386507300537804,
+              "meanInvested": 0.3265001780618977,
+              "win": 0.3333333333333333
+            },
+            "strong": {
+              "sessions": 6,
+              "pnl": -13676.080349394935,
+              "entries": 4,
+              "trades": 4,
+              "wins": 0,
+              "exposure": 2.5092525175218587,
+              "meanInvested": 0.4182087529203098,
+              "win": 0
+            },
+            "unknown": {
+              "sessions": 0,
+              "pnl": 0,
+              "entries": 0,
+              "trades": 0,
+              "wins": 0,
+              "exposure": 0,
+              "meanInvested": null,
+              "win": null
+            }
+          }
+        }
+      }
+    }
+  },
+  "checks": {
+    "baseline": [
+      {
+        "period": "twoYear",
+        "fields": 11
+      },
+      {
+        "period": "halfYear",
+        "fields": 11
+      }
+    ],
+    "prefix": [
+      {
+        "period": "twoYear",
+        "variant": "V62",
+        "date": "2025-12-18",
+        "curve": 241,
+        "entries": 113
+      },
+      {
+        "period": "twoYear",
+        "variant": "V40_D5_NATIVE",
+        "date": "2025-12-18",
+        "curve": 241,
+        "entries": 121
+      },
+      {
+        "period": "twoYear",
+        "variant": "V40_D5_ATR",
+        "date": "2025-12-18",
+        "curve": 241,
+        "entries": 148
+      },
+      {
+        "period": "halfYear",
+        "variant": "V62",
+        "date": "2026-10-30",
+        "curve": 87,
+        "entries": 102
+      },
+      {
+        "period": "halfYear",
+        "variant": "V40_D5_NATIVE",
+        "date": "2026-10-30",
+        "curve": 87,
+        "entries": 52
+      },
+      {
+        "period": "halfYear",
+        "variant": "V40_D5_ATR",
+        "date": "2026-10-30",
+        "curve": 87,
+        "entries": 61
+      }
+    ],
+    "legacy": [
+      {
+        "from": "2024-12-18",
+        "to": "2026-12-18",
+        "pnl": 521417.08226035116,
+        "win": 0.42402826855123676,
+        "dd": -0.15829920329918645,
+        "corporateActionAdjustedSamePeriod": {
+          "pnl": 647572.3229832596,
+          "win": 0.427536231884058,
+          "dd": -0.15829920329918645
+        }
+      }
+    ],
+    "nativeExact": [
+      {
+        "period": "twoYear",
+        "cost": "base",
+        "fields": 10
+      },
+      {
+        "period": "halfYear",
+        "cost": "base",
+        "fields": 10
+      },
+      {
+        "period": "twoYear",
+        "cost": "slip2",
+        "fields": 10
+      },
+      {
+        "period": "halfYear",
+        "cost": "slip2",
+        "fields": 10
+      }
+    ],
+    "momentumPrefix": 671
+  }
+}
