@@ -35,7 +35,8 @@ function financialView(files){
  if(Number.isFinite(t)){out.epsTTM=t;out.yield=t/p;}}
  return out;};};
 }
-function scan(db,act,market,chips,financial){
+function scan(db,act,market,chips,financial,scope=null){
+ if(scope!==null&&scope!=='上市')throw Error('Invalid universe scope');
  const chip=(i,id)=>{const [m,c]=id.split(':');let n=0,sum=0,foreign=0;for(let j=i-5;j<i;j++){const a=chips[db.dates[j]]?.[m]?.[c];if(Array.isArray(a)&&a.length===5){n++;sum+=a[3];foreign+=a[0];}}return n===5?{sum,foreign}:null;};
  const at=financialView(financial);
  const history=new Map(),signals=Object.fromEntries(GROUPS.map(g=>[g,[]])),dist=[];
@@ -43,6 +44,7 @@ function scan(db,act,market,chips,financial){
   const ev=act.byDate.get(db.dates[i]);for(const [id,e] of ev||[]){const h=history.get(id);if(h)V58.rebase(h,e);}
   const rows=[],fund=at(db.dates[i]);
   for(const [id,b] of db.quotes[i]){
+   if(scope&& !id.startsWith(scope+':'))continue;
    let h=history.get(id);if(!h||h.bars.at(-1)?.[0]!==i-1||Math.abs(b[4]/h.bars.at(-1)[4]-1)>.2){h=V58.fresh();history.set(id,h);}
    const prevRSI=h.lastRSI,x=V58.update(h,b);if(!x)continue;
    const a=h.bars,p=b[4],prev=a.at(-2)[4],r1=p/prev-1,r5=p/a.at(-6)[4]-1,r20=p/a.at(-21)[4]-1,relative=market[i].r20===null?null:r20-market[i].r20;

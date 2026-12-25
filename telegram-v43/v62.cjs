@@ -13,10 +13,11 @@ function unavailable(){return {version:'6.2',date:null,fresh:false,answer:TITLE+
 function build(v,status,today,quoteDate){
  const d=v?.date,m=v?.market,s=v?.strategy,p=v?.paper,ref=v?.reference;
  if(v?.version!=='6.2'||v.complete!==true||v.paperOnly!==true||!dateOK(d)||d>today||v.source?.indexDate!==d||v.source?.actionsThrough!==d||!Number.isInteger(v.source?.quotes)||v.source.quotes<800||!['strong','mild','range','weak','extreme','unknown'].includes(m?.state)||!Number.isFinite(m.close)||!Number.isFinite(m.drawdown)||!Number.isFinite(s?.cap)||s.cap<0||s.cap>.6||typeof s.locked!=='boolean'||typeof s.recovered!=='boolean'||s.locked&&s.cap!==0||['extreme','unknown'].includes(m.state)&&s.cap!==0||!Number.isFinite(p?.pnl)||!Number.isFinite(p?.dd)||!Array.isArray(v.ranks)||v.ranks.length>10||s.cap===0&&v.ranks.length)return unavailable();
+ const listed=d>='2026-12-24';if(listed&&(v.source?.universe!=='TWSE'||v.source?.scopeSignalFrom!=='2026-12-24'||v.ranks.some(r=>!/^上市:\d{4}$/.test(r.id))))return unavailable();
  const seen=new Set();for(const [i,r] of v.ranks.entries()){if(r.rank!==i+1||!/^(上市|上櫃):\d{4}$/.test(r.id)||seen.has(r.id)||typeof r.name!=='string'||![r.price,r.stop,r.take].every(Number.isFinite)||r.stop<=0||r.stop>=r.price||r.take<=r.price)return unavailable();seen.add(r.id);}
  const verified=status?.version==='6.2'&&status.ok===true&&status.date===d&&status.requested===d&&quoteDate===d;
  const fresh=verified&&d===today;
- const lines=[TITLE,'資料日期：'+d,'市場環境：'+clean(m.label)+'｜距高點 '+pct(m.drawdown),'策略：'+clean(s.group)+'｜持有週期 '+s.horizon+' 日｜模擬曝險上限 '+pct(s.cap),s.locked?'🔴 熔斷中，停止新增部位':s.recovered?'🟢 熊市保守策略已恢復':'模式：依五級環境運作',clean(s.reason,120)];
+ const lines=[TITLE,'資料日期：'+d,...(listed?['選股範圍：僅上市（TWSE）；既有舊部位仍依原規則追蹤']:[]),'市場環境：'+clean(m.label)+'｜距高點 '+pct(m.drawdown),'策略：'+clean(s.group)+'｜持有週期 '+s.horizon+' 日｜模擬曝險上限 '+pct(s.cap),s.locked?'🔴 熔斷中，停止新增部位':s.recovered?'🟢 熊市保守策略已恢復':'模式：依五級環境運作',clean(s.reason,120)];
  if(!fresh)lines.push('⚠️ 非本日已確認盤後資料；僅供最近有效日觀察，不發出新增訊號。');
  const rolling=ref?.rolling;lines.push('連續模擬風控帳戶｜近兩月 '+(rolling?.known?money(rolling.pnl)+'（'+pct(rolling.ret)+'）':'資料不足')+'（含歷史模擬）');
  if(ref?.shadow?.ready)lines.push('獨立30日熊市紙上觀察：前段 '+pct(ref.shadow.r1)+'／後段 '+pct(ref.shadow.r2));

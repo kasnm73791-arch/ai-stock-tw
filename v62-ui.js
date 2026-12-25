@@ -6,6 +6,7 @@ function stats(id,rows){const a=$(id);a.replaceChildren();for(const [k,v,c] of r
 function table(id,heads,rows){const t=$(id);t.replaceChildren();const h=el('tr');for(const v of heads)h.append(el('th',v));const thead=el('thead');thead.append(h);t.append(thead);const b=el('tbody');for(const a of rows){const r=el('tr');for(const x of a)r.append(el('td',x));b.append(r);}t.append(b);}
 function render(v,st){
  if(v?.version!=='6.2'||v.complete!==true||v.paperOnly!==true||v.source?.actionsThrough!==v.date||v.source?.indexDate!==v.date||v.date>tdy())throw Error('V6.2 快照尚未驗證');
+ if(v.date>='2026-12-24'&&(v.source?.universe!=='TWSE'||v.source?.scopeSignalFrom!=='2026-12-24'||!Array.isArray(v.ranks)||v.ranks.some(r=>!/^上市:\d{4}$/.test(r.id))))throw Error('上市限定榜單尚未同步');
  const today=tdy(),m=v.market,s=v.strategy,ref=v.reference,p=v.paper,h=v.historical,matched=st?.version==='6.2'&&st.ok===true&&st.date===v.date&&st.requested===v.date,verified=matched&&v.date===today;
  $('status').className='panel'+(verified?'':' alert');$('status').textContent=(verified?'今日盤後已驗證':matched?'最近有效盤後資料，今日尚未更新或休市':'更新未通過驗證，暫停新訊號')+'｜資料日期 '+v.date+'｜'+v.source.quotes+' 檔';
  renderQuick(v.ranks);
@@ -16,7 +17,7 @@ function render(v,st){
  stats('risk',[['風控近兩月累計',ref.rolling?.known?money(ref.rolling.pnl):'尚未累積'],['近兩月報酬',pct(ref.rolling?.ret)],['熔斷狀態',s.locked?'熔斷中':s.recovered?'保守復甦':'未熔斷'],['參考帳戶淨值',money(ref.equity)]]);
  $('event').textContent=ref.lastEvent?'最近連續風控事件：'+ref.lastEvent.signalDate+' '+ev(ref.lastEvent)+(ref.lastEvent.signalDate<'2026-12-23'?'（歷史回測）':''):'尚無熔斷／復甦事件';
  $('shadow').textContent=ref.shadow?.ready?'30日影子帳戶前段 '+pct(ref.shadow.r1)+'｜後段 '+pct(ref.shadow.r2)+'｜'+(ref.shadow.eligible?'已符合趨緩':'未符合恢復'):(s.locked?'獨立熊市紙上觀察尚在累積':'不在熔斷觀察期');
- $('rankNote').textContent=(verified?'已驗證當日候選：':'最近有效日觀察：')+v.ranks.length+' 檔；不強制湊滿10檔。法人方向覆蓋 '+v.source.flowCovered+'/'+v.source.eligible;
+ $('rankNote').textContent=(verified?'已驗證當日候選：':'最近有效日觀察：')+v.ranks.length+' 檔；'+(v.source.universe==='TWSE'?'僅上市股票，':'')+'不強制湊滿10檔。法人方向覆蓋 '+v.source.flowCovered+'/'+v.source.eligible;
  table('ranks',['股票','收盤','停損','停利啟動'],v.ranks.map(r=>[r.rank+'．'+r.id+' '+r.name,r.price.toFixed(2),r.stop.toFixed(2),r.take.toFixed(2)]));
  $('paperNote').textContent=p.start?'開始 '+p.start+'｜截至 '+v.date+'｜'+p.curve.length+' 交易日':'尚未開始：等待授權日之後，第一個有效交易日；0元不代表已獲利。';
  stats('paper',[['總盈虧',money(p.pnl),p.pnl<0?'loss':'gain'],['最大回撤',pct(Math.abs(p.dd))],['已平倉',p.trades+' 筆'],['未平倉',p.open+' 檔']]);

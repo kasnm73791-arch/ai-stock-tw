@@ -16,7 +16,7 @@ test('actual V6.2 title and active dates checked through private Worker commands
 });
 
 const next='2026-12-24', replayRecord={snapshot:v,status:s,quoteDate:day};
-const v24={...v,date:next,source:{...v.source,actionsThrough:next,indexDate:next}};
+const v24={...v,date:next,source:{...v.source,actionsThrough:next,indexDate:next,universe:'TWSE',scopeSignalFrom:'2026-12-24'}};
 const s24={...s,date:next,requested:next};
 function replayFixture({latest=v24,status=s24,record=replayRecord,quoteDate=next}={}){
  const db=new DatabaseSync(':memory:');
@@ -101,3 +101,5 @@ test('an ambiguous send, an earlier 12/23 notice or inactive snapshot suppress r
    assert.equal(f.sent.length,1);
  }
 });
+
+test('上市限定榜單拒絕任何上櫃候選及未標記範圍的快照',()=>{assert.equal(N.build(v24,s24,next,next).fresh,true);assert.match(N.build(v24,s24,next,next).answer,/僅上市/);assert.equal(N.build({...v24,ranks:[{...v24.ranks[0],id:'上櫃:1591'}]},s24,next,next).date,null);assert.equal(N.build({...v24,source:{...v24.source,universe:undefined}},s24,next,next).date,null);});
