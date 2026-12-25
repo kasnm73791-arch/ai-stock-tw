@@ -6,19 +6,21 @@ function stats(id,rows){const a=$(id);a.replaceChildren();for(const [k,v,c] of r
 function table(id,heads,rows){const t=$(id);t.replaceChildren();const h=el('tr');for(const v of heads)h.append(el('th',v));const thead=el('thead');thead.append(h);t.append(thead);const b=el('tbody');for(const a of rows){const r=el('tr');for(const x of a)r.append(el('td',x));b.append(r);}t.append(b);}
 function render(v,st){
  if(v?.version!=='6.2'||v.complete!==true||v.paperOnly!==true||v.source?.actionsThrough!==v.date||v.source?.indexDate!==v.date||v.date>tdy())throw Error('V6.2 快照尚未驗證');
+ const selection=v.selection,d5=selection?.version==='4.0'&&selection.group==='D'&&selection.scope==='上市'&&selection.date===v.date&&selection.mode==='ranking-only';
+ if(v.date>='2026-12-24'&&(!d5||!Array.isArray(v.ranks)||v.ranks.length>10||v.ranks.some(r=>!/^上市:\d{4}$/.test(r.id))||v.strategy?.cap===0&&v.ranks.length))throw Error('V4.0 D 純上市榜單未通過驗證');
  const today=tdy(),m=v.market,s=v.strategy,ref=v.reference,p=v.paper,h=v.historical,matched=st?.version==='6.2'&&st.ok===true&&st.date===v.date&&st.requested===v.date,verified=matched&&v.date===today;
  $('status').className='panel'+(verified?'':' alert');$('status').textContent=(verified?'今日盤後已驗證':matched?'最近有效盤後資料，今日尚未更新或休市':'更新未通過驗證，暫停新訊號')+'｜資料日期 '+v.date+'｜'+v.source.quotes+' 檔';
  renderQuick(v.ranks);
- stats('market',[['五級市場',m.label],['距252日高點',pct(m.drawdown)],['自動選股策略',group(s.group)],['模擬曝險上限',pct(s.cap)]]);
+ stats('market',[['五級市場',m.label],['距252日高點',pct(m.drawdown)],['V6.2 風控參考策略',group(s.group)],['模擬曝險上限',pct(s.cap)]]);
  $('reason').textContent=(s.locked?'🔴 熔斷中':s.recovered?'🟢 保守策略已恢復':'依市場自動運作')+'｜'+s.reason+'｜'+(s.cap?s.horizon+'交易日持有上限':'禁止新部位')+'｜加權指數 '+m.close.toLocaleString('zh-TW');
  const levels=[['strong','強勢牛市','60%','進攻型'],['mild','溫和牛市','42%','進攻型'],['range','震盪整理','20%','保守型'],['weak','弱勢熊市','20%','保守型'],['extreme','極端熊市','0%','現金']];$('tiers').replaceChildren();
  for(const [k,n,cap,mode] of levels){const row=el('div',null,'tier'+(k===m.state?' current':''));row.append(el('span',n+(k===m.state?'　目前':'')),el('span',cap),el('span',mode));$('tiers').append(row);}
  stats('risk',[['風控近兩月累計',ref.rolling?.known?money(ref.rolling.pnl):'尚未累積'],['近兩月報酬',pct(ref.rolling?.ret)],['熔斷狀態',s.locked?'熔斷中':s.recovered?'保守復甦':'未熔斷'],['參考帳戶淨值',money(ref.equity)]]);
  $('event').textContent=ref.lastEvent?'最近連續風控事件：'+ref.lastEvent.signalDate+' '+ev(ref.lastEvent)+(ref.lastEvent.signalDate<'2026-12-23'?'（歷史回測）':''):'尚無熔斷／復甦事件';
  $('shadow').textContent=ref.shadow?.ready?'30日影子帳戶前段 '+pct(ref.shadow.r1)+'｜後段 '+pct(ref.shadow.r2)+'｜'+(ref.shadow.eligible?'已符合趨緩':'未符合恢復'):(s.locked?'獨立熊市紙上觀察尚在累積':'不在熔斷觀察期');
- $('rankNote').textContent=(verified?'已驗證當日候選：':'最近有效日觀察：')+v.ranks.length+' 檔；不強制湊滿10檔。法人方向覆蓋 '+v.source.flowCovered+'/'+v.source.eligible;
+ $('rankNote').textContent=(verified?'已驗證當日候選：':'最近有效日觀察：')+v.ranks.length+' 檔；'+(d5?'V4.0 短線 D 組｜純上市｜動能排名；風控沿用 V6.2。':'歷史 V6.2 榜單；')+'不強制湊滿10檔。法人方向覆蓋 '+v.source.flowCovered+'/'+v.source.eligible;
  table('ranks',['股票','收盤','停損','停利啟動'],v.ranks.map(r=>[r.rank+'．'+r.id+' '+r.name,r.price.toFixed(2),r.stop.toFixed(2),r.take.toFixed(2)]));
- $('paperNote').textContent=p.start?'開始 '+p.start+'｜截至 '+v.date+'｜'+p.curve.length+' 交易日':'尚未開始：等待授權日之後，第一個有效交易日；0元不代表已獲利。';
+ $('paperNote').textContent=(d5?'原 V6.2 帳戶（非 D 組榜單的績效）｜':'')+(p.start?'開始 '+p.start+'｜截至 '+v.date+'｜'+p.curve.length+' 交易日':'尚未開始：等待授權日之後，第一個有效交易日；0元不代表已獲利。');
  stats('paper',[['總盈虧',money(p.pnl),p.pnl<0?'loss':'gain'],['最大回撤',pct(Math.abs(p.dd))],['已平倉',p.trades+' 筆'],['未平倉',p.open+' 檔']]);
  table('curve',['日期','淨值','持股','策略'],p.curve.slice(-15).reverse().map(q=>[q.date,money(q.equity),q.open,group(q.group)]));
  stats('historic',[['完整指數期間',money(h.fullPnl)],['近半年',money(h.halfPnl)],['半年最大回撤',pct(Math.abs(h.halfDD))],['半年雙倍滑價',money(h.halfSlip2)]]);
