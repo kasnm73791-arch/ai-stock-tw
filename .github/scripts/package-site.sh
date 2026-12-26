@@ -131,7 +131,7 @@ cp research.html research-web.js market-diagnosis.js v62.html v62-ui.js v62-arch
 mkdir -p _site/data/v62
 cp data/v62/latest.json data/v62/status.json _site/data/v62/
 mkdir -p _site/data/v40-d5
-cp data/v40-d5/latest.json data/v40-d5/status.json _site/data/v40-d5/
+cp data/v40-d5/latest.json data/v40-d5/status.json data/v40-d5/backtest-one-lot.json _site/data/v40-d5/
 mkdir -p _site/data/research-web
 cp data/research-web/latest.json data/research-web/status.json data/research-web/market.json _site/data/research-web/
 touch _site/.nojekyll

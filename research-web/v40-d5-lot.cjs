@@ -11,7 +11,7 @@ const trace=new Module(enginePath,module);trace.filename=enginePath;trace.paths=
 trace._compile(src.replace(needle,'orders:orders.slice(-20),allOrders:orders,quality,ledger,settlements'),enginePath);
 const simulate=trace.exports.simulate;
 function replay({db,act,names,cfg,start,hi,orders,after,ranks=[]}){
- const {dates,quotes}=db,byDate=new Map(),pos=new Map(),claims=[],daily=[];
+ const {dates,quotes}=db,byDate=new Map(),pos=new Map(),claims=[],daily=[],closedTrades=[];
  const buy=(1+cfg.slip)*(1+cfg.fee),sell=(1-cfg.slip)*(1-cfg.fee-cfg.tax);
  const named=id=>names.get(id)||id;
  const candidateCost=ranks.reduce((a,r)=>a+r.price*LOT,0);
@@ -27,7 +27,7 @@ function replay({db,act,names,cfg,start,hi,orders,after,ranks=[]}){
   }
   for(const h of pos.values())h.locked=(h.locked||[]).filter(x=>!x.date||x.date>date);
   for(const c of claims)if(!c.paid&&c.date&&c.date<=date){
-   const actual=c.finalCash==null?c.value:Math.floor(c.qty*c.finalCash),delta=actual-c.value;cash+=actual;receivable-=c.value;c.paid=true;c.h.entitlements+=delta;if(c.h.closed)realized+=delta;
+   const actual=c.finalCash==null?c.value:Math.floor(c.qty*c.finalCash),delta=actual-c.value;cash+=actual;receivable-=c.value;c.paid=true;c.h.entitlements+=delta;if(c.h.closed){realized+=delta;closedTrades[c.h.tradeIndex].pnl+=delta;}
   }
   const refs=byDate.get(date)||[],saleRefs=new Map(refs.filter(o=>o.reason!=='買進').map(o=>[o.id,o]));
   for(const [id,h] of pos){
@@ -38,7 +38,7 @@ function replay({db,act,names,cfg,start,hi,orders,after,ranks=[]}){
    const qty=Math.max(0,h.qty-h.locked.reduce((a,z)=>a+z.qty,0));if(!qty)continue;
    const proceeds=qty*o*sell;cash+=proceeds;h.proceeds+=proceeds;h.qty-=qty;
    fills.push({id,name:named(id),side:'sell',reason:h.pending,qty,price:o,amount:proceeds});
-   if(h.qty<1e-8){h.closed=true;closed++;realized+=h.proceeds+h.entitlements-h.cost;pos.delete(id);}
+   if(h.qty<1e-8){h.closed=true;h.tradeIndex=closedTrades.length;closed++;const pnl=h.proceeds+h.entitlements-h.cost;realized+=pnl;closedTrades.push({id,entryDate:h.date,exitDate:date,pnl});pos.delete(id);}
   }
   for(const ref of refs.filter(o=>o.reason==='買進')){
    const id=ref.id;if(pos.has(id)){warnings.push(id+' 舊部位尚未退出，未重複進場');continue;}
@@ -58,6 +58,6 @@ function replay({db,act,names,cfg,start,hi,orders,after,ranks=[]}){
  }
  const last=daily.at(-1),tail=daily.slice(-20);
  const positions=[...pos.values()].map(h=>({id:h.id,name:named(h.id),entryDate:h.date,qty:h.qty,entry:h.entry,mark:h.mark,cost:h.cost,marketValue:h.qty*h.mark,pnl:h.qty*h.mark*sell+h.proceeds+h.entitlements-h.cost,pending:h.pending}));
- return {mode:'D5_ONE_LOT',lotSize:LOT,authorizedAfter:after,start:daily[0]?.date??null,reference:'D5_NATIVE',paperOnly:true,capitalLimit:null,candidateCost,contributed,equity:last?.equity??0,pnl:cumulativePnl,realized,unrealized:cumulativePnl-realized,cash,marketValue:last?.marketValue??0,receivable,entries,closed,open:pos.size,daily,positions,orders:last?.orders??[],last20:{sessions:tail.length,pnl:tail.reduce((a,x)=>a+x.pnl,0),complete:tail.length===20}};
+ return {mode:'D5_ONE_LOT',lotSize:LOT,authorizedAfter:after,start:daily[0]?.date??null,reference:'D5_NATIVE',paperOnly:true,capitalLimit:null,candidateCost,contributed,equity:last?.equity??0,pnl:cumulativePnl,realized,unrealized:cumulativePnl-realized,cash,marketValue:last?.marketValue??0,receivable,entries,closed,open:pos.size,daily,positions,closedTrades,orders:last?.orders??[],last20:{sessions:tail.length,pnl:tail.reduce((a,x)=>a+x.pnl,0),complete:tail.length===20}};
 }
 module.exports={simulate,replay,LOT};

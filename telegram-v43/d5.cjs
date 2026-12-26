@@ -22,12 +22,18 @@ function build(v,st,today,quoteDate){
  lines.push('較 '+c.previousDate+' 新進榜：'+(c.added.map(x=>clean(x.name)).join('、')||'無'),'移出榜：'+(c.removed.map(x=>clean(x.name)).join('、')||'無'));
  if(lotOK&&l.orders.length){lines.push('最近有效日每張制紙上成交（非真實下單）');for(const x of l.orders)lines.push(clean(x.id)+' '+clean(x.name)+' '+clean(x.reason)+' '+x.qty+'股 @'+x.price.toFixed(2));}
  const exits=p.positions.filter(x=>x.nextExit);if(exits.length)lines.push('次交易日模擬退出候選：'+exits.map(x=>clean(x.name)+' '+clean(x.nextExit)).join('、'));
- lines.push('入/出榜不等於成交；盤後分析，不自動下單。',URL);
+ lines.push('每月日曆：/calendar（可加 YYYY-MM）','入/出榜不等於成交；盤後分析，不自動下單。',URL);
  return {version:'4.0',strategyId:'D5_NATIVE',date:d,verified,fresh,answer:lines.join('\n').slice(0,3850),group:'D',state:'獨立版',cap:s.cap,rows:v.ranks.map(r=>({id:r.id,name:clean(r.name),rank:r.rank}))};
+}
+function calendar(v,adaptive){
+ const l=v?.lotPaper,d=adaptive?.date;
+ if(!d||v?.date!==d||l?.mode!=='D5_ONE_LOT'||l.lotSize!==1000||l.capitalLimit!==null||l.reference!=='D5_NATIVE'||l.paperOnly!==true||l.start!==v.paper.start||l.authorizedAfter!==v.paper.authorizedAfter||!Array.isArray(l.daily)||![l.contributed,l.pnl,l.equity].every(Number.isFinite)||Math.abs(l.equity-l.contributed-l.pnl)>1e-5||l.daily.length!==v.paper.curve?.length)return null;
+ if(l.daily.some((q,i)=>!dateOK(q.date)||q.date!==v.paper.curve[i].date||q.date<=l.authorizedAfter||q.date>d||![q.pnl,q.added].every(Number.isFinite)||!Array.isArray(q.warnings))||Math.abs(l.daily.reduce((s,x)=>s+x.pnl,0)-l.pnl)>1e-5)return null;
+ return {date:d,answer:JSON.stringify({mode:l.mode,lotSize:l.lotSize,date:d,after:l.authorizedAfter,verified:adaptive.verified===true,contributed:l.contributed,pnl:l.pnl,days:l.daily.map(q=>({date:q.date,pnl:q.pnl,added:q.added,warn:q.warnings.length>0}))})};
 }
 function stockNote(v,code){
  if(!v)return '\n\n【正式 V4.0 D組】資料未同步，無法確認最新排行或持股。上方為舊版研究參考。';
  const r=v?.ranks?.find(x=>x.id==='上市:'+code),p=v?.lotPaper?.positions?.find(x=>x.id==='上市:'+code),ref=v?.paper?.positions?.find(x=>x.id==='上市:'+code);
  return '\n\n【正式 V4.0 D組｜'+(v?.date||'資料待確認')+'】'+(r?'排行第'+r.rank+'，動能 '+pct(r.momentum)+'，新倉上限 '+pct(r.weight):'未列於正式上市 Top10')+'；'+(p?'每張制紙上持股 '+p.qty+' 股；次交易日退出：'+(p.pending||ref?.nextExit||'無'):'不在每張制紙上持股（或資料待同步）')+'。上方其他週期評分為舊版研究參考。';
 }
-module.exports={TITLE,build,stockNote};
+module.exports={TITLE,build,calendar,stockNote};

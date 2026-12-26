@@ -2,6 +2,7 @@
 // Run only in trusted main-branch Actions. Never print credentials, private state, API response bodies or URLs.
 const fs=require('node:fs'),crypto=require('node:crypto');
 const Q=require('../telegram-v42/query.cjs'),S=require('../telegram-v42/state.cjs'),V=require('../telegram-v41/notify.cjs'),B=require('./bridge.cjs');
+const {renderCalendar}=require('./calendar.mjs');
 const O=require('./observations.cjs'),A=require('./adaptive.cjs'),N=require('./v62.cjs'),D5=require('./d5.cjs');
 const NAME='ai-stock-tw-telegram-v43';
 const {MEMBER_SCHEMA}=require('./members.mjs');
@@ -46,7 +47,9 @@ function buildSnapshot(data,today,minimum=500){
   const replay=!native&&v.date>=N.REPLAY_DATE?N.replay(data.v62Replay,today):null;
   // A repaired close may advance /top, but it must never displace a newer report.
   if(replay&&(!adaptive.date||adaptive.date<replay.date))adaptive=replay;
-  return {id:crypto.randomUUID(),date:v.date,at:new Date().toISOString(),rows:unique.map(code=>({code,answer:Q.quote(data,today,code)+(native?D5.stockNote(adaptive.verified?data.d5:null,code):'')})),status:Q.status(data,today,[]),top:native?adaptive.answer:momentumTop(data.v40,today),extras:{top34:O.qualityTop(data.v34,today,v.date,data.v30),adaptive},replay};
+  const cal=native?D5.calendar(data.d5,adaptive):null;
+  if(native&&adaptive.verified&&!cal)throw Error('V4.3 每張制日曆未驗證，保留原快照');
+  return {id:crypto.randomUUID(),date:v.date,at:new Date().toISOString(),rows:unique.map(code=>({code,answer:Q.quote(data,today,code)+(native?D5.stockNote(adaptive.verified?data.d5:null,code):'')})),status:Q.status(data,today,[]),top:native?adaptive.answer:momentumTop(data.v40,today),extras:{top34:O.qualityTop(data.v34,today,v.date,data.v30),adaptive,...(cal?{calendar:cal}:{})},replay};
 }
 function cloud(e,fetcher=fetch){
   if(!/^[a-f0-9]{32}$/i.test(e.CLOUDFLARE_ACCOUNT_ID||''))throw Error('V4.3 Cloudflare Account ID 格式錯誤');
@@ -156,6 +159,14 @@ async function verifyTop(sql,snapshot,origin,iSecret,fetcher=fetch){
   const response=await fetcher(origin+'/internal/v62-check',{headers:{authorization:'Bearer '+iSecret},signal:AbortSignal.timeout(10000),redirect:'error'});
   const x=await response.json();
   if(!response.ok||x.ready!==true||(expected.strategyId==='D5_NATIVE'?x.d5!==true:x.v62!==true)||x.date!==(expected.date||null))throw Error('V4.3 /top 日期驗證失敗，暫停推播');
+  const c=snapshot.extras.calendar;
+  if(c){
+    const rs=await sql([stmt("SELECT e.trade_date,e.answer FROM v43_extra e JOIN v43_active a ON e.snapshot=a.snapshot WHERE a.id=1 AND a.snapshot=? AND e.kind='calendar'",snapshot.id)]),row=rs[0]?.results?.[0];
+    if(row?.trade_date!==c.date||row.answer!==c.answer)throw Error('V4.3 每張制日曆快照驗證失敗');
+    const res=await fetcher(origin+'/internal/calendar-check',{headers:{authorization:'Bearer '+iSecret},signal:AbortSignal.timeout(10000),redirect:'error'}),z=await res.json();
+    if(!res.ok||z.date!==c.date||z.raw!==c.answer||z.answer!==renderCalendar(c.answer,null,z.today))throw Error('V4.3 每張制日曆只讀驗證失敗');
+    console.log('V4.0 D5 /calendar 已核對同一份每張制日曆 '+c.date);
+  }
   console.log('V6.2 /top 已核對快照與日期 '+(x.date||'無有效資料'));
 }
 // Each member has a separate risk state in D1. No chat IDs or watchlists are
@@ -274,6 +285,7 @@ async function run(mode,e=process.env){
   // Cloudflare upload metadata uses id for a D1 binding, not Wrangler's database_id.
   const form=new FormData();form.append('metadata',new Blob([JSON.stringify(metadata)],{type:'application/json'}),'metadata.json');form.append('worker.mjs',new Blob([fs.readFileSync(__dirname+'/worker.mjs')],{type:'application/javascript+module'}),'worker.mjs');
   form.append('intraday.mjs',new Blob([fs.readFileSync(__dirname+'/intraday.mjs')],{type:'application/javascript+module'}),'intraday.mjs');
+  form.append('calendar.mjs',new Blob([fs.readFileSync(__dirname+'/calendar.mjs')],{type:'application/javascript+module'}),'calendar.mjs');
   form.append('members.mjs',new Blob([fs.readFileSync(__dirname+'/members.mjs')],{type:'application/javascript+module'}),'members.mjs');
   await api('PUT','/workers/scripts/'+NAME,form);
   await api('POST','/workers/scripts/'+NAME+'/subdomain',{enabled:true,previews_enabled:false});
@@ -294,6 +306,7 @@ async function run(mode,e=process.env){
     if(!checked)await new Promise(r=>setTimeout(r,4000));
   }
   if(!checked){console.log('V4.0 D5 verification flags '+JSON.stringify(lastChecks));throw Error('V4.3 新觀察指令健康檢查未通過');}
+  await verifyTop(sql,snapshot,origin,iSecret);
   console.log('V4.0 D5 /top title and active snapshot date verified');
   console.log('V4.3 /top 自適應、/top40 與 /top34 私人讀取測試通過；/hold49 已移除');
   const result=await tg('setWebhook',{url,secret_token:wSecret,allowed_updates:['message'],drop_pending_updates:false,max_connections:1});

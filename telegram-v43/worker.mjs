@@ -1,9 +1,10 @@
+import {renderCalendar} from './calendar.mjs';
 import {inviteCommand,member} from './members.mjs';
 import {intradayCommand,checkAlerts,guide,probe,verifyFirstSession} from './intraday.mjs';
 // Private, read-only Telegram webhook. Market answers are produced by existing V4.2 code.
 const MODE={short:'短線',swing:'波段',long60:'長線60日',long120:'長線120日'};
 const ITEM=/^\d{4}:(short|swing|long60|long120)$/;
-const HELP='台股 AI V4.3｜即時回覆\n直接輸入股票代號（例如 2356）\n/top V4.0 D組獨立版\n/top40 同一正式D組榜單\n/top34 舊版研究參考\n/watch 2356:swing 保存舊版個人監控清單（自動舊策略提醒停用；到價提醒用 /alert）\n/list 我的監控\n/remove 2356 移除該股全部週期\n/remove 2356:short 移除短線\n/status 資料狀態\n/resetwatch 恢復初始清單\n週期：short、swing、long60、long120。策略及評分採用已驗證盤後資料。\n'+guide+'\n盤中查價僅供參考，可能延遲。無自動下單。';
+const HELP='台股 AI V4.3｜即時回覆\n直接輸入股票代號（例如 2356）\n/top V4.0 D組獨立版\n/top40 同一正式D組榜單\n/calendar 每張制盈虧日曆（可加 YYYY-MM）\n/top34 舊版研究參考\n/watch 2356:swing 保存舊版個人監控清單（自動舊策略提醒停用；到價提醒用 /alert）\n/list 我的監控\n/remove 2356 移除該股全部週期\n/remove 2356:short 移除短線\n/status 資料狀態\n/resetwatch 恢復初始清單\n週期：short、swing、long60、long120。策略及評分採用已驗證盤後資料。\n'+guide+'\n盤中查價僅供參考，可能延遲。無自動下單。';
 const day=now=>new Date(now+8*3600000).toISOString().slice(0,10);
 const json=(x,status=200)=>new Response(JSON.stringify(x),{status,headers:{'content-type':'application/json','cache-control':'no-store'}});
 function eq(a,b){if(typeof a!=='string'||typeof b!=='string'||!b||a.length!==b.length)return false;let diff=0;for(let i=0;i<a.length;i++)diff|=a.charCodeAt(i)^b.charCodeAt(i);return diff===0;}
@@ -18,6 +19,8 @@ async function command(db,text,now,chat=null){
   const t=text.trim(),today=day(now),stock=/^(?:\/stock\s+)?(\d{4})$/.exec(t);
   if(stock){const r=await query(db,'SELECT a.trade_date,b.answer FROM v43_active a LEFT JOIN v43_answers b ON a.snapshot=b.snapshot AND b.code=? WHERE a.id=1',stock[1]).first();return stamp(r,today,r?.answer);}
   if(t==='/top40'||t==='/status'){const r=await query(db,'SELECT trade_date,status,top FROM v43_active WHERE id=1').first();if(t==='/top40'&&r?.top?.startsWith('台股 AI V4.0｜D組獨立版'))return r.top+(r.trade_date!==today?'\n⚠️ 非今日資料；僅供上次盤後觀察。':'');if(t==='/top40'&&r?.top?.startsWith('台股 AI V4.0｜盤後動能前十名\n'))return r.top;return stamp(r,today,t==='/top40'?r?.top:r?.status?.replace('查詢方式：最新盤後資料，非即時行情','策略為盤後資料。盤中查價請用 /price 加代號，到價提醒請用 /alerts。').replace('個人監控：0 組','個人監控：'+(await list(db,chat)).length+' 組'));}
+  const calendar=/^\/calendar(?:\s+(\d{4}-\d{2}))?$/.exec(t);
+  if(calendar){const r=await query(db,'SELECT e.trade_date,e.answer FROM v43_extra e JOIN v43_active a ON e.snapshot=a.snapshot WHERE a.id=1 AND e.kind=?','calendar').first();return renderCalendar(r?.answer,calendar[1],today);}
   if(t==='/top'||t==='/top34'){
     const r=await query(db,'SELECT e.trade_date,e.answer FROM v43_extra e JOIN v43_active a ON e.snapshot=a.snapshot WHERE a.id=1 AND e.kind=?',t==='/top'?'adaptive':t.slice(1)).first();
     if(!r?.answer||(r.trade_date&&(!/^\d{4}-\d{2}-\d{2}$/.test(r.trade_date)||r.trade_date>today)))return t==='/top'?'台股 AI V4.0｜D組獨立版\n策略榜單暫停：資料尚未同步，請稍後再試。':'資料尚未同步，請稍後再試。';
@@ -47,12 +50,18 @@ async function send(env,text,fetcher,chat=env.TELEGRAM_CHAT_ID){const r=await fe
 async function handle(req,env,opts={}){
   const {fetcher=fetch,now=Date.now()}=opts;
   const path=new URL(req.url).pathname;
-  if(path==='/health'&&req.method==='GET'){try{const r=await query(env.DB,'SELECT id FROM v43_active WHERE id=1').first();const extras=await query(env.DB,'SELECT count(*) AS n FROM v43_extra e JOIN v43_active a ON e.snapshot=a.snapshot WHERE a.id=1').first();return json({version:'4.3',ready:!!r,observationCommands:extras?.n===2});}catch{return json({ready:false},503);}}
+  if(path==='/health'&&req.method==='GET'){try{const r=await query(env.DB,'SELECT id FROM v43_active WHERE id=1').first();const extras=await query(env.DB,'SELECT count(*) AS n FROM v43_extra e JOIN v43_active a ON e.snapshot=a.snapshot WHERE a.id=1').first();return json({version:'4.3',ready:!!r,observationCommands:extras?.n>=2});}catch{return json({ready:false},503);}}
   if(path==='/internal/intraday-check'&&req.method==='GET'){
     if(!env.INTERNAL_SECRET||!eq(req.headers.get('authorization'),'Bearer '+env.INTERNAL_SECRET))return json({error:'unauthorized'},403);
     const status=await intradayCommand(env.DB,'/alerts',Date.now,fetcher);
     const samples=await probe(fetcher);
     return json({...samples,alerts:status.startsWith('個人一次到價提醒')});
+  }
+  if(path==='/internal/calendar-check'&&req.method==='GET'){
+    if(!env.INTERNAL_SECRET||!eq(req.headers.get('authorization'),'Bearer '+env.INTERNAL_SECRET))return json({error:'unauthorized'},403);
+    try{const r=await query(env.DB,'SELECT e.trade_date,e.answer FROM v43_extra e JOIN v43_active a ON e.snapshot=a.snapshot WHERE a.id=1 AND e.kind=?','calendar').first();
+      return json({date:r?.trade_date||null,raw:r?.answer||null,today:day(now),answer:await command(env.DB,'/calendar',now)});
+    }catch{return json({error:'unavailable'},503);}
   }
   if(path==='/internal/v62-check'&&req.method==='GET'){
     if(!eq(req.headers.get('authorization'),'Bearer '+env.INTERNAL_SECRET)||!env.INTERNAL_SECRET)return json({error:'unauthorized'},403);

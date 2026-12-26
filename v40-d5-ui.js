@@ -25,11 +25,15 @@ function render(v,st){
 
 const signed=n=>Number.isFinite(n)?(n>0?'+':n<0?'−':'')+Math.round(Math.abs(n)).toLocaleString('zh-TW'):'—';
 const tone=n=>n>0?'gain':n<0?'loss':'';
-let lot=null,month=tdy().slice(0,7),selected=null;
+let lot=null,backtest=null,historicalMode=false,month=tdy().slice(0,7),selected=null;
 const monthMove=(m,n)=>{const [y,k]=m.split('-').map(Number);return new Date(Date.UTC(y,k-1+n,1)).toISOString().slice(0,7);};
 function drawCalendar(){
- const min=lot.authorizedAfter.slice(0,7),max=tdy().slice(0,7);month=month<min?min:month>max?max:month;
- const [y,m]=month.split('-').map(Number),calendar=$('calDays'),rows=lot.daily.filter(d=>d.date.startsWith(month)),byDay=new Map(rows.map(d=>[d.date,d]));
+ if(!lot)return;
+ const source=historicalMode?backtest?.days:lot.daily;
+ if(!source)return;
+ const min=historicalMode?backtest.from.slice(0,7):lot.authorizedAfter.slice(0,7),max=historicalMode?backtest.to.slice(0,7):tdy().slice(0,7);month=month<min?min:month>max?max:month;
+ $('calendarSourceNote').textContent=historicalMode?'歷史模擬回測｜與正式紙上帳戶分開':'正式切換後紙上紀錄';$('liveCal').setAttribute('aria-pressed',String(!historicalMode));$('backtestCal').setAttribute('aria-pressed',String(historicalMode));
+ const [y,m]=month.split('-').map(Number),calendar=$('calDays'),rows=source.filter(d=>d.date.startsWith(month)),byDay=new Map(rows.map(d=>[d.date,d]));
  $('monthLabel').textContent=y+' 年 '+m+' 月';$('monthPrev').disabled=month<=min;$('monthNext').disabled=month>=max;
  const sum=rows.reduce((a,d)=>a+d.pnl,0),topup=rows.reduce((a,d)=>a+d.added,0);
  stats('monthStats',[['本月淨損益',rows.length?signed(sum)+' 元':'—',tone(sum)],['本月新增本金',rows.length?money(topup):'—']]);
@@ -45,8 +49,8 @@ function drawCalendar(){
  const r=byDay.get(selected);if(!r){detail.append(el('p',rows.length?'點選交易日查看成交、盈虧與本金。':'本月尚無已驗證紙上交易日；不填入虛構盈虧。'));return;}
  detail.append(el('h3',r.date+'｜'+signed(r.pnl)+' 元',tone(r.pnl)));
  const t=el('p','淨值 '+money(r.equity)+'｜新增本金 '+money(r.added)+'｜未平倉 '+r.open+' 檔');detail.append(t);
- detail.append(el('p','已完成交易損益變動 '+signed(r.realizedChange)+' 元｜買 '+r.buys+' 筆・賣 '+r.sells+' 筆'));
- for(const o of r.orders)detail.append(el('p',o.id+' '+o.name+' '+o.reason+' '+o.qty+' 股 @ '+o.price.toFixed(2)));
+ if(!historicalMode)detail.append(el('p','已完成交易損益變動 '+signed(r.realizedChange)+' 元｜買 '+r.buys+' 筆・賣 '+r.sells+' 筆'));else detail.append(el('p','歷史模擬｜累計投入 '+money(r.contributed)+'｜累計損益 '+signed(r.cumulativePnl)+' 元'));
+ for(const o of r.orders??[])detail.append(el('p',o.id+' '+o.name+' '+o.reason+' '+o.qty+' 股 @ '+o.price.toFixed(2)));
  for(const w of r.warnings)detail.append(el('p','⚠ '+w,'note'));
 }
 function renderLot(p,date){
@@ -56,12 +60,28 @@ function renderLot(p,date){
  stats('lotStats',[['累積總盈虧',p.start?signed(p.pnl)+' 元':'—',tone(p.pnl)],['累計投入本金',money(p.contributed)],['未平倉市值',money(p.marketValue)],['前十名各1張估算',money(p.candidateCost)],['已平倉損益',p.start?money(p.realized):'—',tone(p.realized)],['未實現損益',p.start?money(p.unrealized):'—',tone(p.unrealized)],['最近 '+p.last20.sessions+'/20 日盈虧',p.start?signed(p.last20.pnl)+' 元':'—',tone(p.last20.pnl)],['未平倉',p.open+' 檔']]);
  table('lotPositions',['股票','股數','進場價','收盤','損益'],p.positions.map(q=>[q.id+' '+q.name,q.qty,q.entry.toFixed(2),q.mark.toFixed(2),signed(q.pnl)+' 元']));
  table('lotOrders',['股票','動作','股數','成交價','含費用金額'],p.orders.map(q=>[q.id+' '+q.name,q.reason,q.qty,q.price.toFixed(2),money(q.amount)]));
- selected=p.daily.at(-1)?.date??null;drawCalendar();
+ if(!historicalMode)selected=p.daily.at(-1)?.date??null;drawCalendar();
 }
 $('monthPrev').addEventListener('click',()=>{month=monthMove(month,-1);selected=null;drawCalendar();});
 $('monthNext').addEventListener('click',()=>{month=monthMove(month,1);selected=null;drawCalendar();});
 
-async function refresh(){try{const get=p=>fetch(p+'?t='+Date.now(),{cache:'no-store'}).then(r=>{if(!r.ok)throw Error(r.status);return r.json()});const [v,s]=await Promise.allSettled([get('./data/v40-d5/latest.json'),get('./data/v40-d5/status.json')]);if(v.status!=='fulfilled')throw Error('尚無D組有效快照');render(v.value,s.status==='fulfilled'?s.value:null);}catch(e){$('status').className='panel alert';$('status').textContent='V4.0 D組資料暫停：'+e.message+'。不發出新訊號。';}}
+function renderBacktest(b){
+ if(b.mode!=='D5_ONE_LOT_BACKTEST'||b.reference!=='D5_NATIVE'||b.lotSize!==1000||b.capitalLimit!==null||b.paperOnly!==true||!Array.isArray(b.days)||b.days.length!==b.total.sessions||b.days.some((r,i)=>r.date<b.from||r.date>b.to||i&&r.date<=b.days[i-1].date||!Number.isFinite(r.pnl))||Math.abs(b.days.reduce((s,x)=>s+x.pnl,0)-b.total.pnl)>1e-5)throw Error('回測資料未通過驗證');
+ backtest=b;$('backtestCal').disabled=false;
+ $('backtestNote').textContent=b.from+' ～ '+b.to+'｜'+b.total.sessions+'個交易日｜每筆1,000股、沒有本金上限';
+ stats('backtestStats',[['兩年總盈虧',money(b.total.pnl),tone(b.total.pnl)],['累計投入本金',money(b.total.contributed)],['期末淨值',money(b.total.equity)],['最高持股市值',money(b.total.peakMarketValue)],['最大回撤（時間加權）',pct(b.total.dd)],['最大金額回撤',money(b.total.ddCash)],['已平倉勝率',pct(b.total.win)],['雙倍滑價盈虧',money(b.stress.total.pnl),tone(b.stress.total.pnl)]]);
+ table('backtestPeriods',['區間','每張制盈虧','已平倉勝率','每張制回撤','原配置參考'],[['前一年半',b.early],['近半年',b.half],['兩年',b.total]].map(([n,r])=>[n,signed(r.pnl)+' 元',pct(r.win),pct(r.dd),signed(r.nativePnl)+' 元']));
+ $('backtestWarnings').textContent='估算注意：'+b.total.warningDays+'個交易日有資料警示（公司行動 '+(b.warningCounts['公司行動待核對']||0)+' 筆、缺當日收盤價 '+(b.warningCounts['缺當日收盤價，沿用最近有效價']||0)+' 筆）；上述金額為模型估算而非無誤差的實盤績效。切換「兩年一張制回測」即可按月查看歷史日曆。';
+ if(historicalMode)drawCalendar();
+}
+$('liveCal').addEventListener('click',()=>{if(!lot)return;historicalMode=false;month=tdy().slice(0,7);selected=lot.daily.at(-1)?.date??null;drawCalendar();});
+$('backtestCal').addEventListener('click',()=>{if(!backtest||!lot)return;historicalMode=true;month=backtest.to.slice(0,7);selected=backtest.to;drawCalendar();});
+async function refresh(){
+ const get=p=>fetch(p+'?t='+Date.now(),{cache:'no-store'}).then(r=>{if(!r.ok)throw Error(r.status);return r.json()});
+ const [v,s,b]=await Promise.allSettled([get('./data/v40-d5/latest.json'),get('./data/v40-d5/status.json'),get('./data/v40-d5/backtest-one-lot.json')]);
+ try{if(v.status!=='fulfilled')throw Error('尚無D組有效快照');render(v.value,s.status==='fulfilled'?s.value:null);}catch(e){$('status').className='panel alert';$('status').textContent='V4.0 D組資料暫停：'+e.message+'。不發出新訊號。';}
+ try{if(b.status!=='fulfilled')throw Error('尚無每張制歷史結果');renderBacktest(b.value);}catch(e){$('backtestNote').textContent='歷史回測未同步：'+e.message;$('backtestCal').disabled=true;}
+}
 // Only the owner can obtain quotes or activate a reminder in Telegram.
 const bot='https://t.me/AIStockAlertV41_bot',validCode=s=>/^[0-9]{4}$/.test(s);
 function updateCommand(){

@@ -32,6 +32,7 @@
 .cellday.gain{background:#382c3a;color:#ffb2a4}.cellday.loss{background:#1c3c3b;color:#92e6bd}
 .cellday[aria-pressed=true]{border-color:#b5c9e2;box-shadow:inset 0 0 0 1px #b5c9e2}
 .cellday:focus-visible{outline:2px solid #9ed2ff;outline-offset:1px}
+.calendar-mode{display:flex;gap:8px;margin:12px 0}.calendar-mode button{flex:1;padding:8px;font-size:14px}.calendar-mode button[aria-pressed=true]{background:#3a5879;border-color:#90b8e2}.calendar-mode button:disabled{opacity:.5}
 .monthsummary{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:10px 0}
 .monthsummary .stat{background:#19283d}.monthsummary strong{font-size:21px}
 .calnote{font-size:12px}.lotdetails{margin-top:12px;border-top:1px solid var(--line);padding-top:10px;min-height:48px}
@@ -62,7 +63,7 @@
 <section class="panel"><h2>上市動能前十名</h2><p id="rankNote"></p><div class="scroll"><table id="ranks"></table></div><p id="changes"></p><p class="note">入榜不是立即買入；只在原策略換股日且風控允許時模擬新倉。</p></section>
 <section class="panel" id="lot-calendar" aria-labelledby="calTitle"><h2 id="calTitle">每張制｜損益日曆</h2>
 <p id="lotNote">等待已驗證成交資料。</p><div class="grid" id="lotStats"></div>
-<div class="monthhead"><button type="button" id="monthPrev" disabled aria-label="上一個月">‹</button><strong id="monthLabel"></strong><button type="button" id="monthNext" disabled aria-label="下一個月">›</button></div>
+<div class="calendar-mode"><button type="button" id="liveCal" aria-pressed="true">正式切換後</button><button type="button" id="backtestCal" aria-pressed="false" disabled>兩年一張制回測</button></div><div id="calendarSourceNote" class="note">正式紙上紀錄</div><div class="monthhead"><button type="button" id="monthPrev" disabled aria-label="上一個月">‹</button><strong id="monthLabel"></strong><button type="button" id="monthNext" disabled aria-label="下一個月">›</button></div>
 <div class="monthsummary" id="monthStats"></div>
 <div class="calweek" aria-hidden="true"><span>一</span><span>二</span><span>三</span><span>四</span><span>五</span><span>六</span><span>日</span></div>
 <div class="caldays" id="calDays"></div>
@@ -72,5 +73,5 @@
 <h3>目前每張制持股</h3><div class="scroll"><table id="lotPositions"></table></div>
 <h3>最近有效日成交</h3><div class="scroll"><table id="lotOrders"></table></div></section>
 <section class="panel" id="native-paper"><details><summary>原D組比例配置參考帳戶（100萬元）</summary><p id="paperNote"></p><div class="grid" id="paper"></div><div class="scroll"><table id="curve"></table></div><h3>原策略模擬持股</h3><div class="scroll"><table id="positions"></table></div><h3>原策略最近成交</h3><div class="scroll"><table id="orders"></table></div></details></section>
-<section class="panel"><h2>歷史回測（非正式版實績）</h2><div class="grid" id="historic"></div><p class="note">2024/12/24～2026/12/24，100萬元起始；不保證未來績效。<a href="./v62-archive.html">查看已封存 V6.2</a></p></section>
-</main><script src="./v40-d5-ui.js?v=20261226-lot1"></script></body></html>
+<section class="panel"><h2>兩年回測｜每次一張</h2><p id="backtestNote">等待已核對歷史回測資料…</p><div class="grid" id="backtestStats"></div><div class="scroll"><table id="backtestPeriods"></table></div><p id="backtestWarnings" class="note"></p><p class="note">沿用原D組100萬元參考帳戶的成交時機，改為每次買1,000股。歷史結果與正式切換後帳戶分開；前後兩段為連續組合，回撤用扣除投入的時間加權淨值計算。不是原配置績效，也不保證未來績效。</p><details><summary>原100萬元配置歷史回測（對照）</summary><div class="grid" id="historic"></div><p class="note">2024/12/24～2026/12/24，100萬元起始。<a href="./v62-archive.html">查看已封存 V6.2</a></p></details></section>
+</main><script src="./v40-d5-ui.js?v=20261226-lot2"></script></body></html>
