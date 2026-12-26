@@ -14,7 +14,24 @@ test('synthetic forward and cutover: exact native E.simulate, prefix continuity,
  const x=D.compute({db,act,names,cfg}).result,lo=dates.findIndex(d=>d>D.AFTER);
  assert.equal(x.paper.start,dates[lo]);assert(x.ranks.every(r=>r.id.startsWith('上市:')));
  const listed={...db,quotes:quotes.map(q=>new Map([...q].filter(([id])=>id.startsWith('上市:'))))},sig=E.scan(listed,act),z=E.simulate(listed,act,sig,lo,db.hi,5,cfg,'D');
- assert.equal(x.paper.pnl,z.pnl);assert.equal(x.paper.open,z.open);assert.equal(x.paper.trades,z.trades);assert.deepEqual(x.paper.curve.map(q=>q.equity),z.curve.map(q=>q.eq));
+ const trace=L.simulate(listed,act,sig,lo,db.hi,5,cfg,'D'),{allOrders,...native}=trace;assert.deepEqual(native,z);assert(allOrders.length>=z.orders.length);assert.equal(x.lotPaper.daily.length,z.curve.length);assert.equal(x.paper.pnl,z.pnl);assert.equal(x.paper.open,z.open);assert.equal(x.paper.trades,z.trades);assert.deepEqual(x.paper.curve.map(q=>q.equity),z.curve.map(q=>q.eq));
  const hi=lo-1,short={...db,hi,dates:dates.slice(0,hi+1),quotes:quotes.slice(0,hi+1)};
  const prefix=D.compute({db:short,act,names,cfg}).result;assert.equal(prefix.paper.start,null);assert.equal(prefix.paper.pnl,0);assert.equal(prefix.paper.orders.length,0);
+});
+const L=require('./v40-d5-lot.cjs');
+test('one lot per native entry, no capital cap, no contributions counted as profit, sale and re-entry reuse cash',()=>{
+ const id='上市:1234',other='上市:5678',dates=['2026-12-28','2026-12-29','2026-12-30','2026-12-31'];
+ const quotes=[[100,200],[110,210],[120,220],[115,230]].map(([a,b],i)=>new Map([[id,[i,a,a,a,a,1e6]],[other,[i,b,b,b,b,1e6]]]));
+ const orders=[{id,date:dates[0],qty:7,price:100,reason:'買進'},{id:other,date:dates[0],qty:15,price:200,reason:'買進'},{id,date:dates[2],qty:7,price:120,reason:'換股'},{id,date:dates[3],qty:4,price:115,reason:'買進'}];
+ const inp={db:{dates,quotes},act:{byDate:new Map()},names:new Map(),cfg:{fee:0,slip:0,tax:0},start:0,hi:3,orders,after:D.AFTER};
+ const p=L.replay(inp);assert.equal(p.contributed,300000);assert.deepEqual(p.daily.map(d=>d.pnl),[0,20000,20000,10000]);
+ assert.equal(p.pnl,50000);assert.equal(p.realized,20000);assert.equal(p.unrealized,30000);assert.equal(p.daily[0].orders[0].qty,1000);assert.equal(p.daily[2].orders[0].qty,1000);assert.equal(p.positions.length,2);
+ assert.deepEqual(L.replay({...inp,hi:1,orders:orders.slice(0,2)}).daily,p.daily.slice(0,2));
+ const f=L.replay({...inp,cfg:{fee:.001425,tax:.003,slip:.001}});assert(f.daily[0].pnl<0);assert(f.contributed>300000);assert(Math.abs(f.equity-f.contributed-f.pnl)<1e-6);
+});
+test('dividend marked once as claim, settlement is not a new profit',()=>{
+ const id='上市:1234',dates=['2026-12-28','2026-12-29','2026-12-30'],quotes=[100,95,95].map((p,i)=>new Map([[id,[i,p,p,p,p,1e6]]]));
+ const e={id,date:dates[1],kind:'cash',ratio:1,cash:5,factor:.95,quality:'verified',payDate:dates[2]};
+ const p=L.replay({db:{dates,quotes},act:{byDate:new Map([[dates[1],new Map([[id,e]])]])},names:new Map(),cfg:{fee:0,tax:0,slip:0},start:0,hi:2,orders:[{id,date:dates[0],qty:10,price:100,reason:'買進'}],after:D.AFTER});
+ assert.deepEqual(p.daily.map(x=>x.pnl),[0,0,0]);assert.equal(p.daily[1].receivable,5000);assert.equal(p.daily[2].cash,5000);assert.equal(p.daily[2].receivable,0);
 });

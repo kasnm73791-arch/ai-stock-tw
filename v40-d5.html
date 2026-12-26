@@ -18,6 +18,25 @@
 #alertForm button{width:100%}#intraday [hidden]{display:none}
 #intraday button{cursor:pointer}#intraday :focus-visible{outline:2px solid #a1dacf;outline-offset:3px}
 @media(min-width:760px){#intraday .columns{display:grid;grid-template-columns:1fr 1fr;gap:30px}#intraday details{margin-top:0;border:0}#intraday summary{padding:0 0 7px}}
+
+#lot-calendar{border-color:#3c5270;background:linear-gradient(150deg,#18283d 0%,#142033 78%);padding:14px}
+#lot-calendar .monthhead{display:flex;justify-content:space-between;align-items:center;margin:18px 0 10px}
+#lot-calendar .monthhead button{width:42px;height:42px;padding:0;font-size:22px}
+#lot-calendar .monthhead button:disabled{opacity:.35;cursor:default}
+#lot-calendar .monthhead strong{font-size:18px}
+.calweek,.caldays{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px}
+.calweek span{text-align:center;color:#a9bdd5;font-size:12px;padding:5px 0}
+.cellday{display:flex;flex-direction:column;justify-content:space-between;align-items:center;min-height:68px;padding:7px 1px;background:#1d3047;border:1px solid transparent;border-radius:8px;line-height:1.2;min-width:0}
+.cellday span{font-size:14px;font-weight:650}.cellday strong{font-size:clamp(10px,2.5vw,14px);font-variant-numeric:tabular-nums;white-space:nowrap;max-width:100%}
+.cellday:not(button){color:#8092aa;background:#172436}.cellday.future{background:#152134;color:#63778e}
+.cellday.gain{background:#382c3a;color:#ffb2a4}.cellday.loss{background:#1c3c3b;color:#92e6bd}
+.cellday[aria-pressed=true]{border-color:#b5c9e2;box-shadow:inset 0 0 0 1px #b5c9e2}
+.cellday:focus-visible{outline:2px solid #9ed2ff;outline-offset:1px}
+.monthsummary{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:10px 0}
+.monthsummary .stat{background:#19283d}.monthsummary strong{font-size:21px}
+.calnote{font-size:12px}.lotdetails{margin-top:12px;border-top:1px solid var(--line);padding-top:10px;min-height:48px}
+#native-paper summary{cursor:pointer;font-size:15px;color:#afc5df}
+@media(max-width:400px){#lot-calendar{padding:10px}main{padding:10px}.caldays,.calweek{gap:3px}.cellday{min-height:60px}}
 </style></head><body><header><nav class="nav"><a href="./index.html">舊版首頁</a><a href="./research.html">歷代研究</a><button id="refresh">重新整理</button></nav><h1>台股 AI V4.0 D組</h1><p>獨立版 · 純上市 · 盤後分析 · 紙上績效</p></header><main>
 <section id="status" class="panel" role="status" aria-live="polite">讀取最近有效盤後資料…</section>
 <section class="panel" id="intraday" aria-labelledby="intraTitle">
@@ -41,6 +60,17 @@
 </section>
 <section class="panel"><h2>原 D 組策略</h2><div class="grid" id="market"></div><p id="reason"></p><p class="note">依原廣度與波動配置；每5個交易日檢查換股，留榜可續抱。原D組不設固定個股停損或停利價，不使用V6.2市場切換或30日復甦。</p></section>
 <section class="panel"><h2>上市動能前十名</h2><p id="rankNote"></p><div class="scroll"><table id="ranks"></table></div><p id="changes"></p><p class="note">入榜不是立即買入；只在原策略換股日且風控允許時模擬新倉。</p></section>
-<section class="panel"><h2>獨立紙上績效</h2><p id="paperNote"></p><div class="grid" id="paper"></div><div class="scroll"><table id="curve"></table></div><h3>模擬持股</h3><div class="scroll"><table id="positions"></table></div><h3>最近有效日模擬成交</h3><div class="scroll"><table id="orders"></table></div></section>
+<section class="panel" id="lot-calendar" aria-labelledby="calTitle"><h2 id="calTitle">每張制｜損益日曆</h2>
+<p id="lotNote">等待已驗證成交資料。</p><div class="grid" id="lotStats"></div>
+<div class="monthhead"><button type="button" id="monthPrev" disabled aria-label="上一個月">‹</button><strong id="monthLabel"></strong><button type="button" id="monthNext" disabled aria-label="下一個月">›</button></div>
+<div class="monthsummary" id="monthStats"></div>
+<div class="calweek" aria-hidden="true"><span>一</span><span>二</span><span>三</span><span>四</span><span>五</span><span>六</span><span>日</span></div>
+<div class="caldays" id="calDays"></div>
+<p class="calnote"><span class="gain">● 獲利</span>　<span class="loss">● 虧損</span>　— 無已驗證紀錄；點選有資料的日期查看明細。</p>
+<div class="lotdetails" id="calDetail" aria-live="polite"></div>
+<p class="note">每次原D組模擬新倉買1,000股，以開盤價模擬成交及原費率，資金不足時僅在紙上補充。每日盈虧＝淨值變動－當日新增本金，含未實現損益及費用估計。買賣時機由原100萬元D組參考帳戶判斷；不是原配置績效，也不是真實下單。</p>
+<h3>目前每張制持股</h3><div class="scroll"><table id="lotPositions"></table></div>
+<h3>最近有效日成交</h3><div class="scroll"><table id="lotOrders"></table></div></section>
+<section class="panel" id="native-paper"><details><summary>原D組比例配置參考帳戶（100萬元）</summary><p id="paperNote"></p><div class="grid" id="paper"></div><div class="scroll"><table id="curve"></table></div><h3>原策略模擬持股</h3><div class="scroll"><table id="positions"></table></div><h3>原策略最近成交</h3><div class="scroll"><table id="orders"></table></div></details></section>
 <section class="panel"><h2>歷史回測（非正式版實績）</h2><div class="grid" id="historic"></div><p class="note">2024/12/24～2026/12/24，100萬元起始；不保證未來績效。<a href="./v62-archive.html">查看已封存 V6.2</a></p></section>
-</main><script src="./v40-d5-ui.js?v=20261226"></script></body></html>
+</main><script src="./v40-d5-ui.js?v=20261226-lot1"></script></body></html>
