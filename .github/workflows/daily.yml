@@ -22,7 +22,7 @@ concurrency:
 jobs:
   update:
     outputs:
-      v62: ${{ steps.verified.outcome }}
+      d5: ${{ steps.verified.outcome }}
     runs-on: ubuntu-latest
     timeout-minutes: 100
 
@@ -328,23 +328,26 @@ jobs:
         timeout-minutes: 4
         run: python -u research-web/refresh_v53_fundamentals.py
 
-      - name: Refresh official TAIEX for V6.2 before analysis
+      - name: Refresh independent official TAIEX diagnosis
         continue-on-error: true
         timeout-minutes: 16
         run: python -u research-web/market_diagnosis.py
 
-      - name: Update V6.2 and independent legacy research dashboards
+      - name: Verify original D5 portfolio and cutover invariants
+        run: node --test research-web/v40-d5-dashboard.test.cjs
+
+      - name: Update V4.0 D5 and independent legacy research dashboards
         continue-on-error: true
         timeout-minutes: 12
         run: |
           node --max-old-space-size=4096 research-web/generate.cjs
-          node research-web/verify-session.cjs
+          node research-web/verify-d5-session.cjs
 
       - name: Save research dashboard snapshots
         run: |
           rm -f data/research-web/actions-current.json
           git add data/research-web/latest.json data/research-web/status.json
-          if [ -d data/v62 ]; then git add data/v62/; fi
+          if [ -d data/v40-d5 ]; then git add data/v40-d5/; fi
           if [ -f data/research-web/market.json ]; then git add data/research-web/market.json; fi
           if [ -f data/research-web/market-index-cache.json ]; then git add data/research-web/market-index-cache.json; fi
           if [ -d data/research-web/journal ]; then git add data/research-web/journal/; fi
@@ -358,7 +361,7 @@ jobs:
       - name: Report incomplete daily results after publishing status
         id: verified
         continue-on-error: true
-        run: node research-web/verify-session.cjs
+        run: node research-web/verify-d5-session.cjs
 
       - uses: actions/configure-pages@v5
 
@@ -382,13 +385,13 @@ jobs:
         id: publish
         uses: actions/deploy-pages@v4
 
-  validate_v62:
+  validate_d5:
     needs: [update, deploy]
     runs-on: ubuntu-latest
-    if: needs.update.outputs.v62 != 'success'
+    if: needs.update.outputs.d5 != 'success'
     steps:
       - run: |
-          echo "::error::V6.2 was withheld. Inspect the official inputs and status files."
+          echo "::error::V4.0 D5 was withheld. Inspect the official inputs and status files."
           exit 1
 
   notify:

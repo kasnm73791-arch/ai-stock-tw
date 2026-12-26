@@ -1,0 +1,10 @@
+'use strict';
+const fs=require('node:fs'),assert=require('node:assert/strict'),read=p=>JSON.parse(fs.readFileSync(p,'utf8'));
+const day=Object.keys(read('data/v03/history.json').days).sort().at(-1),s=read('data/v40-d5/status.json'),v=read('data/v40-d5/latest.json');
+if(process.env.EXPECTED_SESSION)assert.equal(day,process.env.EXPECTED_SESSION);
+assert.equal(s.ok,true,s.reason);assert.equal(s.date,day);assert.equal(s.requested,day);
+assert.equal(v.date,day);assert.equal(v.version,'4.0');assert.equal(v.strategyId,'D5_NATIVE');assert.equal(v.complete,true);assert.equal(v.paperOnly,true);assert.equal(v.source.actionsThrough,day);
+assert(v.ranks.length<=10&&v.ranks.every(r=>/^上市:\d{4}$/.test(r.id)));
+assert.equal(read('data/v40-d5/journal/'+day+'.json').date,day);
+assert.equal(v.paper.authorizedAfter,'2026-12-26');assert(!v.paper.start||v.paper.start>v.paper.authorizedAfter);
+console.log('V4.0 D5 accepted',day,'candidates',v.ranks.length,'paper sessions',v.paper.curve.length);

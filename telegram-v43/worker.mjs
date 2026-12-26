@@ -3,7 +3,7 @@ import {intradayCommand,checkAlerts,guide,probe,verifyFirstSession} from './intr
 // Private, read-only Telegram webhook. Market answers are produced by existing V4.2 code.
 const MODE={short:'短線',swing:'波段',long60:'長線60日',long120:'長線120日'};
 const ITEM=/^\d{4}:(short|swing|long60|long120)$/;
-const HELP='台股 AI V4.3｜即時回覆\n直接輸入股票代號（例如 2356）\n/top V6.2 五級市場與熔斷／復甦盤後選股\n/top40 V4.0 原版動能前十名\n/top34 V3.4 波段優質股排行\n/watch 2356:swing 加入賣出監控\n/list 我的監控\n/remove 2356 移除該股全部週期\n/remove 2356:short 移除短線\n/status 資料狀態\n/resetwatch 恢復初始清單\n週期：short、swing、long60、long120。策略及評分採用已驗證盤後資料。\n'+guide+'\n盤中查價僅供參考，可能延遲。無自動下單。';
+const HELP='台股 AI V4.3｜即時回覆\n直接輸入股票代號（例如 2356）\n/top V4.0 D組獨立版\n/top40 同一正式D組榜單\n/top34 舊版研究參考\n/watch 2356:swing 保存舊版個人監控清單（自動舊策略提醒停用；到價提醒用 /alert）\n/list 我的監控\n/remove 2356 移除該股全部週期\n/remove 2356:short 移除短線\n/status 資料狀態\n/resetwatch 恢復初始清單\n週期：short、swing、long60、long120。策略及評分採用已驗證盤後資料。\n'+guide+'\n盤中查價僅供參考，可能延遲。無自動下單。';
 const day=now=>new Date(now+8*3600000).toISOString().slice(0,10);
 const json=(x,status=200)=>new Response(JSON.stringify(x),{status,headers:{'content-type':'application/json','cache-control':'no-store'}});
 function eq(a,b){if(typeof a!=='string'||typeof b!=='string'||!b||a.length!==b.length)return false;let diff=0;for(let i=0;i<a.length;i++)diff|=a.charCodeAt(i)^b.charCodeAt(i);return diff===0;}
@@ -17,10 +17,10 @@ function stamp(r,today,answer){
 async function command(db,text,now,chat=null){
   const t=text.trim(),today=day(now),stock=/^(?:\/stock\s+)?(\d{4})$/.exec(t);
   if(stock){const r=await query(db,'SELECT a.trade_date,b.answer FROM v43_active a LEFT JOIN v43_answers b ON a.snapshot=b.snapshot AND b.code=? WHERE a.id=1',stock[1]).first();return stamp(r,today,r?.answer);}
-  if(t==='/top40'||t==='/status'){const r=await query(db,'SELECT trade_date,status,top FROM v43_active WHERE id=1').first();if(t==='/top40'&&r?.top?.startsWith('台股 AI V4.0｜盤後動能前十名\n'))return r.top;return stamp(r,today,t==='/top40'?r?.top:r?.status?.replace('查詢方式：最新盤後資料，非即時行情','策略為盤後資料。盤中查價請用 /price 加代號，到價提醒請用 /alerts。').replace('個人監控：0 組','個人監控：'+(await list(db,chat)).length+' 組'));}
+  if(t==='/top40'||t==='/status'){const r=await query(db,'SELECT trade_date,status,top FROM v43_active WHERE id=1').first();if(t==='/top40'&&r?.top?.startsWith('台股 AI V4.0｜D組獨立版'))return r.top+(r.trade_date!==today?'\n⚠️ 非今日資料；僅供上次盤後觀察。':'');if(t==='/top40'&&r?.top?.startsWith('台股 AI V4.0｜盤後動能前十名\n'))return r.top;return stamp(r,today,t==='/top40'?r?.top:r?.status?.replace('查詢方式：最新盤後資料，非即時行情','策略為盤後資料。盤中查價請用 /price 加代號，到價提醒請用 /alerts。').replace('個人監控：0 組','個人監控：'+(await list(db,chat)).length+' 組'));}
   if(t==='/top'||t==='/top34'){
     const r=await query(db,'SELECT e.trade_date,e.answer FROM v43_extra e JOIN v43_active a ON e.snapshot=a.snapshot WHERE a.id=1 AND e.kind=?',t==='/top'?'adaptive':t.slice(1)).first();
-    if(!r?.answer||(r.trade_date&&(!/^\d{4}-\d{2}-\d{2}$/.test(r.trade_date)||r.trade_date>today)))return t==='/top'?'台股 AI V6.2｜牛熊自適應盤後選股\n策略榜單暫停：資料尚未同步，請稍後再試。':'資料尚未同步，請稍後再試。';
+    if(!r?.answer||(r.trade_date&&(!/^\d{4}-\d{2}-\d{2}$/.test(r.trade_date)||r.trade_date>today)))return t==='/top'?'台股 AI V4.0｜D組獨立版\n策略榜單暫停：資料尚未同步，請稍後再試。':'資料尚未同步，請稍後再試。';
     return (r.trade_date&&r.trade_date!==today?r.answer.replace('【本日事件】','【'+r.trade_date+' 事件】'):r.answer)+(r.trade_date&&r.trade_date!==today?'\n⚠️ 非今日資料；僅供上次盤後觀察，不代表今日新進場訊號。':'');
   }
   if(t==='/list')return show(await list(db,chat));
@@ -29,7 +29,7 @@ async function command(db,text,now,chat=null){
     const r=await query(db,'SELECT a.trade_date FROM v43_active a JOIN v43_answers b ON a.snapshot=b.snapshot WHERE a.id=1 AND b.code=?',w[1]).first();
     if(!r||r.trade_date>today)return '未找到已驗證的台股代號，未加入監控。';
     const mode=w[2]||'swing';await (chat?query(db,'INSERT OR IGNORE INTO v43_member_watch(chat,code,mode) SELECT ?,?,? WHERE EXISTS (SELECT 1 FROM v43_member WHERE chat=?) AND (SELECT count(*) FROM v43_member_watch WHERE chat=?)<50',chat,w[1],mode,chat,chat):query(db,'INSERT OR IGNORE INTO v43_watch(code,mode) SELECT ?,? WHERE (SELECT count(*) FROM v43_watch)<50',w[1],mode)).run();
-    const l=await list(db,chat);return l.includes(w[1]+':'+mode)?'已設定賣出監控。\n'+show(l):'監控上限 50 組，請先移除一組。';
+    const l=await list(db,chat);return l.includes(w[1]+':'+mode)?'已設定賣出監控清單（舊版自動策略提醒停用；正式D組日報另行更新）。\n'+show(l):'監控上限 50 組，請先移除一組。';
   }
   const rm=/^\/remove\s+(\d{4})(?::(short|swing|long60|long120))?$/.exec(t);
   if(rm){await (chat?(rm[2]?query(db,'DELETE FROM v43_member_watch WHERE chat=? AND code=? AND mode=?',chat,rm[1],rm[2]):query(db,'DELETE FROM v43_member_watch WHERE chat=? AND code=?',chat,rm[1])):rm[2]?query(db,'DELETE FROM v43_watch WHERE code=? AND mode=?',rm[1],rm[2]):query(db,'DELETE FROM v43_watch WHERE code=?',rm[1])).run();return '已更新賣出監控。\n'+show(await list(db,chat));}
@@ -57,13 +57,13 @@ async function handle(req,env,opts={}){
   if(path==='/internal/v62-check'&&req.method==='GET'){
     if(!eq(req.headers.get('authorization'),'Bearer '+env.INTERNAL_SECRET)||!env.INTERNAL_SECRET)return json({error:'unauthorized'},403);
     try{const r=await query(env.DB,'SELECT e.trade_date,e.answer FROM v43_extra e JOIN v43_active a ON e.snapshot=a.snapshot WHERE a.id=1 AND e.kind=?','adaptive').first();
-      return json({v62:!!r?.answer?.startsWith('台股 AI V6.2｜牛熊自適應盤後選股'),date:r?.trade_date||null,ready:!!r?.answer});
+      return json({...(r?.answer?.startsWith('台股 AI V4.0｜D組獨立版')?{d5:true}:{}),v62:!!r?.answer?.startsWith('台股 AI V6.2｜牛熊自適應盤後選股'),date:r?.trade_date||null,ready:!!r?.answer});
     }catch{return json({error:'unavailable'},503);}
   }
   if(path==='/internal/observation-check'&&req.method==='GET'){
     if(!eq(req.headers.get('authorization'),'Bearer '+env.INTERNAL_SECRET)||!env.INTERNAL_SECRET)return json({error:'unauthorized'},403);
     try{const top34=await command(env.DB,'/top34',now),top=await command(env.DB,'/top40',now),adaptive=await command(env.DB,'/top',now),hold49=await command(env.DB,'/hold49',now);
-      return json({top34:top34.startsWith('台股 AI V3.4｜波段優質股排行')&&(/停利.*停損|沒有強訊號|暫無可驗證/.test(top34)),top:top.startsWith('台股 AI V4.0｜盤後動能前十名')&&(/停利啟動.*停損|無候選|尚未完整/.test(top)),adaptive:(adaptive.startsWith('台股 AI V5.3｜牛熊自適應前十名')||adaptive.startsWith('台股 AI V6.2｜牛熊自適應盤後選股'))&&(/停利啟動.*停損|策略榜單暫停|尚無合格|沒有合格候選/.test(adaptive)),hold49Removed:hold49===HELP&&!HELP.includes('/hold49')});}catch{return json({error:'unavailable'},503);}
+      return json({top34:top34.startsWith('台股 AI V3.4｜波段優質股排行')&&(/停利.*停損|沒有強訊號|暫無可驗證/.test(top34)),top:top.startsWith('台股 AI V4.0｜D組獨立版')||top.startsWith('台股 AI V4.0｜盤後動能前十名')&&(/停利啟動.*停損|無候選|尚未完整/.test(top)),adaptive:adaptive.startsWith('台股 AI V4.0｜D組獨立版')||(adaptive.startsWith('台股 AI V5.3｜牛熊自適應前十名')||adaptive.startsWith('台股 AI V6.2｜牛熊自適應盤後選股'))&&(/停利啟動.*停損|策略榜單暫停|尚無合格|沒有合格候選/.test(adaptive)),hold49Removed:hold49===HELP&&!HELP.includes('/hold49')});}catch{return json({error:'unavailable'},503);}
   }
   if(path==='/internal/members-check'&&req.method==='GET'){
     if(!eq(req.headers.get('authorization'),'Bearer '+env.INTERNAL_SECRET)||!env.INTERNAL_SECRET)return json({error:'unauthorized'},403);

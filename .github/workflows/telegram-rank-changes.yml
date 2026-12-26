@@ -1,18 +1,5 @@
 name: Daily Telegram ranking changes
 on:
-  push:
-    branches: [main]
-    paths:
-      - '.github/workflows/telegram-rank-changes.yml'
-      - 'research/telegram-rank-changes/**'
-  workflow_run:
-    workflows: ["Daily Taiwan Stock Update V03"]
-    types: [completed]
-    branches: [main]
-  schedule:
-    - cron: '0 11 * * 1-5'
-    - cron: '17 13 * * 1-5'
-    - cron: '17 23 * * 0-5'
   workflow_dispatch:
 permissions:
   contents: read
@@ -21,12 +8,7 @@ concurrency:
   cancel-in-progress: false
 jobs:
   notify:
-    if: >-
-      github.ref == 'refs/heads/main' &&
-      (github.event_name != 'workflow_run' ||
-      (github.event.workflow_run.conclusion == 'success' &&
-      github.event.workflow_run.head_branch == 'main' &&
-      github.event.workflow_run.head_repository.full_name == github.repository))
+    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     timeout-minutes: 20
     permissions:

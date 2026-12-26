@@ -10,7 +10,7 @@ const norm=o=>JSON.stringify(Object.keys(o).sort().map(d=>[d,o[d].map(r=>Array.i
 const sha=v=>crypto.createHash('sha1').update(v).digest('hex');
 function quoteMap(rows,i){const q=new Map, n=new Map;for(const r of rows)if(C.validRow(r)){const id=r[2]+':'+r[0];if(!q.has(id)){q.set(id,[i,r[3],r[4],r[5],r[6],r[7]]);n.set(id,r[1])}}assert(q.size>=800,'Incomplete quotes');for(const [m,min] of Object.entries(G.P.universe))assert([...q.keys()].filter(k=>k.startsWith(m+':')).length>=min,'Missing market '+m);return {q,n}}
 function rowsKey(rows){return sha(JSON.stringify(rows.filter(C.validRow).map(r=>[r[0],r[2],...r.slice(3)]).sort((a,b)=>(a[1]+a[0]).localeCompare(b[1]+b[0]))))}
-let requested=null;
+let requested=null,d5Published=false;
 function generate(){
  const raw={};for(const [p,v] of Object.entries(pins)){const o=read(p);for(const d of Object.keys(o))if(d>end)delete o[d];assert.equal(sha(norm(o)),v.normalizedSha,'Historical quote pin mismatch: '+p);for(const [d,rows] of Object.entries(o))if(d<=end){assert(!raw[d]);raw[d]=rows}}
  const db=C.buildDb(raw,new Set(progress.closed),base);let names=quoteMap(raw[end],db.hi).n;
@@ -29,6 +29,9 @@ function generate(){
  db.hi=db.dates.length-1;
  // The original action archive covers the original evaluation period, not the earlier warm-up.
  const terms=I.mergeTerms(lib('v40-actions/terms.json'),lib('v40-integrated-validation/supplement.json'),archive),act=E.actions(archive,terms,db.dates);
+ // D5 is the only active strategy. Store validated OHLC/actions before publishing the independent snapshot.
+ for(const [d,j] of archived)if(!fs.existsSync(path.join(journal,d+'.json')))write(path.join(journal,d+'.json'),j);
+ d5Published=!!require('./v40-d5-dashboard.cjs').generate({root,db,act,names,cfg,write});
  const wide=R.scan(db,act),rank=wide.map(x=>({...x,picks:x.picks.slice(0,10)})),states=G.scan(db,act),feature=F.cached(db,act),hi=db.hi;
  assert(rank[hi].total>=500&&states[hi].ready,'Ranking or market regime coverage insufficient');
  const adaptive=wide.map((x,i)=>({...rank[i],picks:G.select(x.picks,states[i],feature,i)}));
@@ -44,9 +47,7 @@ function generate(){
  // V5.3 is independent; an optional source or strategy adapter error cannot break existing versions.
  try{data.v53=require('./v53-dashboard.cjs').generate({root,out,db,act,adaptive,states,feature,names,cfg,k,hi,end,summarize,write});}
  catch(e){data.v53Error=String(e.message).slice(0,240);console.error('V5.3 only:',e);}
- // Independent V6.2 production-facing paper analysis; the original V5.3 research remains intact.
- try{require('./v62-dashboard.cjs').generate({root,db,act,names,cfg,write});}catch(e){write(path.join(root,'data/v62/status.json'),{version:'6.2',ok:false,requested,reason:'V6.2 adapter failed'});console.error('V6.2:',e.message);}
- for(const [d,j] of archived)if(!fs.existsSync(path.join(journal,d+'.json')))write(path.join(journal,d+'.json'),j);
+ // V6.2 journal and paper account are frozen at the prior cutover; do not rewrite.
  write(path.join(out,'latest.json'),data);write(path.join(out,'status.json'),{ok:true,requested,date:requested});console.log('Research web snapshot',requested,'candidates',Object.values(data.versions).map(a=>a.length),'paper sessions',k>=0?hi-k+1:0);
 }
-try{generate()}catch(e){write(path.join(root,'data/v62/status.json'),{version:'6.2',ok:false,requested,reason:'上游盤後資料未通過驗證'});write(path.join(out,'status.json'),{ok:false,requested,reason:String(e.message).slice(0,240)});console.error(e);process.exitCode=1}
+try{generate()}catch(e){if(!d5Published)write(path.join(root,'data/v40-d5/status.json'),{version:'4.0',strategyId:'D5_NATIVE',ok:false,requested,reason:'上游盤後資料未通過驗證'});write(path.join(out,'status.json'),{ok:false,requested,reason:String(e.message).slice(0,240)});console.error(e);process.exitCode=1}
