@@ -135,3 +135,4 @@ cp data/v40-d5/latest.json data/v40-d5/status.json data/v40-d5/backtest-one-lot.
 mkdir -p _site/data/research-web
 cp data/research-web/latest.json data/research-web/status.json data/research-web/market.json _site/data/research-web/
 touch _site/.nojekyll
+node research-web/verify-d5-page.cjs _site
