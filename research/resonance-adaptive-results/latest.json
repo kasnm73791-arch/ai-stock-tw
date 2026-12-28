@@ -1,0 +1,52 @@
+{
+  "schema": 1,
+  "strategyId": "E_REGIME_100K",
+  "formal": true,
+  "paperOnly": true,
+  "complete": true,
+  "date": "2026-12-28",
+  "authorizedAfter": "2026-12-28",
+  "capital": 1000000,
+  "budget": 100000,
+  "market": {
+    "state": "weak",
+    "label": "弱勢空頭",
+    "family": "bear",
+    "close": 37870.34,
+    "drawdown": -0.23989558944694733,
+    "raw": "weak",
+    "streak": 0,
+    "stopPct": 0.05
+  },
+  "source": {
+    "indexDate": "2026-12-28",
+    "actionsThrough": "2026-12-28",
+    "quotes": 1081
+  },
+  "risk": 1,
+  "candidates": [
+    {
+      "id": "上市:2033",
+      "name": "佳大",
+      "price": 78.1,
+      "rank": 4,
+      "turnRatio": 2.30275046945203,
+      "held": false
+    }
+  ],
+  "positions": [],
+  "orders": [],
+  "paper": {
+    "cash": 1000000,
+    "equity": 1000000,
+    "pnl": 0,
+    "realized": 0,
+    "entries": 0,
+    "closed": 0,
+    "open": 0,
+    "dd": 0,
+    "win": null,
+    "curve": []
+  },
+  "exitSignals": []
+}
