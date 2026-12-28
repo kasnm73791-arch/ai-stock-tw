@@ -1,0 +1,78 @@
+name: Formal adaptive resonance E portfolio
+on:
+  schedule:
+    - cron: '30 11,13 * * 1-5'
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - 'research/resonance-adaptive/**'
+      - '.github/workflows/adaptive-resonance.yml'
+permissions:
+  contents: write
+concurrency:
+  group: adaptive-resonance-index
+  cancel-in-progress: false
+jobs:
+  formal:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          ref: main
+          path: current
+          persist-credentials: false
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /research/resonance-adaptive/
+            /data/v03/history.json
+            /data/v40-d5/status.json
+            /data/v40-d5/latest.json
+            /data/v40-d5/backtest-one-lot.json
+            /data/research-web/status.json
+            /data/research-web/market.json
+            /data/research-web/market-index-cache.json
+            /data/research-web/journal/
+            /research-web/v40-d5-lot.cjs
+            /research-web/engine/
+            /data/v12/quotes/
+      - uses: actions/checkout@v5
+        with:
+          ref: research/adaptive-resonance-results
+          path: results
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /research/resonance-adaptive-results/
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
+      - name: Verify market policy
+        run: node --test current/research/resonance-adaptive/policy.test.cjs
+      - name: Validate and publish read-only formal account
+        env:
+          EVENT: ${{ github.event_name }}
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+        run: |
+          day=$(TZ=Asia/Taipei date +%F)
+          available=$(node -p "JSON.parse(require('fs').readFileSync('current/data/v40-d5/status.json')).date")
+          args=()
+          if [[ "$available" != "$day" ]]; then
+            if [[ "$EVENT" == "push" && "$available" == "2026-12-28" && ! -f results/research/resonance-adaptive-results/latest.json ]]; then
+              args+=(bootstrap)
+            else
+              echo "No fresh confirmed data; no alert or overwrite."
+              exit 0
+            fi
+          fi
+          archive=results/research/resonance-adaptive-results/index-archive.json
+          if [[ ! -f "$archive" ]]; then archive=results/research/resonance-adaptive-results/index-warmup.json; fi
+          node current/research/resonance-adaptive/run.cjs current "$RUNNER_TEMP/adaptive-resonance" "$archive" live "${args[@]}"
+          git -C results config user.name 'github-actions[bot]'
+          git -C results config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          python current/research/resonance-adaptive/publish.py "$RUNNER_TEMP/adaptive-resonance" results
