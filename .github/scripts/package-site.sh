@@ -127,7 +127,9 @@ if [ -d data/v40 ]; then
     if [ -f "data/v40/$f" ]; then cp "data/v40/$f" _site/data/v40/; fi
   done
 fi
-cp research.html research-web.js market-diagnosis.js v62.html v62-ui.js v62-archive.html v40-d5.html v40-d5-ui.js _site/
+cp research.html research-web.js market-diagnosis.js v62.html v62-ui.js v62-archive.html v40-d5.html v40-d5-ui.js v40-resonance.html v40-resonance.js _site/
+mkdir -p _site/data/resonance-adaptive
+cp data/resonance-adaptive/backtest.json _site/data/resonance-adaptive/
 mkdir -p _site/data/v62
 cp data/v62/latest.json data/v62/status.json _site/data/v62/
 mkdir -p _site/data/v40-d5
