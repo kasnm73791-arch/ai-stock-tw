@@ -208,3 +208,13 @@ test('trial enforces five seats, cancels unused invitations, and protects an own
  assert.match(await msg('/revoke 123'),/無法移除管理員/);
  await msg('/revoke 800');assert.match(await msg('/start '+await token(),900),/已啟用/);
 });
+
+
+test('formal resonance lookup validates snapshot and marks old date, preserves unavailable fallback',async()=>{
+  const {resonance}=await import('./worker.mjs');
+  const x={strategyId:'E_REGIME_100K',schema:1,formal:true,paperOnly:true,complete:true,date:'2026-12-28',capital:1000000,budget:100000,source:{indexDate:'2026-12-28',actionsThrough:'2026-12-28'},market:{label:'弱勢空頭',stopPct:0.05},paper:{pnl:0},risk:1,candidates:[{id:'上市:2033',name:'佳大',rank:4,price:78.1,turnRatio:2.3,held:false}],positions:[]};
+  const fetcher=async()=>new Response(JSON.stringify(x));
+  assert.match(await resonance(Date.parse('2026-12-28T12:00Z'),fetcher),/5%收盤停損/);
+  assert.match(await resonance(Date.parse('2026-12-29T12:00Z'),fetcher),/非今日資料/);
+  x.complete=false;assert.match(await resonance(Date.parse('2026-12-29T12:00Z'),fetcher),/暫停新訊號/);
+});

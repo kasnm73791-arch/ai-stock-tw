@@ -4,8 +4,23 @@ import {intradayCommand,checkAlerts,guide,probe,verifyFirstSession} from './intr
 // Private, read-only Telegram webhook. Market answers are produced by existing V4.2 code.
 const MODE={short:'短線',swing:'波段',long60:'長線60日',long120:'長線120日'};
 const ITEM=/^\d{4}:(short|swing|long60|long120)$/;
-const HELP='台股 AI V4.3｜即時回覆\n直接輸入股票代號（例如 2356）\n/top V4.0 D組獨立版\n/top40 同一正式D組榜單\n/calendar 每張制盈虧日曆（可加 YYYY-MM）\n/top34 舊版研究參考\n/watch 2356:swing 保存舊版個人監控清單（自動舊策略提醒停用；到價提醒用 /alert）\n/list 我的監控\n/remove 2356 移除該股全部週期\n/remove 2356:short 移除短線\n/status 資料狀態\n/resetwatch 恢復初始清單\n週期：short、swing、long60、long120。策略及評分採用已驗證盤後資料。\n'+guide+'\n盤中查價僅供參考，可能延遲。無自動下單。';
+const HELP='台股 AI V4.3｜即時回覆\n直接輸入股票代號（例如 2356）\n/resonance 正式E組牛熊自適應共振\n/top V4.0 D組原榜單（保留）\n/top40 同一原D組榜單\n/calendar 每張制盈虧日曆（可加 YYYY-MM）\n/top34 舊版研究參考\n/watch 2356:swing 保存舊版個人監控清單（自動舊策略提醒停用；到價提醒用 /alert）\n/list 我的監控\n/remove 2356 移除該股全部週期\n/remove 2356:short 移除短線\n/status 資料狀態\n/resetwatch 恢復初始清單\n週期：short、swing、long60、long120。策略及評分採用已驗證盤後資料。\n'+guide+'\n盤中查價僅供參考，可能延遲。無自動下單。';
 const day=now=>new Date(now+8*3600000).toISOString().slice(0,10);
+async function resonance(now,fetcher){
+  const unavailable='正式E組共振資料尚未驗證，暫停新訊號。原V4.0排行榜可用 /top40。';
+  try{
+    const r=await fetcher('https://raw.githubusercontent.com/kasnm73791-arch/ai-stock-tw/refs/heads/research/adaptive-resonance-results/research/resonance-adaptive-results/latest.json',{method:'GET',headers:{'cache-control':'no-cache'}});
+    if(!r.ok)return unavailable;
+    const d=await r.json(),today=day(now);
+    if(d.strategyId!=='E_REGIME_100K'||d.schema!==1||!d.formal||!d.paperOnly||!d.complete||!/^\d{4}-\d{2}-\d{2}$/.test(d.date)||d.date>today||d.source?.indexDate!==d.date||d.source?.actionsThrough!==d.date||d.capital!==1000000||d.budget!==100000)return unavailable;
+    const lines=['正式 E組｜牛熊自適應共振 '+d.date,d.date===today?'已核對盤後快照':'⚠️ 非今日資料，僅供上次盤後觀察。','市場：'+d.market.label+'｜'+(d.market.stopPct===0.05?'原出場＋5%收盤停損':'原E出場'),'每檔上限10萬元｜紙上盈虧 '+Math.round(d.paper.pnl).toLocaleString('zh-TW')+' 元'];
+    if(d.risk===0)lines.push('組合風控冷卻，禁止新倉');
+    const c=d.candidates.filter(x=>!x.held);lines.push(c.length?'共振候選（非保證成交）：':'無新增共振候選');
+    for(const x of c.slice(0,10))lines.push(x.id.split(':')[1]+' '+x.name+'｜第'+x.rank+'名｜收 '+x.price+'｜放量 '+x.turnRatio.toFixed(2)+'倍');
+    for(const x of d.positions.slice(0,10))lines.push(x.id.split(':')[1]+' '+x.name+'｜紙上持倉 '+x.qty+'股'+(x.pending?'｜待退場：'+x.pending:''));
+    lines.push('https://kasnm73791-arch.github.io/ai-stock-tw/v40-resonance.html','原V4.0 /top40 保留；不自動下單。');return lines.join('\n');
+  }catch{return unavailable;}
+}
 const json=(x,status=200)=>new Response(JSON.stringify(x),{status,headers:{'content-type':'application/json','cache-control':'no-store'}});
 function eq(a,b){if(typeof a!=='string'||typeof b!=='string'||!b||a.length!==b.length)return false;let diff=0;for(let i=0;i<a.length;i++)diff|=a.charCodeAt(i)^b.charCodeAt(i);return diff===0;}
 const query=(db,sql,...params)=>db.prepare(sql).bind(...params);
@@ -100,9 +115,12 @@ async function handle(req,env,opts={}){
     else if(!isOwner&&!await member(env.DB,chat))answer='此機器人採邀請制免費測試，請向管理員索取邀請連結。';
     else {
     const scope=isOwner?null:chat;
+    if(text==='/resonance')answer=await resonance(now,fetcher);
+    else {
     const live=await intradayCommand(env.DB,text,clock,fetcher,scope).catch(()=>'盤中查價或提醒狀態無法確認，可用 /alerts 查詢。');
     if(both)answer=live+'\n\n'+await command(env.DB,text,now,scope);
     else answer=live??await command(env.DB,text,now,scope);
+    }
     if(isOwner&&['/start','/help'].includes(text))answer+='\n\n管理員：/invite 建立邀請；/members 會員；/revoke ID 撤銷；/cancelinvites 取消未用邀請。';
     else if(!isOwner&&['/start','/help'].includes(text))answer+='\n/stop 退出免費測試。';
     }
@@ -110,7 +128,7 @@ async function handle(req,env,opts={}){
   try{await send(env,answer,fetcher,chat);}catch{/* never log credentials or private messages */}
   return json({ok:true});
 }
-export {handle,command,day,owner};
+export {handle,command,day,owner,resonance};
 export default {
   fetch(req,env){return handle(req,env);},
   async scheduled(event,env){
@@ -123,4 +141,5 @@ export default {
     if(failed)throw Error('Private price reminder could not complete');
   }
 };
+
 
