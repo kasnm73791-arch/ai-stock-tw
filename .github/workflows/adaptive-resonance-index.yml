@@ -1,0 +1,49 @@
+name: Adaptive resonance official index warmup
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - 'research/resonance-adaptive/backfill_index.py'
+      - '.github/workflows/adaptive-resonance-index.yml'
+permissions:
+  contents: write
+concurrency:
+  group: adaptive-resonance-index
+  cancel-in-progress: false
+jobs:
+  index:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          ref: main
+          path: current
+          persist-credentials: false
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /research/resonance-adaptive/backfill_index.py
+            /research-web/market_diagnosis.py
+            /data/research-web/market-index-cache.json
+      - uses: actions/checkout@v5
+        with:
+          ref: research/adaptive-resonance-results
+          path: results
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /research/resonance-adaptive-results/
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
+      - run: python current/research/resonance-adaptive/backfill_index.py current results/research/resonance-adaptive-results/index-warmup.json
+      - name: Preserve official warmup separately
+        run: |
+          git -C results config user.name 'github-actions[bot]'
+          git -C results config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git -C results add research/resonance-adaptive-results/index-warmup.json
+          if ! git -C results diff --cached --quiet; then
+            git -C results commit -m 'Archive official TWSE index warmup for resonance'
+            git -C results push origin HEAD:refs/heads/research/adaptive-resonance-results
+          fi
