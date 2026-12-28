@@ -1,0 +1,74 @@
+name: Telegram Bollinger volume startup alerts
+on:
+  schedule:
+    - cron: '15 11,13 * * 1-5'
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: 'dry-run verifies data without sending; send enables fresh-day alerts'
+        type: choice
+        options: [dry-run, send]
+        default: dry-run
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/telegram-bollinger.yml'
+      - 'research/telegram-bollinger/**'
+permissions:
+  contents: read
+concurrency:
+  group: telegram-bollinger-owner-alert
+  cancel-in-progress: false
+jobs:
+  alert:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          ref: main
+          path: current
+          persist-credentials: false
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /research/telegram-bollinger/
+            /data/v03/history.json
+            /data/v40-d5/status.json
+            /data/v40-d5/latest.json
+            /data/research-web/status.json
+            /data/research-web/journal/
+            /research-web/engine/base.json
+            /research-web/engine/baseline-actions.json
+            /research-web/engine/research/v49-volume-add/pins.json
+            /data/v12/quotes/
+      - uses: actions/checkout@v5
+        with:
+          ref: research/telegram-bollinger-results
+          path: results
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /research/telegram-bollinger-results/
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
+      - name: Test notification safety
+        run: python -m unittest discover -s current/research/telegram-bollinger -p 'test_*.py'
+      - name: Verify same-day data and scan all listed stocks
+        run: node current/research/telegram-bollinger/scan.cjs current > "$RUNNER_TEMP/bollinger.json"
+      - name: Deliver independent alert using existing owner Telegram secrets
+        env:
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+          MODE: ${{ inputs.mode }}
+        run: |
+          git -C results config user.name 'github-actions[bot]'
+          git -C results config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          args=()
+          if [[ "$MODE" == "dry-run" ]]; then args+=(--dry-run); fi
+          python current/research/telegram-bollinger/notify.py "$RUNNER_TEMP/bollinger.json" results/research/telegram-bollinger-results/state.json "${args[@]}"
