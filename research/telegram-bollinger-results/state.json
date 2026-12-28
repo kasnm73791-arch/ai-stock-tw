@@ -1,1 +1,8 @@
-{"version":1,"date":"","parts":{}}
+{
+  "version": 1,
+  "date": "2026-12-28",
+  "fingerprint": "10df527d5bde59186aea30cdd7d3dc985645ff75f8bf2a6eb848526bb42332bc",
+  "parts": {
+    "0": "reserved"
+  }
+}
