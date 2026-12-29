@@ -1,0 +1,73 @@
+{
+  "schema": 1,
+  "strategyId": "E_REGIME_100K",
+  "formal": true,
+  "paperOnly": true,
+  "complete": true,
+  "date": "2026-12-29",
+  "authorizedAfter": "2026-12-28",
+  "capital": 1000000,
+  "budget": 100000,
+  "market": {
+    "state": "weak",
+    "label": "弱勢空頭",
+    "family": "bear",
+    "close": 38774.44,
+    "drawdown": -0.22174918786774267,
+    "raw": "weak",
+    "streak": 0,
+    "stopPct": 0.05
+  },
+  "source": {
+    "indexDate": "2026-12-29",
+    "actionsThrough": "2026-12-29",
+    "quotes": 1087
+  },
+  "risk": 1,
+  "candidates": [],
+  "positions": [
+    {
+      "id": "上市:2033",
+      "name": "佳大",
+      "date": "2026-12-29",
+      "qty": 1206,
+      "entry": 82.7,
+      "mark": 85.9,
+      "pending": null,
+      "stop": 78.565,
+      "pnl": 3055.6509555600205
+    }
+  ],
+  "orders": [
+    {
+      "id": "上市:2033",
+      "date": "2026-12-29",
+      "price": 82.7,
+      "qty": 1206,
+      "entryCost": 99978.20240908499,
+      "reason": "買進",
+      "signalDate": "2026-12-28",
+      "name": "佳大"
+    }
+  ],
+  "paper": {
+    "cash": 900021.797590915,
+    "equity": 1003055.65095556,
+    "pnl": 3055.650955560035,
+    "realized": 0,
+    "entries": 1,
+    "closed": 0,
+    "open": 1,
+    "dd": 0,
+    "win": null,
+    "curve": [
+      {
+        "date": "2026-12-29",
+        "equity": 1003055.65095556,
+        "pnl": 3055.650955560035,
+        "open": 1
+      }
+    ]
+  },
+  "exitSignals": []
+}
