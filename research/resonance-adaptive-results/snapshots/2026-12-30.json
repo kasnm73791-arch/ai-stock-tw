@@ -1,0 +1,77 @@
+{
+  "schema": 1,
+  "strategyId": "E_REGIME_100K",
+  "formal": true,
+  "paperOnly": true,
+  "complete": true,
+  "date": "2026-12-30",
+  "authorizedAfter": "2026-12-28",
+  "capital": 1000000,
+  "budget": 100000,
+  "market": {
+    "state": "weak",
+    "label": "弱勢空頭",
+    "family": "bear",
+    "close": 39075.91,
+    "drawdown": -0.21569831331395117,
+    "raw": "weak",
+    "streak": 0,
+    "stopPct": 0.05
+  },
+  "source": {
+    "indexDate": "2026-12-30",
+    "actionsThrough": "2026-12-30",
+    "quotes": 1079
+  },
+  "risk": 1,
+  "candidates": [
+    {
+      "id": "上市:2466",
+      "name": "冠西電",
+      "price": 450,
+      "rank": 8,
+      "turnRatio": 1.615532314314113,
+      "held": false
+    }
+  ],
+  "positions": [
+    {
+      "id": "上市:2033",
+      "name": "佳大",
+      "date": "2026-12-29",
+      "qty": 1206,
+      "entry": 82.7,
+      "mark": 79.2,
+      "pending": null,
+      "stop": 78.565,
+      "pnl": -4980.749714324993
+    }
+  ],
+  "orders": [],
+  "paper": {
+    "cash": 900021.797590915,
+    "equity": 995019.250285675,
+    "pnl": -4980.749714324949,
+    "realized": 0,
+    "entries": 1,
+    "closed": 0,
+    "open": 1,
+    "dd": 0.00801191904180898,
+    "win": null,
+    "curve": [
+      {
+        "date": "2026-12-29",
+        "equity": 1003055.65095556,
+        "pnl": 3055.650955560035,
+        "open": 1
+      },
+      {
+        "date": "2026-12-30",
+        "equity": 995019.250285675,
+        "pnl": -4980.749714324949,
+        "open": 1
+      }
+    ]
+  },
+  "exitSignals": []
+}
