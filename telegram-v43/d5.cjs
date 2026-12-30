@@ -3,7 +3,34 @@ const TITLE='台股 AI V4.0｜D組獨立版';
 const URL='https://kasnm73791-arch.github.io/ai-stock-tw/v40-d5.html';
 const dateOK=s=>typeof s==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(s),pct=n=>Number.isFinite(n)?(n*100).toFixed(2)+'%':'—',money=n=>Number.isFinite(n)?Math.round(n).toLocaleString('zh-TW')+' 元':'—',clean=s=>String(s??'').replace(/[\x00-\x1f\x7f]/g,' ').slice(0,60);
 function unavailable(){return {version:'4.0',strategyId:'D5_NATIVE',date:null,fresh:false,answer:TITLE+'\n策略榜單暫停：盤後資料未通過完整性驗證。\n'+URL,rows:[]};}
-function build(v,st,today,quoteDate){
+// Optional display-only levels from the legacy V4.0 B/E ATR stop and C/E
+// take-profit activation. Never feed into native D5 selection, orders or state.
+const positive=n=>Number.isFinite(n)&&n>0;
+const LEVEL_NOTE='參考價：持股依紙上進場價、未持股依收盤價試算；停損為2×ATR（距離限制3%～12%），停利為+10%啟動價，非固定賣出價。僅供風控參考，不改D組出場。';
+function referenceLevels(v,id,quotes){
+ if(v?.complete!==true||v?.lotPaper?.mode!=='D5_ONE_LOT'||v.lotPaper.lotSize!==1000||v.lotPaper.reference!=='D5_NATIVE'||v.lotPaper.paperOnly!==true)return null;
+ const p=v?.lotPaper?.positions?.find(q=>q.id===id),r=v?.ranks?.find(q=>q.id===id);
+ if(!p&&!r)return null;
+ const base=p?p.entry:r.price,mark=p?p.mark:r.price;
+ // Do not use a stale mark, an unresolved corporate action or an adjusted
+ // share count as if it were the original one-lot entry price.
+ const warnings=v?.lotPaper?.daily?.find(q=>q.date===v.date)?.warnings;
+ if(!positive(base)||!positive(mark)||p&&(p.qty!==1000||r&&r.price!==mark)||Array.isArray(warnings)&&warnings.some(w=>String(w).startsWith(id+' ')))return null;
+ let atr=r?.atr;
+ if(!positive(atr)&&quotes?.engineVersion===33&&quotes.complete===true&&quotes.date===v.date&&Array.isArray(quotes.rows)){
+  const matches=quotes.rows.filter(q=>q.id===id);
+  if(matches.length===1&&matches[0].pending!==true&&matches[0].p===mark)atr=matches[0].modes?.short?.atr;
+ }
+ const stop=positive(atr)?base-Math.max(.03*base,Math.min(.12*base,2*atr)):null;
+ const take=base*1.10;
+ return {base,mark,stop,take,held:!!p};
+}
+function levelText(x){
+ if(!x)return '停損／停利：資料不足';
+ const hit=[x.stop!==null&&x.mark<=x.stop?'已達停損參考':null,x.mark>=x.take?'已達停利啟動參考':null].filter(Boolean);
+ return '停損參考 '+(x.stop===null?'資料不足':x.stop.toFixed(2))+'｜停利啟動 '+x.take.toFixed(2)+(hit.length?'（'+hit.join('、')+'；非賣出訊號）':'');
+}
+function build(v,st,today,quoteDate,quotes){
  const d=v?.date,s=v?.strategy,p=v?.paper,c=v?.rankChanges,l=v?.lotPaper;
  if(v?.version!=='4.0'||v.strategyId!=='D5_NATIVE'||v.complete!==true||v.paperOnly!==true||!dateOK(d)||d>today||v.source?.actionsThrough!==d||!Number.isInteger(v.source?.eligible)||v.source.eligible<500||v.source.quotes<500||v.selection?.mode!=='independent'||v.selection?.group!=='D'||v.selection?.scope!=='上市'||v.selection?.date!==d||s?.group!=='D'||s.horizon!==5||![.1,.2,.4,.6,.8].includes(s.cap)||![0,.5,1].includes(s.nextRisk)||!Number.isFinite(s.breadth)||s.breadth<0||s.breadth>1||typeof s.rotationNext!=='boolean'||s.locked!==(s.nextRisk===0)||!Number.isFinite(p?.pnl)||!Number.isFinite(p?.dd)||p.authorizedAfter!=='2026-12-26'||p.start&&(!dateOK(p.start)||p.start<=p.authorizedAfter||p.start>d)||!Array.isArray(p.orders)||!Array.isArray(p.positions)||!Array.isArray(v.ranks)||v.ranks.length>10||!dateOK(c?.previousDate)||c.previousDate>=d||!Array.isArray(c.added)||!Array.isArray(c.removed))return unavailable();
  const ids=new Set();for(const [i,r] of v.ranks.entries()){if(r.rank!==i+1||!/^上市:\d{4}$/.test(r.id)||ids.has(r.id)||typeof r.name!=='string'||![r.price,r.momentum,r.weight].every(Number.isFinite)||r.price<=0||r.weight<0||r.weight>s.cap/10*s.nextRisk+1e-12)return unavailable();ids.add(r.id)}
@@ -30,6 +57,11 @@ function build(v,st,today,quoteDate){
   if(buys.length||exits.length)lines.push('下個交易日開盤依原策略及可成交條件確認，候選不等於成交。');
   if(l.orders.length){const buysDone=l.orders.filter(x=>(x.side??(x.reason==='買進'?'buy':'sell'))==='buy'),sellsDone=l.orders.filter(x=>(x.side??(x.reason==='買進'?'buy':'sell'))==='sell');lines.push('最近有效日紙上成交（非新訊號）：');if(buysDone.length)list('已買進',buysDone);if(sellsDone.length)list('已賣出',sellsDone);}
   lines.push('依原D組紙上持股及5日換股規則；不自動下單。',URL);
+  const riskRows=[...l.positions,...unheld];
+  if(riskRows.length){
+   lines.push('','【停損／停利參考｜非D組買賣訊號】',LEVEL_NOTE);
+   for(const q of riskRows)lines.push(q.id.slice(-4)+' '+(held.has(q.id)?'持股':'未持股')+'｜'+levelText(referenceLevels(v,q.id,quotes)));
+  }
  }
  return {version:'4.0',strategyId:'D5_NATIVE',date:d,verified,fresh,answer:lines.join('\n').slice(0,3850),group:'D',state:'獨立版',cap:s.cap,rows:v.ranks.map(r=>({id:r.id,name:clean(r.name),rank:r.rank}))};
 }
@@ -39,9 +71,10 @@ function calendar(v,adaptive){
  if(l.daily.some((q,i)=>!dateOK(q.date)||q.date!==v.paper.curve[i].date||q.date<=l.authorizedAfter||q.date>d||![q.pnl,q.added].every(Number.isFinite)||!Array.isArray(q.warnings))||Math.abs(l.daily.reduce((s,x)=>s+x.pnl,0)-l.pnl)>1e-5)return null;
  return {date:d,answer:JSON.stringify({mode:l.mode,lotSize:l.lotSize,date:d,after:l.authorizedAfter,verified:adaptive.verified===true,contributed:l.contributed,pnl:l.pnl,days:l.daily.map(q=>({date:q.date,pnl:q.pnl,added:q.added,warn:q.warnings.length>0}))})};
 }
-function stockNote(v,code){
+function stockNote(v,code,quotes){
  if(!v)return '\n\n【正式 V4.0 D組】資料未同步，無法確認最新排行或持股。上方為舊版研究參考。';
  const r=v?.ranks?.find(x=>x.id==='上市:'+code),p=v?.lotPaper?.positions?.find(x=>x.id==='上市:'+code),ref=v?.paper?.positions?.find(x=>x.id==='上市:'+code);
- return '\n\n【正式 V4.0 D組｜'+(v?.date||'資料待確認')+'】'+(r?'排行第'+r.rank+'，動能 '+pct(r.momentum)+'，新倉上限 '+pct(r.weight):'未列於正式上市 Top10')+'；'+(p?'每張制紙上持股 '+p.qty+' 股；次交易日退出：'+(p.pending||ref?.nextExit||'無'):'不在每張制紙上持股（或資料待同步）')+'。上方其他週期評分為舊版研究參考。';
+ return '\n\n【正式 V4.0 D組｜'+(v?.date||'資料待確認')+'】'+(r?'排行第'+r.rank+'，動能 '+pct(r.momentum)+'，新倉上限 '+pct(r.weight):'未列於正式上市 Top10')+'；'+(p?'每張制紙上持股 '+p.qty+' 股；次交易日退出：'+(p.pending||ref?.nextExit||'無'):'不在每張制紙上持股（或資料待同步）')+'。上方其他週期評分為舊版研究參考。'+(r||p?'\n'+levelText(referenceLevels(v,'上市:'+code,quotes))+'\n'+LEVEL_NOTE:'');
 }
 module.exports={TITLE,build,calendar,stockNote};
+

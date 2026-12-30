@@ -43,13 +43,13 @@ function buildSnapshot(data,today,minimum=500){
   const count=new Map();for(const c of codes)count.set(c,(count.get(c)||0)+1);const unique=[...count].filter(([,n])=>n===1).map(([c])=>c);
   if(unique.length<minimum)throw Error('V4.3 市場資料覆蓋不足；保留原有快照');
   const native=Object.hasOwn(data,'d5');
-  let adaptive=native?D5.build(data.d5,data.d5Status,today,v.date):Object.hasOwn(data,'v62')?N.build(data.v62,data.v62Status,today,v.date):A.build(data.research,data.researchStatus,data.market,today,v.date);
+  let adaptive=native?D5.build(data.d5,data.d5Status,today,v.date,v):Object.hasOwn(data,'v62')?N.build(data.v62,data.v62Status,today,v.date):A.build(data.research,data.researchStatus,data.market,today,v.date);
   const replay=!native&&v.date>=N.REPLAY_DATE?N.replay(data.v62Replay,today):null;
   // A repaired close may advance /top, but it must never displace a newer report.
   if(replay&&(!adaptive.date||adaptive.date<replay.date))adaptive=replay;
   const cal=native?D5.calendar(data.d5,adaptive):null;
   if(native&&adaptive.verified&&!cal)throw Error('V4.3 每張制日曆未驗證，保留原快照');
-  return {id:crypto.randomUUID(),date:v.date,at:new Date().toISOString(),rows:unique.map(code=>({code,answer:Q.quote(data,today,code)+(native?D5.stockNote(adaptive.verified?data.d5:null,code):'')})),status:Q.status(data,today,[]),top:native?adaptive.answer:momentumTop(data.v40,today),extras:{top34:O.qualityTop(data.v34,today,v.date,data.v30),adaptive,...(cal?{calendar:cal}:{})},replay};
+  return {id:crypto.randomUUID(),date:v.date,at:new Date().toISOString(),rows:unique.map(code=>({code,answer:Q.quote(data,today,code)+(native?D5.stockNote(adaptive.verified?data.d5:null,code,v):'')})),status:Q.status(data,today,[]),top:native?adaptive.answer:momentumTop(data.v40,today),extras:{top34:O.qualityTop(data.v34,today,v.date,data.v30),adaptive,...(cal?{calendar:cal}:{})},replay};
 }
 function cloud(e,fetcher=fetch){
   if(!/^[a-f0-9]{32}$/i.test(e.CLOUDFLARE_ACCOUNT_ID||''))throw Error('V4.3 Cloudflare Account ID 格式錯誤');
@@ -318,4 +318,5 @@ async function run(mode,e=process.env){
 }
 if(require.main===module)run(process.argv[2]||'deploy').catch(err=>{console.error(/^(V4\.3 |Telegram |TELEGRAM_|V4\.2 |觀察清單)/.test(err.message)?err.message:'V4.3 部署/同步失敗；請檢查設定');process.exitCode=1;});
 module.exports={notifyMembers,registerPriceAlerts,SCHEMA,buildSnapshot,syncSnapshot,sqlClient,migrate,momentumTop,notifyAdaptive,notifyReplay,verifyTop};
+
 

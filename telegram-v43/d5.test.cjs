@@ -21,6 +21,31 @@ test('action-only D5 report distinguishes rotation candidates, holds, exits and 
  const old=D5.build(a,st,'2026-12-29',day).answer;assert.match(old,/非今日新訊號/);
  const invalid=D5.build(a,{...st,ok:false},day,day).answer;assert.match(invalid,/暫停買賣訊號/);assert.doesNotMatch(invalid,/買進候選：|賣出訊號：/);
 });
+test('D5 reference prices are display-only, use one-lot entry and same-date ATR for off-rank holdings',()=>{
+ const clone=structuredClone(v);
+ clone.lotPaper.positions[0]={id:'上市:1210',name:'測試股',qty:1000,entry:100,mark:101};
+ clone.ranks[0].atr=3;
+ clone.ranks.push({rank:2,id:'上市:1234',name:'候選股',price:20,atr:2,momentum:.08,weight:.02});
+ const out=D5.build(clone,st,day,day).answer;
+ assert.match(out,/買進候選：1234 候選股/);
+ assert.match(out,/續抱：1210 測試股/);
+ assert.match(out,/賣出訊號：無/);
+ assert.match(out,/1210 持股｜停損參考 94.00｜停利啟動 110.00/);
+ assert.match(out,/1234 未持股｜停損參考 17.60｜停利啟動 22.00/);
+ assert.match(out,/僅供風控參考，不改D組出場/);
+ assert.match(D5.stockNote(clone,'1210'),/停損參考 94.00｜停利啟動 110.00/);
+ // A holding that dropped off the list must use a verified, same-day quote.
+ clone.ranks=[{...clone.ranks[1],rank:1}];
+ const quotes={engineVersion:33,complete:true,date:day,rows:[{id:'上市:1210',p:101,pending:false,modes:{short:{atr:3}}}]};
+ const snap=D.buildSnapshot({v33:quotes,d5:clone,d5Status:st},day,1);
+ assert.match(snap.top,/1210 持股｜停損參考 94.00｜停利啟動 110.00/);
+ assert.match(snap.rows[0].answer,/停損參考 94.00｜停利啟動 110.00/);
+ assert.match(D5.build(clone,st,day,day,{...quotes,date:'2026-12-24'}).answer,/1210 持股｜停損參考 資料不足/);
+ assert.match(D5.build(clone,st,day,day,{...quotes,rows:[{...quotes.rows[0],p:99}]}).answer,/1210 持股｜停損參考 資料不足/);
+ assert.doesNotMatch(D5.build(clone,{...st,ok:false},day,day,quotes).answer,/停損參考 94.00/);
+ clone.lotPaper.daily[0].warnings=['上市:1210 公司行動待核對'];
+ assert.match(D5.build(clone,st,day,day,quotes).answer,/1210 持股｜停損／停利：資料不足/);
+});
 test('production D1 /top and /top40 use same native snapshot, no V6.2 replay, push deduplication is isolated',async()=>{
  const db=new DatabaseSync(':memory:');for(const q of D.SCHEMA)db.exec(q);
  const sql=async a=>a.map(x=>{const q=db.prepare(x.sql);return /^SELECT/.test(x.sql)?{results:q.all(...x.params)}:{meta:q.run(...x.params)}});
@@ -32,3 +57,4 @@ test('production D1 /top and /top40 use same native snapshot, no V6.2 replay, pu
  let n=0;const tg=async(method,x)=>{assert.equal(method,'sendMessage');assert.match(x.text,/D組獨立版/);n++};assert.equal(await D.notifyAdaptive(sql,snap,tg,{TELEGRAM_CHAT_ID:'123'},day),true);assert.equal(await D.notifyAdaptive(sql,snap,tg,{TELEGRAM_CHAT_ID:'123'},day),false);assert.equal(n,1);
  assert.equal(db.prepare("SELECT count(*) n FROM v43_meta WHERE key='d5_native_notice'").get().n,1);
 });
+
