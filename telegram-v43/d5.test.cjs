@@ -3,11 +3,23 @@ const test=require('node:test'),assert=require('node:assert/strict'),D5=require(
 const day='2026-12-28',v={version:'4.0',strategyId:'D5_NATIVE',date:day,complete:true,paperOnly:true,source:{actionsThrough:day,eligible:600,quotes:600},selection:{version:'4.0',group:'D',scope:'上市',date:day,horizon:5,mode:'independent'},strategy:{group:'D',horizon:5,breadth:.6,cap:.6,nextRisk:1,locked:false,rotationNext:true},paper:{authorizedAfter:'2026-12-26',start:day,pnl:-50,dd:.00005,open:1,curve:[{date:day}],positions:[{id:'上市:1210',qty:20,nextExit:null}],orders:[{id:'上市:1210',date:day,qty:20,price:100,reason:'買進',name:'測試股'}]},lotPaper:{authorizedAfter:'2026-12-26',equity:100000,daily:[{date:day,pnl:-250,added:100250,warnings:[]}],mode:'D5_ONE_LOT',lotSize:1000,reference:'D5_NATIVE',capitalLimit:null,paperOnly:true,start:day,pnl:-250,contributed:100250,candidateCost:101000,open:1,last20:{sessions:1,pnl:-250},positions:[{id:'上市:1210',qty:1000}],orders:[{id:'上市:1210',date:day,qty:1000,price:100,reason:'買進',name:'測試股'}]},ranks:[{rank:1,id:'上市:1210',name:'測試股',price:101,momentum:.1,weight:.02}],rankChanges:{previousDate:'2026-12-24',added:[],removed:[]}};
 const st={version:'4.0',strategyId:'D5_NATIVE',ok:true,date:day,requested:day};
 test('D5 only, no misleading stop/take; stale status never fresh, OTC and incompatible hybrid rejected',()=>{
- const x=D5.build(v,st,day,day);assert.equal(x.fresh,true);assert.match(x.answer,/D組獨立版/);assert.match(x.answer,/紙上成交/);assert.match(x.answer,/1000股/);assert.match(x.answer,/每張制/);assert.doesNotMatch(x.answer,/停損 [0-9]|停利啟動/);
+ const x=D5.build(v,st,day,day);assert.equal(x.fresh,true);assert.match(x.answer,/D組獨立版/);assert.match(x.answer,/紙上成交/);assert.match(x.answer,/已買進：1210 測試股/);assert.match(x.answer,/續抱：1210 測試股/);assert.doesNotMatch(x.answer,/1張約|前十名各1張估算|1000股|投入本金|動能/);assert.doesNotMatch(x.answer,/停損 [0-9]|停利啟動/);
  assert.equal(D5.build(v,st,'2026-12-29',day).fresh,false);assert.equal(D5.build(v,{...st,ok:false},day,day).fresh,false);assert.equal(D5.build(v,st,day,'2026-12-24').fresh,false);
  assert.equal(D5.build({...v,selection:{...v.selection,mode:'ranking-only'}},st,day,day).date,null);
  assert.equal(D5.build({...v,ranks:[{...v.ranks[0],id:'上櫃:1210'}]},st,day,day).date,null);
  assert.equal(D5.build({...v,paper:{...v.paper,start:'2026-12-24'}},st,day,day).date,null);
+});
+test('action-only D5 report distinguishes rotation candidates, holds, exits and stale data',()=>{
+ const extra={rank:2,id:'上市:1234',name:'候選股',price:20,momentum:.08,weight:.02};
+ const a={...v,ranks:[...v.ranks,extra],lotPaper:{...v.lotPaper,orders:[]}};
+ const wait=D5.build({...a,strategy:{...a.strategy,rotationNext:false}},st,day,day).answer;
+ assert.match(wait,/買進候選：無/);assert.match(wait,/賣出訊號：無/);assert.match(wait,/等待：1234 候選股/);
+ const buy=D5.build(a,st,day,day).answer;
+ assert.match(buy,/買進候選：1234 候選股/);assert.match(buy,/候選不等於成交/);
+ const exit=D5.build({...a,paper:{...a.paper,positions:[{...a.paper.positions[0],nextExit:'換股'}]}},st,day,day).answer;
+ assert.match(exit,/賣出訊號：1210 測試股（換股）/);assert.match(exit,/續抱：無/);
+ const old=D5.build(a,st,'2026-12-29',day).answer;assert.match(old,/非今日新訊號/);
+ const invalid=D5.build(a,{...st,ok:false},day,day).answer;assert.match(invalid,/暫停買賣訊號/);assert.doesNotMatch(invalid,/買進候選：|賣出訊號：/);
 });
 test('production D1 /top and /top40 use same native snapshot, no V6.2 replay, push deduplication is isolated',async()=>{
  const db=new DatabaseSync(':memory:');for(const q of D.SCHEMA)db.exec(q);

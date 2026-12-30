@@ -9,20 +9,28 @@ function build(v,st,today,quoteDate){
  const ids=new Set();for(const [i,r] of v.ranks.entries()){if(r.rank!==i+1||!/^上市:\d{4}$/.test(r.id)||ids.has(r.id)||typeof r.name!=='string'||![r.price,r.momentum,r.weight].every(Number.isFinite)||r.price<=0||r.weight<0||r.weight>s.cap/10*s.nextRisk+1e-12)return unavailable();ids.add(r.id)}
  if(p.orders.some(q=>q.date!==d||!/^上市:\d{4}$/.test(q.id)||!Number.isFinite(q.price)||q.price<=0||!Number.isFinite(q.qty)||q.qty<=0)||p.positions.some(q=>!/^上市:\d{4}$/.test(q.id)))return unavailable();
  const verified=st?.version==='4.0'&&st.strategyId==='D5_NATIVE'&&st.ok===true&&st.date===d&&st.requested===d&&quoteDate===d,fresh=verified&&d===today;
- const lines=[TITLE,'資料日期：'+d+'｜純上市 '+v.source.eligible+' 檔','原 5 日換股｜廣度 '+pct(s.breadth)+'｜曝險上限 '+pct(s.cap),'次交易日：'+(s.locked?'原D組冷卻，禁止新倉':s.rotationNext?'換股檢查日':'非換股日')+'｜新倉乘數 '+pct(s.nextRisk),'不使用 V6.2 選組、熔斷或固定個股停損停利'];
- if(!fresh)lines.push('⚠️ 非今日已驗證資料；僅供最近有效日觀察，不發出新訊號。');
- const lotOK=l?.mode==='D5_ONE_LOT'&&l.lotSize===1000&&l.capitalLimit===null&&l.reference==='D5_NATIVE'&&l.paperOnly===true&&l.start===p.start&&[l.pnl,l.contributed,l.candidateCost].every(Number.isFinite)&&Array.isArray(l.orders)&&Array.isArray(l.positions);
- if(lotOK){lines.push('每張制｜每次原D組新倉買1,000股，不限紙上本金');
-  if(l.start)lines.push('累計盈虧 '+money(l.pnl)+'｜投入本金 '+money(l.contributed)+'｜未平倉 '+l.open+' 檔','最近 '+l.last20.sessions+'/20 交易日盈虧：'+money(l.last20.pnl));
-  else lines.push('2026/12/26 後首個有效交易日開始，尚未成交。');
-  lines.push('前十名各1張估算 '+money(l.candidateCost)+'（不含費用；不是成交）');
- }else lines.push('每張制盈虧日曆資料未同步，不以原100萬元績效代替。');
- for(const r of v.ranks)lines.push(r.rank+'. '+r.id+' '+clean(r.name)+' '+r.price.toFixed(2)+'元｜1張約 '+money(r.price*1000)+'｜動能 '+pct(r.momentum));
- if(!v.ranks.length)lines.push('無合格候選，不強制湊滿10檔。');
- lines.push('較 '+c.previousDate+' 新進榜：'+(c.added.map(x=>clean(x.name)).join('、')||'無'),'移出榜：'+(c.removed.map(x=>clean(x.name)).join('、')||'無'));
- if(lotOK&&l.orders.length){lines.push('最近有效日每張制紙上成交（非真實下單）');for(const x of l.orders)lines.push(clean(x.id)+' '+clean(x.name)+' '+clean(x.reason)+' '+x.qty+'股 @'+x.price.toFixed(2));}
- const exits=p.positions.filter(x=>x.nextExit);if(exits.length)lines.push('次交易日模擬退出候選：'+exits.map(x=>clean(x.name)+' '+clean(x.nextExit)).join('、'));
- lines.push('每月日曆：/calendar（可加 YYYY-MM）','入/出榜不等於成交；盤後分析，不自動下單。',URL);
+ const lines=[TITLE,'資料日期：'+d+'｜'+(s.locked?'冷卻中':s.rotationNext?'下個交易日為換股檢查日':'下個交易日非換股日')];
+ const lotOK=l?.mode==='D5_ONE_LOT'&&l.lotSize===1000&&l.capitalLimit===null&&l.reference==='D5_NATIVE'&&l.paperOnly===true&&l.start===p.start&&[l.pnl,l.contributed,l.candidateCost].every(Number.isFinite)&&Array.isArray(l.orders)&&Array.isArray(l.positions)&&l.positions.every(x=>/^上市:\d{4}$/.test(x.id))&&l.orders.every(x=>/^上市:\d{4}$/.test(x.id)&&['buy','sell'].includes(x.side??(x.reason==='買進'?'buy':'sell')));
+ if(!verified||!lotOK){lines.push('⚠️ 資料未通過驗證，暫停買賣訊號。',URL);}
+ else {
+  if(!fresh)lines.push('⚠️ 最近有效盤後判斷（非今日新訊號）。');
+  const refs=new Map(p.positions.map(q=>[q.id,q])),held=new Map(l.positions.map(q=>[q.id,q])),ranked=new Map(v.ranks.map(q=>[q.id,q]));
+  const name=q=>q.id.slice(-4)+' '+clean(q.name||ranked.get(q.id)?.name||refs.get(q.id)?.name||held.get(q.id)?.name||'');
+  const reason=q=>q.pending||refs.get(q.id)?.nextExit||null;
+  const exits=l.positions.filter(reason),holds=l.positions.filter(q=>!reason(q));
+  const unheld=v.ranks.filter(r=>!held.has(r.id)&&!refs.has(r.id));
+  const potential=verified&&s.rotationNext&&!s.locked&&s.nextRisk>0&&p.positions.length-p.positions.filter(q=>q.nextExit||q.pending).length<10;
+  const buys=potential?unheld.filter(r=>r.weight>0):[];
+  const waits=unheld.filter(r=>!buys.includes(r));
+  const list=(label,qs,fmt=name)=>lines.push(label+'：'+(qs.length?qs.map(fmt).join('、'):'無'));
+  list('🔴 買進候選',buys);
+  list('🟢 賣出訊號',exits,q=>name(q)+'（'+clean(reason(q))+'）');
+  list('續抱',holds);
+  list('等待',waits);
+  if(buys.length||exits.length)lines.push('下個交易日開盤依原策略及可成交條件確認，候選不等於成交。');
+  if(l.orders.length){const buysDone=l.orders.filter(x=>(x.side??(x.reason==='買進'?'buy':'sell'))==='buy'),sellsDone=l.orders.filter(x=>(x.side??(x.reason==='買進'?'buy':'sell'))==='sell');lines.push('最近有效日紙上成交（非新訊號）：');if(buysDone.length)list('已買進',buysDone);if(sellsDone.length)list('已賣出',sellsDone);}
+  lines.push('依原D組紙上持股及5日換股規則；不自動下單。',URL);
+ }
  return {version:'4.0',strategyId:'D5_NATIVE',date:d,verified,fresh,answer:lines.join('\n').slice(0,3850),group:'D',state:'獨立版',cap:s.cap,rows:v.ranks.map(r=>({id:r.id,name:clean(r.name),rank:r.rank}))};
 }
 function calendar(v,adaptive){
