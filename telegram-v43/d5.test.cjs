@@ -63,18 +63,23 @@ test('production D1 /top and /top40 use same native snapshot, no V6.2 replay, pu
 test('effective Top20 buffer: 11–20 only held stocks retain; protection and off-list exit win; invalid data withheld',()=>{
  const d='2026-12-31',a=structuredClone(v);
  a.date=a.source.actionsThrough=a.selection.date=d;a.paper.orders=[];a.lotPaper.orders=[];
- Object.assign(a.strategy,{retentionAfter:d,entryLimit:10,retentionLimit:20,retentionLimitNext:20,rotationNext:true});
+ Object.assign(a.strategy,{retentionAfter:d,entryLimit:10,retentionLimit:20,retentionLimitNext:20,rotationNext:true,ruleRevision:'D5_PV_20261231',distribution:{profit:.10,nearPeak:.90,volumeRatio:1.5,maxCloseReturn:.005,actionQuietDays:20,signalFrom:d,enabled:true,signals:[]}});
  a.ranks=Array.from({length:10},(_,i)=>({rank:i+1,id:'上市:'+String(1300+i),name:'候選'+i,price:100,momentum:.1,weight:.02}));
  a.watch20=[...a.ranks.map(({weight,...r})=>r),...Array.from({length:10},(_,i)=>({rank:i+11,id:'上市:'+String(1210+i),name:'緩衝'+i,price:100,momentum:.09}))];
  const r=(id,nextExit=null,pending=null)=>({id:'上市:'+id,nextExit,pending,name:'測試'+id});
  a.paper.positions=[r('1210'),r('1211','待退出','待退出'),r('1299','換股')];
  a.lotPaper.positions=a.paper.positions.map(({id,name,pending})=>({id,name,pending,qty:1000}));
- const status={...st,date:d,requested:d};
+ const status={...st,date:d,requested:d,ruleRevision:'D5_PV_20261231'};
  const out=D5.build(a,status,d,d);
  assert.equal(out.fresh,true);assert.match(out.answer,/11\. 1210 緩衝0｜續抱/);assert.match(out.answer,/12\. 1211 緩衝1｜賣出訊號（待退出）/);
  assert.match(out.answer,/13\. 1212 緩衝2｜觀察，不新買/);assert.match(out.answer,/1299 測試1299（換股）/);
  assert.doesNotMatch(out.answer.split('\n').find(l=>l.includes('買進候選：')),/121[0-9]/);
  assert.match(out.answer,/前20名續抱緩衝；新進場限前10名/);
+ assert.match(out.answer,/1\. 1300 候選0｜買進候選/);assert.match(out.answer,/10\. 1309 候選9｜買進候選/);
+ const dist=structuredClone(a);dist.paper.positions[0].nextExit=dist.paper.positions[0].pending='量價背離';dist.lotPaper.positions[0].pending='量價背離';
+ assert.match(D5.build(dist,status,d,d).answer,/11\. 1210 緩衝0｜賣出訊號（量價背離）/);
+ assert.equal(D5.build(a,{...status,ruleRevision:undefined},d,d).fresh,false);
+ assert.equal(D5.build({...a,strategy:{...a.strategy,ruleRevision:undefined}},status,d,d).fresh,false);
  for(const invalid of [{...a,watch20:undefined},{...a,watch20:[...a.watch20.slice(0,10),{...a.watch20[10],id:a.watch20[0].id}]},{...a,paper:{...a.paper,positions:[r('1210','換股')]}},{...a,strategy:{...a.strategy,retentionLimitNext:10}}]){
   const x=D5.build(invalid,status,d,d);assert.equal(x.fresh,false);assert.doesNotMatch(x.answer,/買進候選：|賣出訊號：/);
  }
