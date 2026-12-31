@@ -9,7 +9,7 @@ function rankAdvice(v,st){
  const p=v?.paper,l=v?.lotPaper,s=v?.strategy,rs=Array.isArray(v?.ranks)?v.ranks:[];
  const unique=xs=>Array.isArray(xs)&&xs.every(x=>/^上市:\d{4}$/.test(x?.id))&&new Set(xs.map(x=>x.id)).size===xs.length;
  const ok=st?.strategyId==='D5_NATIVE'&&st.ok===true&&st.date===v?.date&&st.requested===v.date&&v.strategyId==='D5_NATIVE'&&v.complete===true&&v.paperOnly===true&&v.source?.actionsThrough===v.date&&v.date<=tdy()&&s?.group==='D'&&s.horizon===5&&[0,.5,1].includes(s.nextRisk)&&s.locked===(s.nextRisk===0)&&typeof s.rotationNext==='boolean'&&p?.start==='2026-12-21'&&p.start===l?.start&&l.mode==='D5_ONE_LOT'&&l.reference==='D5_NATIVE'&&l.paperOnly===true&&l.daily?.at(-1)?.date===v.date&&p.curve?.at(-1)?.date===v.date&&unique(p.positions)&&unique(l.positions)&&unique(rs);
- if(!ok)return {ok:false,rows:rs.map(r=>({id:r.id,label:'待確認'})),exits:[]};
+ if(!ok)return {ok:false,rows:rs.map(r=>({id:r.id,label:'待確認'})),exits:[],holdings:[]};
  const refs=new Map(p.positions.map(q=>[q.id,q])),held=new Map(l.positions.map(q=>[q.id,q])),ranked=new Set(rs.map(r=>r.id));
  const reason=q=>q.pending||refs.get(q.id)?.nextExit||refs.get(q.id)?.pending||null;
  const potential=s.rotationNext&&!s.locked&&s.nextRisk>0&&p.positions.length-p.positions.filter(q=>q.nextExit||q.pending).length<10;
@@ -18,14 +18,22 @@ function rankAdvice(v,st){
   return {id:r.id,label:exit?'賣出':h?'續抱':potential&&!refs.has(r.id)&&r.weight>0?'買進候選':'等待'};
  });
  const exits=l.positions.filter(q=>!ranked.has(q.id)&&reason(q)).map(q=>({id:q.id,name:q.name,reason:reason(q)}));
- return {ok:true,rows,exits};
+ return {ok:true,rows,exits,holdings:l.positions.map(q=>({id:q.id,label:reason(q)?'賣出':'續抱'}))};
 }
+let formalRankAdvice=null;
+function liveRankAdvice(code,baseDate){
+ const a=formalRankAdvice;if(!a?.ok||a.date!==baseDate||!/^\d{4}$/.test(code))return '待確認';
+ return a.labels.get('上市:'+code)||'等待';
+}
+function notifyLiveAdvice(){if(typeof window!=='undefined')window.D5RefreshLiveAdvice?.();}
 function withholdRankAdvice(){
+ formalRankAdvice=null;notifyLiveAdvice();
  for(const cell of $('ranks').querySelectorAll('tbody td:last-child')){cell.textContent='待確認';cell.className='advice-wait';}
  $('rankExits').textContent='榜外賣出訊號：資料待確認';
 }
 function renderRankAdvice(v,st){
  const a=rankAdvice(v,st);
+ formalRankAdvice={ok:a.ok,date:v.date,labels:new Map([...a.holdings,...a.rows].map(x=>[x.id,x.label]))};notifyLiveAdvice();
  table('ranks',['股票','收盤','動能','買賣建議'],v.ranks.map((r,i)=>[r.rank+'．'+r.id.slice(3)+' '+r.name,r.price.toFixed(2),pct(r.momentum),a.rows[i].label]));
  for(const cell of $('ranks').querySelectorAll('tbody td:last-child'))cell.className=cell.textContent==='買進候選'?'advice-buy':cell.textContent==='賣出'?'advice-sell':cell.textContent==='續抱'?'advice-hold':'advice-wait';
  $('rankExits').textContent='榜外賣出訊號：'+(!a.ok?'資料待確認':a.exits.map(x=>x.id.slice(3)+' '+x.name+'（'+x.reason+'）').join('、')||'無');

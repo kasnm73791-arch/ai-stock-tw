@@ -85,3 +85,46 @@ test('Yahoo fallback is held-stock-only, timestamped, delayed quotes excluded fr
  const code=u.match(/chart\/(\d{4})\.TW/)[1];return new Response(JSON.stringify(make(code,code==='1234'?now-60000:now-600000)));};
  const j=await (await handle(new Request(url,{headers:{Origin:origin}}),fetcher,now,null)).json();assert.equal(j.ticks[0].code,'1234');assert.equal(j.delayedTicks[0].code,'5678');assert.equal(j.backup.recent,1);assert.equal(j.backup.delayed,1);
 });
+
+test('unified Top10 defaults to live during session, reorders each minute and keeps formal list intact',async()=>{
+ const vm=require('node:vm');
+ let clock=now, round=0, interval;
+ class Clock extends Date{static now(){return clock;}}
+ class Node{
+  constructor(){this.children=[];this.dataset={};this.attrs={};this.hidden=false;this.textContent='';this.events={};}
+  append(...nodes){this.children.push(...nodes)}
+  replaceChildren(){this.children=[]}
+  setAttribute(k,v){this.attrs[k]=v}
+  addEventListener(k,fn){this.events[k]=fn}
+  querySelectorAll(){const all=[];const visit=n=>{if(n.dataset?.code)all.push(n);for(const c of n.children??[])visit(c)};for(const c of this.children)visit(c);return all;}
+ }
+ const nodes=new Map(),$=id=>{if(!nodes.has(id))nodes.set(id,new Node());return nodes.get(id);};
+ $('ranks').textContent='正式榜單不改動';
+ const document={hidden:false,getElementById:$,createElement:()=>new Node(),addEventListener(){}},window={D5LiveModel:M,liveRankAdvice:(code,date)=>date==='2026-12-30'&&code==='1000'?'續抱':'等待'};
+ const b={schema:1,date:'2026-12-30',available:true,scope:'上市四碼',formula:'D5_NATIVE_INTRADAY',batchSize:40,officialTop10:['1000'],rows:Array.from({length:500},(_,i)=>[String(1000+i),'公司'+i,100,90,5900,.15,950000000])};
+ const endpoint='https://ai-stock-intraday-d5.example.workers.dev/batch';
+ const t=(code,price)=>({code,price,open:100,high:price,low:100,previous:100,volume:1000000,at:clock-1000,observedAt:clock-1000,kind:'trade'});
+ const fetcher=async url=>{
+  let j;
+  if(url.includes('intraday-baseline.json'))j=b;
+  else if(url.includes('status.json'))j={ok:true,date:b.date,requested:b.date};
+  else if(url.includes('intraday-endpoint.json'))j={schema:1,url:endpoint};
+  else{const batch=Number(new URL(url).searchParams.get('batch'));j={schema:1,build:'d5-rank-2',date:day,baseDate:b.date,batch,session:true,checkedAt:clock,sourceOk:true,ticks:batch!==0||round===2?[]:[t('1000',round===0?105:110),t('1001',round===0?110:105)],invalidCodes:batch===0&&round===2?['1000','1001']:[]};}
+  return new Response(JSON.stringify(j));
+ };
+ const ctx=vm.createContext({window,document,Date:Clock,fetch:fetcher,AbortSignal,setInterval(fn,ms){assert.equal(ms,60000);interval=fn;}});
+ vm.runInContext(fs.readFileSync('intraday-d5/ui.js','utf8'),ctx);
+ for(let i=0;i<100&&!$('intradayD5Status').textContent.includes('最後檢查');i++)await new Promise(r=>setImmediate(r));
+ assert.equal($('rankLiveTab').attrs['aria-pressed'],'true');assert.equal($('officialD5Rank').hidden,true);
+ assert.match($('intradayD5Status').textContent,/2\/500.*部分股票覆蓋/);
+ const rows=()=>$('intradayD5Table').children[1]?.children??[];
+ assert.match(rows()[0].children[0].textContent,/1001/);assert.equal(rows()[1].children[3].textContent,'續抱');
+ $('rankOfficialTab').events.click();assert.equal($('officialD5Rank').hidden,false);assert.equal($('ranks').textContent,'正式榜單不改動');
+ $('rankLiveTab').events.click();
+ // Wait for any immediate click-triggered request before the next scheduled query.
+ for(let i=0;i<10;i++)await new Promise(r=>setImmediate(r));
+ round=1;clock+=60000;await interval();assert.match(rows()[0].children[0].textContent,/1000/);
+ round=2;clock+=60000;await interval();assert.equal($('intradayD5Table').hidden,true);assert.match($('intradayD5Empty').textContent,/暫無有效盤中排行/);
+ clock=Date.parse(day+'T14:00:00+08:00');await interval();assert.equal($('rankOfficialTab').attrs['aria-pressed'],'true');assert.equal($('intradayD5Rank').hidden,true);
+ assert.equal($('ranks').textContent,'正式榜單不改動');
+});

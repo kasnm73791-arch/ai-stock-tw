@@ -2,31 +2,46 @@
  'use strict';
  const M=window.D5LiveModel,$=id=>document.getElementById(id);
  if(!M||!$('intradayD5Rank'))return;
- let base=null,endpoint=null,activeDay='',ticks=new Map(),busy=false,lastResult=null,lastCheck=null,blockedUntil=0;
+ let base=null,endpoint=null,activeDay='',ticks=new Map(),busy=false,lastResult=null,lastCheck=null,blockedUntil=0,rankChoice=null,wasSession=null,liveBaseDate=null;
  const fmtTime=ms=>new Date(ms+8*3600000).toISOString().slice(11,19);
  const percent=n=>(100*n).toFixed(2)+'%';
  const status=s=>{$('intradayD5Status').textContent=s;};
+ const adviceClass=s=>s==='買進候選'?'advice-buy':s==='賣出'?'advice-sell':s==='續抱'?'advice-hold':'advice-wait';
+ function switchRank(now=Date.now()){
+  const open=M.session(now);if(wasSession!==null&&wasSession!==open)rankChoice=null;wasSession=open;
+  const live=(rankChoice??(open?'live':'official'))==='live';
+  $('intradayD5Rank').hidden=!live;$('officialD5Rank').hidden=live;
+  $('rankLiveTab').setAttribute('aria-pressed',String(live));$('rankOfficialTab').setAttribute('aria-pressed',String(!live));
+ }
+ $('rankLiveTab').addEventListener('click',()=>{rankChoice='live';switchRank();refresh();});
+ $('rankOfficialTab').addEventListener('click',()=>{rankChoice='official';switchRank();});
  function cell(tag,v){const e=document.createElement(tag);e.textContent=v;return e;}
+ function adviceFor(code,date){return typeof window.liveRankAdvice==='function'?window.liveRankAdvice(code,date):'待確認';}
+ window.D5RefreshLiveAdvice=()=>{for(const c of $('intradayD5Table').querySelectorAll('td[data-code]')){c.textContent=adviceFor(c.dataset.code,liveBaseDate);c.className=adviceClass(c.textContent);}};
  function paint(result){
-  const table=$('intradayD5Table');table.replaceChildren();
-  if(!result?.picks.length){table.hidden=true;return;}
-  table.hidden=false;
+  const table=$('intradayD5Table');table.replaceChildren();liveBaseDate=base?.date??null;
+  const empty=$('intradayD5Empty');empty.hidden=!!result?.picks.length;table.hidden=!result?.picks.length;
+  if(!result?.picks.length){empty.textContent=result?.coverage?'目前取得有效報價的股票尚無符合 D5 條件者，可切換「正式盤後」。':'暫無有效盤中排行，可切換「正式盤後」查看最近收盤榜單。';return;}
   const hd=document.createElement('thead'),tr=document.createElement('tr');
-  for(const x of ['盤中觀察排名','盤中價','D5 動能暫估','今日漲跌','昨正式排名','確認時間','價格依據'])tr.append(cell('th',x));hd.append(tr);table.append(hd);
+  for(const x of ['股票','盤中價','動能暫估','盤後建議'])tr.append(cell('th',x));hd.append(tr);table.append(hd);
   const body=document.createElement('tbody');
-  for(const r of result.picks){const row=document.createElement('tr');for(const x of [r.rank+'．'+r.code+' '+r.name,r.price.toFixed(2),percent(r.momentum),(r.dayReturn>0?'+':'')+percent(r.dayReturn),r.oldRank===null?'未進前十':String(r.oldRank),fmtTime(r.observedAt),r.kind==='unchanged-volume'?'成交量未變':r.kind==='single-price'?'單一成交價區間':'成交價'])row.append(cell('td',x));body.append(row);}
+  for(const r of result.picks){
+   const row=document.createElement('tr'),price=cell('td',r.price.toFixed(2)),time=cell('span',fmtTime(r.observedAt)),advice=cell('td',adviceFor(r.code,liveBaseDate));
+   time.className='quote-time';price.append(time);advice.className=adviceClass(advice.textContent);advice.dataset.code=r.code;
+   row.append(cell('td',r.rank+'．'+r.code+' '+r.name),price,cell('td',percent(r.momentum)),advice);body.append(row);
+  }
   table.append(body);
  }
  const get=async(url,ms=10000)=>{const r=await fetch(url,{cache:'no-store',signal:AbortSignal.timeout(ms)});if(!r.ok)throw Error('HTTP '+r.status);return r.json();};
  async function refresh(){
-  if(busy||document.hidden)return;busy=true;
+  switchRank();if(busy||document.hidden)return;busy=true;
   try{
    const now=Date.now(),today=M.day(now);
    if(activeDay!==today){activeDay=today;ticks.clear();lastResult=null;lastCheck=null;base=null;blockedUntil=0;paint(null);}
    if(!M.session(now)){
-    status(lastResult?'非盤中時段｜保留 '+today+' '+fmtTime(lastCheck)+' 最後觀察，非正式排名。':'非盤中時段｜交易日 09:00–13:30 自動查詢；正式排行另列。');return;
+    paint(null);status('非盤中時段｜交易日 09:00–13:30 自動查詢，請查看正式盤後榜單。');return;
    }
-   if(now<blockedUntil){if(base)paint(M.rank(base,ticks,now));status('行情來源暫停或限流｜保留上次觀察，稍後重試；非即時全市場排名。');return;}
+   if(now<blockedUntil){const r=base?M.rank(base,ticks,now):null;paint(r);status('行情來源暫停或限流｜最近5分鐘有效 '+(r?r.coverage+'/'+r.total:'0 檔')+'｜稍後重試；非即時全市場排名。');return;}
    if(!base){
     const b=await get('./data/v40-d5/intraday-baseline.json?t='+now);
     if(!M.validBaseline(b)){status('盤中基準尚未通過正式資料核對，暫不排名。');return;}
@@ -40,7 +55,7 @@
     if(c?.schema!==1||!/^https:\/\/ai-stock-intraday-d5\.[a-z0-9-]+\.workers\.dev\/batch$/.test(c.url))throw Error('盤中報價端點尚未部署');endpoint=c.url;
    }
    const count=Math.ceil(base.rows.length/M.BATCH),a=base,started=Date.now();
-   const last=ticks.size;let next=0,done=0,sourceOk=0,failed=0,stop=false,returned=0,missingPrice=0,carried=0;
+   paint(M.rank(a,ticks,now));let next=0,done=0,sourceOk=0,failed=0,stop=false,returned=0,missingPrice=0,carried=0;
    status('查詢中｜基準 '+a.date+'｜共 '+a.rows.length+' 檔符合歷史暖機條件｜本輪 0/'+count+' 批');
    async function readBatch(){
     while(!stop&&next<count&&Date.now()-started<50000&&M.session(Date.now())){
@@ -76,5 +91,5 @@
  }
  $('refresh').addEventListener('click',refresh);
  document.addEventListener('visibilitychange',()=>{if(!document.hidden)refresh();});
- refresh();setInterval(refresh,60000);
+ switchRank();refresh();setInterval(refresh,60000);
 })();
