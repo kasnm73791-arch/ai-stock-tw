@@ -45,7 +45,7 @@ function render(v,st){
  renderQuick(v.ranks);
  lotRisk=v.strategy;renderLot(v.lotPaper,v.date);
  stats('market',[['股票廣度',pct(s.breadth)],['原生曝險上限',pct(s.cap)],['次日新倉乘數',pct(s.nextRisk)],['組合回撤',pct(s.drawdown)]]);
- $('reason').textContent=(s.locked?'原D組冷卻中，新增部位停止':s.rotationNext?'下一交易日為原策略換股檢查日':'下一交易日非換股檢查日')+'｜市場牛熊不切換策略';
+ $('reason').textContent=(s.locked?'原D組冷卻中，新增部位停止':s.rotationNext?'下一交易日為原策略換股檢查日':'下一交易日非換股檢查日')+'｜市場牛熊不切換策略'+(s.retentionAfter?'｜'+(s.retentionLimitNext===20?'前20續抱緩衝已生效；新進場限前10':'前20續抱緩衝自12/31盤後起；目前顯示原版有效訊號'):'');
  $('rankNote').textContent=v.date+' 正式收盤榜單｜'+(verified?'已驗證候選：':'最近有效觀察：')+v.ranks.length+' 檔｜每日盤後更新，盤中不改排名；非保證成交'+(matched&&!verified?'｜最近有效盤後建議，非今日新訊號':'');
  renderRankAdvice(v,st);
  const c=v.rankChanges;$('changes').textContent='對比 '+c.previousDate+'｜新進榜：'+(c.added.map(x=>x.name).join('、')||'無')+'｜移出榜：'+(c.removed.map(x=>x.name).join('、')||'無');

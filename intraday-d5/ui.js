@@ -24,7 +24,7 @@
  function paintOfficialWatch(){
   const table=$('watch20Official'),note=$('watch20Note');table.replaceChildren();
   const extra=watch.filter(r=>r.rank>10);table.hidden=!base||!extra.length;
-  note.textContent=base?base.date+'｜'+extra.length+' 檔｜不新增買進候選，正式持股仍沿用原策略。':'延伸排行尚未驗證，保留上方正式前十名。';
+  note.textContent=base?base.date+'｜'+extra.length+' 檔｜未持股僅觀察；12/31盤後起持股前20名可續抱，風控與正式換股日優先。':'延伸排行尚未驗證，保留上方正式前十名。';
   if(table.hidden)return;
   const hd=document.createElement('thead'),tr=document.createElement('tr');
   for(const x of ['股票','收盤','動能','買賣建議'])tr.append(cell('th',x));hd.append(tr);table.append(hd);
@@ -50,7 +50,7 @@
    annotate(price,'昨收 '+r.price.toFixed(2));
    if(validMomentum)momentum++;else annotate(mom,'昨動能 '+percent(r.momentum));
    advice.className=adviceClass(advice.textContent);advice.dataset.code=code;
-   const stock=cell('td',r.rank+'．'+code+' '+r.name);if(r.rank>10)annotate(stock,'延伸觀察');row.append(stock,price,mom,advice);body.append(row);
+   const stock=cell('td',r.rank+'．'+code+' '+r.name);if(r.rank>10)annotate(stock,'續抱緩衝');row.append(stock,price,mom,advice);body.append(row);
   }
   table.append(body);return {recent,total:watch.length,delayed,momentum};
  }

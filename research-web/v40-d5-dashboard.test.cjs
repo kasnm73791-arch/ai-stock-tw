@@ -58,3 +58,27 @@ test('rank advice follows native D5 account, not just daily ranks; stale or mism
  assert.deepEqual(labels(v,{...st,requested:'2026-12-31'}),['待確認','待確認']);
  v.lotPaper.daily[0].date='2026-12-29';assert.deepEqual(labels(v,st),['待確認','待確認']);
 });
+
+test('forward-only Top20 retention: prior trades and ledgers exact, rank 11 held, rank 21 exits, only Top10 enters; protection overrides',()=>{
+ const R=require('./v40-d5-retention.cjs'),ids=Array.from({length:25},(_,i)=>'上市:'+String(2000+i));
+ const dates=['2026-12-21','2026-12-22','2026-12-23','2026-12-24','2026-12-28','2026-12-29','2026-12-30','2026-12-31','2027-01-04','2027-01-05','2027-01-06','2027-01-07','2027-01-08'];
+ const quotes=dates.map((d,i)=>new Map(ids.map(id=>[id,[i,100,100,100,100,1e6]])));
+ const ranks0=ids.slice(),ranks1=[...ids.slice(1,11),ids[0],...ids.slice(11)];
+ const ranks2=[...ids.slice(3,13),ids[1],...ids.slice(13,22),ids[2],...ids.slice(22),ids[0]];
+ const signal=order=>{const w=order.map(id=>({id,p:100,mom:.2,vol:.01,atr:2}));return {breadth:.8,scale:1,picks:w.slice(0,10),watch20:w.slice(0,20)};};
+ const signals=dates.map((d,i)=>signal(i<5?ranks0:i<10?ranks1:ranks2));
+ const db={dates,quotes},act={byDate:new Map()},cfg={slip:0,fee:0,tax:0},simulate=(fn,hi=12,q=quotes)=>fn({...db,quotes:q},act,signals,1,hi,5,cfg,'D');
+ const orig=simulate(L.simulate),next=simulate(R.simulate),prefix=simulate(L.simulate,7);
+ assert.deepEqual(next.curve.slice(0,prefix.curve.length),prefix.curve);
+ assert.deepEqual(next.allOrders.filter(o=>o.date<='2026-12-31'),prefix.allOrders);
+ assert(next.allOrders.some(o=>o.date===dates[6]&&o.id===ids[0]&&o.reason==='換股'),'pre-cutoff still Top10');
+ assert(orig.allOrders.some(o=>o.date===dates[11]&&o.id===ids[1]&&o.reason==='換股'));
+ assert(next.positions.some(h=>h.id===ids[1]),'rank 11 must be retained');
+ assert(next.allOrders.some(o=>o.date===dates[11]&&o.id===ids[2]&&o.reason==='換股'),'rank 21 exits');
+ assert(next.allOrders.filter(o=>o.date===dates[11]&&o.reason==='買進').every(o=>ranks2.slice(0,10).includes(o.id)));
+ assert(next.positions.length<=10);
+ assert.equal(R.retentionLimitNext('2026-12-30'),10);assert.equal(R.retentionLimitNext('2026-12-31'),20);
+ const crash=quotes.map((q,i)=>i<9?q:new Map(ids.map(id=>[id,[i,70,70,70,70,1e6]])));
+ const protectedResult=simulate(R.simulate,12,crash);
+ assert(protectedResult.allOrders.some(o=>o.id===ids[1]&&o.reason==='組合保護'),'buffer cannot override portfolio protection');
+});

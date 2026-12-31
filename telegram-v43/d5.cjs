@@ -56,7 +56,7 @@ function build(v,st,today,quoteDate,quotes){
   list('等待',waits);
   if(buys.length||exits.length)lines.push('下個交易日開盤依原策略及可成交條件確認，候選不等於成交。');
   if(l.orders.length){const buysDone=l.orders.filter(x=>(x.side??(x.reason==='買進'?'buy':'sell'))==='buy'),sellsDone=l.orders.filter(x=>(x.side??(x.reason==='買進'?'buy':'sell'))==='sell');lines.push('最近有效日紙上成交（非新訊號）：');if(buysDone.length)list('已買進',buysDone);if(sellsDone.length)list('已賣出',sellsDone);}
-  lines.push('依原D組紙上持股及5日換股規則；不自動下單。',URL);
+  lines.push(s.retentionAfter?(s.retentionLimitNext===20?'前20名續抱緩衝；新進場限前10名；仍每5交易日檢查，組合保護及既有待退出優先，不自動下單。':'前20名續抱緩衝自12/31盤後起；以上為最近原版有效訊號，不自動下單。'):'依原D組紙上持股及5日換股規則；不自動下單。',URL);
   const riskRows=[...l.positions,...unheld];
   if(riskRows.length){
    lines.push('','【初始風控參考｜不是移動停利或D組賣出訊號】',LEVEL_NOTE);
@@ -73,8 +73,8 @@ function calendar(v,adaptive){
 }
 function stockNote(v,code,quotes){
  if(!v)return '\n\n【正式 V4.0 D組】資料未同步，無法確認最新排行或持股。上方為舊版研究參考。';
- const r=v?.ranks?.find(x=>x.id==='上市:'+code),p=v?.lotPaper?.positions?.find(x=>x.id==='上市:'+code),ref=v?.paper?.positions?.find(x=>x.id==='上市:'+code);
- return '\n\n【正式 V4.0 D組｜'+(v?.date||'資料待確認')+'】'+(r?'排行第'+r.rank+'，動能 '+pct(r.momentum)+'，新倉上限 '+pct(r.weight):'未列於正式上市 Top10')+'；'+(p?'每張制紙上持股 '+p.qty+' 股；次交易日退出：'+(p.pending||ref?.nextExit||'無'):'不在每張制紙上持股（或資料待同步）')+'。上方其他週期評分為舊版研究參考。'+(r||p?'\n'+levelText(referenceLevels(v,'上市:'+code,quotes))+'\n'+LEVEL_NOTE:'');
+ const r=v?.ranks?.find(x=>x.id==='上市:'+code),w=v?.watch20?.find(x=>x.id==='上市:'+code),p=v?.lotPaper?.positions?.find(x=>x.id==='上市:'+code),ref=v?.paper?.positions?.find(x=>x.id==='上市:'+code);
+ return '\n\n【正式 V4.0 D組｜'+(v?.date||'資料待確認')+'】'+(r?'排行第'+r.rank+'，動能 '+pct(r.momentum)+'，新倉上限 '+pct(r.weight):w?'排行第'+w.rank+'，動能 '+pct(w.momentum)+'（續抱緩衝；不新增倉位）':Array.isArray(v.watch20)?'未列於正式上市 Top20':'未列於正式上市 Top10')+'；'+(p?'每張制紙上持股 '+p.qty+' 股；次交易日退出：'+(p.pending||ref?.nextExit||'無'):'不在每張制紙上持股（或資料待同步）')+'。上方其他週期評分為舊版研究參考。'+(r||p?'\n'+levelText(referenceLevels(v,'上市:'+code,quotes))+'\n'+LEVEL_NOTE:'');
 }
 module.exports={TITLE,build,calendar,stockNote};
 
