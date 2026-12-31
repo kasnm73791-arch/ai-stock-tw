@@ -93,7 +93,7 @@ async function quote(codes,fetcher,clock,cache,u,stateKey){
  }catch(e){diagnostic+=' '+(e?.name||'error');}
  return {ticks,sourceOk,diagnostic,counts,invalidCodes,references};
 }
-// Retain the previously used Yahoo delayed quote fallback for held stocks only.
+// Retain the Yahoo delayed quote fallback for held stocks and the official Top10 only.
 // It is never mixed into D5 OHLC/volume ranking; age and source are shown explicitly.
 export function parseYahoo(body,code,now){
  const rows=body?.chart?.result;if(!Array.isArray(rows)||rows.length!==1||body.chart.error)return null;
@@ -120,33 +120,35 @@ async function yahooMissing(codes,fetcher,clock,cache,u,references){
  }
  return {ticks,attempted,blocked};
 }
-async function holdings(u,baseDate,fetcher,clock,cache){
- const now=clock(),today=day(now),key=new Request(u.origin+'/d5-holdings-cache/'+BUILD+'/'+baseDate+'/'+Math.floor(now/60000));
+async function holdings(u,baseDate,fetcher,clock,cache,top10=false){
+ const scope=top10?'top10':'holdings';
+ const now=clock(),today=day(now),key=new Request(u.origin+'/d5-'+scope+'-cache/'+BUILD+'/'+baseDate+'/'+Math.floor(now/60000));
  if(!session(now))return response({schema:1,build:BUILD,date:today,baseDate,checkedAt:now,session:false,ticks:[]});
  const hit=await cached(cache,key);if(hit)return response(hit);
  let codes;
  try{
-  const r=await fetcher(HOLDINGS+'?date='+baseDate,{headers:{'cache-control':'no-cache',Accept:'application/json'},redirect:'manual',signal:AbortSignal.timeout(5000)});
+  const r=await fetcher((top10?BASE:HOLDINGS)+'?date='+baseDate,{headers:{'cache-control':'no-cache',Accept:'application/json'},redirect:'manual',signal:AbortSignal.timeout(5000)});
   if(!r.ok)throw Error('holdings');
-  const raw=await r.text();if(raw.length>5000)throw Error('size');const b=JSON.parse(raw);
-  if(b.schema!==1||b.date!==baseDate||!Array.isArray(b.codes)||b.codes.length>10||!b.codes.every(c=>/^\d{4}$/.test(c))||new Set(b.codes).size!==b.codes.length)throw Error('invalid holdings');
-  codes=b.codes;
- }catch{return response({error:'verified holdings baseline unavailable'},503);}
- const q=codes.length?await quote(codes,fetcher,clock,cache,u,new Request(u.origin+'/d5-state/'+BUILD+'/'+today+'/'+baseDate+'/holdings')):{ticks:[],sourceOk:true,diagnostic:'empty holdings'};
+  const raw=await r.text();if(raw.length>(top10?500000:5000))throw Error('size');const b=JSON.parse(raw);
+  codes=top10?b.officialTop10:b.codes;
+  if(b.schema!==1||b.date!==baseDate||!Array.isArray(codes)||codes.length>10||!codes.every(c=>/^\d{4}$/.test(c))||new Set(codes).size!==codes.length)throw Error('invalid watchlist');
+  if(top10){const allowed=validatedCodes(b,baseDate);if(!allowed||!codes.every(c=>allowed.includes(c)))throw Error('invalid official Top10');}
+ }catch{return response({error:'verified watchlist baseline unavailable'},503);}
+ const q=codes.length?await quote(codes,fetcher,clock,cache,u,new Request(u.origin+'/d5-state/'+BUILD+'/'+today+'/'+baseDate+'/'+scope)):{ticks:[],sourceOk:true,diagnostic:'empty holdings'};
  const missing=codes.filter(c=>!q.ticks.some(t=>t.code===c)),backup=await yahooMissing(missing,fetcher,clock,cache,u,q.references);
  const checkedAt=clock(),recent=backup.ticks.filter(t=>checkedAt-t.at<=AGE),delayedTicks=backup.ticks.filter(t=>checkedAt-t.at>AGE);
  // Only recent same-day delayed-source prices can be used in the provisional total.
- const body={schema:1,build:BUILD,date:today,baseDate,checkedAt,session:true,expected:codes.length,...q,ticks:[...q.ticks,...recent],delayedTicks,backup:{attempted:backup.attempted,recent:recent.length,delayed:delayedTicks.length,blocked:backup.blocked}};
+ const body={schema:1,build:BUILD,date:today,baseDate,checkedAt,session:true,scope,expected:codes.length,codes:top10?codes:undefined,...q,ticks:[...q.ticks,...recent],delayedTicks,backup:{attempted:backup.attempted,recent:recent.length,delayed:delayedTicks.length,blocked:backup.blocked}};
 
  await save(cache,key,body,60);return response(body);
 }
 export async function handle(request,fetcher=fetch,now=undefined,cache=globalThis.caches?.default){
  const clock=now===undefined?Date.now:()=>now;now=clock();const u=new URL(request.url),today=day(now);
  if(request.method!=='GET')return response({error:'method'},405);
- if(u.pathname==='/health'&&!u.search)return response({schema:1,build:BUILD,ready:true,batchSize:BATCH,holdings:true});
- if(!['/batch','/holdings'].includes(u.pathname)||request.headers.get('origin')!==ORIGIN)return response({error:'not found'},404);
+ if(u.pathname==='/health'&&!u.search)return response({schema:1,build:BUILD,ready:true,batchSize:BATCH,holdings:true,top10:true});
+ if(!['/batch','/holdings','/top10'].includes(u.pathname)||request.headers.get('origin')!==ORIGIN)return response({error:'not found'},404);
  const baseDate=u.searchParams.get('date'),rawBatch=u.searchParams.get('batch');
- if(u.pathname==='/holdings'){if(u.searchParams.size!==1||!date(baseDate)||baseDate>=today||Date.parse(today)-Date.parse(baseDate)>7*86400000)return response({error:'invalid holdings baseline'},400);return holdings(u,baseDate,fetcher,clock,cache);}
+ if(['/holdings','/top10'].includes(u.pathname)){if(u.searchParams.size!==1||!date(baseDate)||baseDate>=today||Date.parse(today)-Date.parse(baseDate)>7*86400000)return response({error:'invalid holdings baseline'},400);return holdings(u,baseDate,fetcher,clock,cache,u.pathname==='/top10');}
  if(u.searchParams.size!==2||!date(baseDate)||!/^\d{1,2}$/.test(rawBatch||'')||baseDate>=today||Date.parse(today)-Date.parse(baseDate)>7*86400000)return response({error:'invalid baseline or batch'},400);
  const batch=Number(rawBatch);
  if(!session(now))return response({schema:1,build:BUILD,date:today,baseDate,batch,checkedAt:now,session:false,ticks:[]});
