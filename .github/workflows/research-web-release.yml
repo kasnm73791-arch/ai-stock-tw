@@ -24,6 +24,7 @@ on:
       - 'index.html'
       - 'research-web/**'
       - 'fixed10/**'
+      - 'intraday-d5/**'
       - '.github/scripts/package-site.sh'
       - '.github/workflows/research-web-release.yml'
   workflow_dispatch:
@@ -73,6 +74,20 @@ jobs:
           git add data/v40-d5/fixed10-endpoint.json
           if ! git diff --cached --quiet; then
             git commit -m "Publish fixed10 quote endpoint address"
+            bash push_checkpoint.sh
+          fi
+      - name: Deploy independent intraday D5 quote service
+        if: github.event_name != 'schedule'
+        continue-on-error: true
+        env:
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+        run: |
+          node --test intraday-d5/intraday.test.cjs
+          node intraday-d5/deploy.cjs
+          git add data/v40-d5/intraday-endpoint.json
+          if ! git diff --cached --quiet; then
+            git commit -m "Publish independent D5 intraday endpoint"
             bash push_checkpoint.sh
           fi
       - name: Prepare website

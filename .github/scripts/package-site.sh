@@ -142,6 +142,14 @@ node fixed10/history.cjs . _site/data/v40-d5/fixed10-history.json
 if [ -f data/v40-d5/fixed10-endpoint.json ]; then
   cp data/v40-d5/fixed10-endpoint.json _site/data/v40-d5/
 fi
+# Independent live observation: never modify the official D5 source snapshot.
+node --test intraday-d5/intraday.test.cjs
+mkdir -p _site/intraday-d5
+cp intraday-d5/model.js intraday-d5/ui.js _site/intraday-d5/
+node intraday-d5/baseline.cjs . _site/data/v40-d5/intraday-baseline.json
+if [ -f data/v40-d5/intraday-endpoint.json ]; then
+  cp data/v40-d5/intraday-endpoint.json _site/data/v40-d5/
+fi
 touch _site/.nojekyll
 node research-web/verify-d5-page.cjs _site
 
