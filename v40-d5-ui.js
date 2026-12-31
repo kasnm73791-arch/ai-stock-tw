@@ -12,7 +12,7 @@ function render(v,st){
  renderLot(v.lotPaper,v.date);
  stats('market',[['股票廣度',pct(s.breadth)],['原生曝險上限',pct(s.cap)],['次日新倉乘數',pct(s.nextRisk)],['組合回撤',pct(s.drawdown)]]);
  $('reason').textContent=(s.locked?'原D組冷卻中，新增部位停止':s.rotationNext?'下一交易日為原策略換股檢查日':'下一交易日非換股檢查日')+'｜市場牛熊不切換策略';
- $('rankNote').textContent=(verified?'已驗證候選：':'最近有效觀察：')+v.ranks.length+' 檔｜原D組動能，單檔配置為比例上限、不是保證成交';
+ $('rankNote').textContent=v.date+' 正式收盤榜單｜'+(verified?'已驗證候選：':'最近有效觀察：')+v.ranks.length+' 檔｜每日盤後更新，盤中不改排名；非保證成交';
  table('ranks',['股票','收盤','動能','原配置上限'],v.ranks.map(r=>[r.rank+'．'+r.id+' '+r.name,r.price.toFixed(2),pct(r.momentum),pct(r.weight)]));
  const c=v.rankChanges;$('changes').textContent='對比 '+c.previousDate+'｜新進榜：'+(c.added.map(x=>x.name).join('、')||'無')+'｜移出榜：'+(c.removed.map(x=>x.name).join('、')||'無');
  $('paperNote').textContent=p.start?'開始 '+p.start+'｜截至 '+v.date+'｜'+p.curve.length+' 交易日':'2026/12/26 切換授權後首個有效交易日，以100萬元零持股開始；尚未開始，0元不是獲利。';
@@ -150,11 +150,26 @@ function renderBacktest(b){
 $('liveCal').addEventListener('click',()=>{if(!lot)return;historicalMode=false;fixedMode=false;month=tdy().slice(0,7);selected=lot.daily.at(-1)?.date??null;drawCalendar();});
 $('backtestCal').addEventListener('click',()=>{if(!backtest||!lot)return;historicalMode=true;fixedMode=false;month=backtest.to.slice(0,7);selected=backtest.to;drawCalendar();});
 $('fixedCal').addEventListener('click',()=>{fixedMode=true;historicalMode=false;followFixed=true;month=tdy().slice(0,7);selected=fixedDays().filter(d=>d.date.startsWith(month)).at(-1)?.date??null;drawCalendar();refreshFixed();});
+// Poll only the small status record; pull a new strategy snapshot when its date/status changes.
+// Intraday prices do not recalculate the official closing-based D5 ranking.
+let lastHeadKey='',headBusy=false;
+const headKey=s=>JSON.stringify([tdy(),s?.date,s?.requested,s?.ok,s?.reason]);
+async function refreshOfficial(){
+ if(headBusy)return;headBusy=true;
+ try{
+  const st=await fixedGet('./data/v40-d5/status.json'),key=headKey(st);
+  if(key===lastHeadKey)return;
+  const v=await fixedGet('./data/v40-d5/latest.json');
+  if(st.ok===true&&st.date!==v.date)throw Error('盤後榜單發布中');
+  render(v,st);lastHeadKey=key;
+ }catch(e){$('status').className='panel alert';$('status').textContent='盤後榜單暫未同步：'+e.message+'｜保留最近有效排名，不發新訊號。';}
+ finally{headBusy=false;}
+}
 async function refresh(){
  refreshFixed();
  const get=p=>fetch(p+'?t='+Date.now(),{cache:'no-store'}).then(r=>{if(!r.ok)throw Error(r.status);return r.json()});
  const [v,s,b]=await Promise.allSettled([get('./data/v40-d5/latest.json'),get('./data/v40-d5/status.json'),get('./data/v40-d5/backtest-one-lot.json')]);
- try{if(v.status!=='fulfilled')throw Error('尚無D組有效快照');render(v.value,s.status==='fulfilled'?s.value:null);}catch(e){$('status').className='panel alert';$('status').textContent='V4.0 D組資料暫停：'+e.message+'。不發出新訊號。';}
+ try{if(v.status!=='fulfilled')throw Error('尚無D組有效快照');render(v.value,s.status==='fulfilled'?s.value:null);lastHeadKey=headKey(s.status==='fulfilled'?s.value:null);}catch(e){$('status').className='panel alert';$('status').textContent='V4.0 D組資料暫停：'+e.message+'。不發出新訊號。';}
  try{if(b.status!=='fulfilled')throw Error('尚無每張制歷史結果');renderBacktest(b.value);}catch(e){$('backtestNote').textContent='歷史回測未同步：'+e.message;$('backtestCal').disabled=true;}
 }
 // Only the owner can obtain quotes or activate a reminder in Telegram.
@@ -189,5 +204,6 @@ $('alertForm').addEventListener('submit',async e=>{
 updateCommand();
 $('refresh').addEventListener('click',refresh);drawCalendar();refresh();
 setInterval(refreshFixed,60000);
-document.addEventListener('visibilitychange',()=>{if(!document.hidden)refreshFixed();});
+setInterval(refreshOfficial,60000);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden){refreshFixed();refreshOfficial();}});
 

@@ -64,3 +64,7 @@ test('backup data must identify Taiwan symbol, TWD and same-day regular market t
    const code=/chart\/(\d{4})\.TW/.exec(u)[1];return new Response(JSON.stringify(body(code)));
  },now,null);const j=await r.json();assert.equal(j.ticks.length,10);assert.equal(j.diagnostic.yahoo,10);
 });
+
+test('official D5 ranking refreshes by published status, not arbitrary intraday prices',()=>{
+ const ui=fs.readFileSync('v40-d5-ui.js','utf8');assert.match(ui,/setInterval\(refreshOfficial,60000\)/);assert.match(ui,/每日盤後更新，盤中不改排名/);assert.match(ui,/st.ok===true&&st.date!==v.date/);
+});
