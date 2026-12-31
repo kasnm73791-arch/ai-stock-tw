@@ -10,8 +10,16 @@ async function main(){
  const form=new FormData();form.append('metadata',new Blob([JSON.stringify({main_module:'worker.mjs',compatibility_date:'2025-12-01',bindings:[]})],{type:'application/json'}),'metadata.json');
  form.append('worker.mjs',new Blob([fs.readFileSync(path.join(__dirname,'worker.mjs'))],{type:'application/javascript+module'}),'worker.mjs');
  await api('PUT','/workers/scripts/'+name,form);await api('POST','/workers/scripts/'+name+'/subdomain',{enabled:true,previews_enabled:false});
- let ok=false;for(let i=0;i<8&&!ok;i++){try{const r=await fetch(url+'/health',{signal:AbortSignal.timeout(10000)}),j=await r.json();ok=r.ok&&j.schema===1&&j.build==='d5-rank-1'&&j.ready&&j.batchSize===40&&j.holdings===true;}catch{}if(!ok)await new Promise(r=>setTimeout(r,3000));}
+ let ok=false;for(let i=0;i<8&&!ok;i++){try{const r=await fetch(url+'/health',{signal:AbortSignal.timeout(10000)}),j=await r.json();ok=r.ok&&j.schema===1&&j.build==='d5-rank-2'&&j.ready&&j.batchSize===40&&j.holdings===true;}catch{}if(!ok)await new Promise(r=>setTimeout(r,3000));}
  assert(ok,'D5 intraday Worker health not verified');
+ // Existing published holding baseline can serve a real read-only operational probe.
+ // No price values are written to the logs or repository; an unavailable source is not a deployment failure.
+ try{
+  const official=JSON.parse(fs.readFileSync('data/v40-d5/latest.json','utf8'));
+  const res=await fetch(url+'/holdings?date='+official.date,{headers:{Origin:'https://kasnm73791-arch.github.io'},signal:AbortSignal.timeout(15000)}),j=await res.json();
+  console.log('D5 holdings operational check '+JSON.stringify({http:res.status,session:j.session,expected:j.expected,valid:Array.isArray(j.ticks)?j.ticks.length:null,diagnostic:j.diagnostic,counts:j.counts}));
+ }catch(e){console.log('::warning::D5 holdings source could not be confirmed in this deployment');}
+
  fs.writeFileSync(out,JSON.stringify({schema:1,url:url+'/batch'})+'\n');console.log('Independent D5 intraday quote Worker verified; batch endpoint will activate after Pages publishes the baseline.');
 }
 main().catch(e=>{console.error(e.message);process.exitCode=1});

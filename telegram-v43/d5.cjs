@@ -6,7 +6,7 @@ function unavailable(){return {version:'4.0',strategyId:'D5_NATIVE',date:null,fr
 // Optional display-only levels from the legacy V4.0 B/E ATR stop and C/E
 // take-profit activation. Never feed into native D5 selection, orders or state.
 const positive=n=>Number.isFinite(n)&&n>0;
-const LEVEL_NOTE='參考價：持股依紙上進場價、未持股依收盤價試算；停損為2×ATR（距離限制3%～12%），停利為+10%啟動價，非固定賣出價。僅供風控參考，不改D組出場。';
+const LEVEL_NOTE='舊版B/E初始風控參考（2×ATR，距離3%～12%）依紙上進場價或收盤價試算，不會隨獲利上移；+10%僅為舊C/E停利啟動條件，不是賣出價。原D組沒有這兩種出場規則，實際判斷以本訊息上方買進、賣出、續抱為準。僅供風控參考，不改D組出場。';
 function referenceLevels(v,id,quotes){
  if(v?.complete!==true||v?.lotPaper?.mode!=='D5_ONE_LOT'||v.lotPaper.lotSize!==1000||v.lotPaper.reference!=='D5_NATIVE'||v.lotPaper.paperOnly!==true)return null;
  const p=v?.lotPaper?.positions?.find(q=>q.id===id),r=v?.ranks?.find(q=>q.id===id);
@@ -28,16 +28,16 @@ function referenceLevels(v,id,quotes){
 function levelText(x){
  if(!x)return '停損／停利：資料不足';
  const hit=[x.stop!==null&&x.mark<=x.stop?'已達停損參考':null,x.mark>=x.take?'已達停利啟動參考':null].filter(Boolean);
- return '停損參考 '+(x.stop===null?'資料不足':x.stop.toFixed(2))+'｜停利啟動 '+x.take.toFixed(2)+(hit.length?'（'+hit.join('、')+'；非賣出訊號）':'');
+ return '基準 '+x.base.toFixed(2)+'｜初始停損參考 '+(x.stop===null?'資料不足':x.stop.toFixed(2))+'｜停利啟動參考 '+x.take.toFixed(2)+(hit.length?'（'+hit.join('、')+'；非賣出訊號）':'');
 }
 function build(v,st,today,quoteDate,quotes){
  const d=v?.date,s=v?.strategy,p=v?.paper,c=v?.rankChanges,l=v?.lotPaper;
- if(v?.version!=='4.0'||v.strategyId!=='D5_NATIVE'||v.complete!==true||v.paperOnly!==true||!dateOK(d)||d>today||v.source?.actionsThrough!==d||!Number.isInteger(v.source?.eligible)||v.source.eligible<500||v.source.quotes<500||v.selection?.mode!=='independent'||v.selection?.group!=='D'||v.selection?.scope!=='上市'||v.selection?.date!==d||s?.group!=='D'||s.horizon!==5||![.1,.2,.4,.6,.8].includes(s.cap)||![0,.5,1].includes(s.nextRisk)||!Number.isFinite(s.breadth)||s.breadth<0||s.breadth>1||typeof s.rotationNext!=='boolean'||s.locked!==(s.nextRisk===0)||!Number.isFinite(p?.pnl)||!Number.isFinite(p?.dd)||p.authorizedAfter!=='2026-12-26'||p.start&&(!dateOK(p.start)||p.start<=p.authorizedAfter||p.start>d)||!Array.isArray(p.orders)||!Array.isArray(p.positions)||!Array.isArray(v.ranks)||v.ranks.length>10||!dateOK(c?.previousDate)||c.previousDate>=d||!Array.isArray(c.added)||!Array.isArray(c.removed))return unavailable();
+ if(v?.version!=='4.0'||v.strategyId!=='D5_NATIVE'||v.complete!==true||v.paperOnly!==true||!dateOK(d)||d>today||v.source?.actionsThrough!==d||!Number.isInteger(v.source?.eligible)||v.source.eligible<500||v.source.quotes<500||v.selection?.mode!=='independent'||v.selection?.group!=='D'||v.selection?.scope!=='上市'||v.selection?.date!==d||s?.group!=='D'||s.horizon!==5||![.1,.2,.4,.6,.8].includes(s.cap)||![0,.5,1].includes(s.nextRisk)||!Number.isFinite(s.breadth)||s.breadth<0||s.breadth>1||typeof s.rotationNext!=='boolean'||s.locked!==(s.nextRisk===0)||!Number.isFinite(p?.pnl)||!Number.isFinite(p?.dd)||p.authorizedAfter!=='2026-12-20'||p.start!=='2026-12-21'||p.start>d||p.replay?.from!=='2026-12-21'||p.replay?.through!=='2026-12-30'||!Array.isArray(p.orders)||!Array.isArray(p.positions)||!Array.isArray(v.ranks)||v.ranks.length>10||!dateOK(c?.previousDate)||c.previousDate>=d||!Array.isArray(c.added)||!Array.isArray(c.removed))return unavailable();
  const ids=new Set();for(const [i,r] of v.ranks.entries()){if(r.rank!==i+1||!/^上市:\d{4}$/.test(r.id)||ids.has(r.id)||typeof r.name!=='string'||![r.price,r.momentum,r.weight].every(Number.isFinite)||r.price<=0||r.weight<0||r.weight>s.cap/10*s.nextRisk+1e-12)return unavailable();ids.add(r.id)}
  if(p.orders.some(q=>q.date!==d||!/^上市:\d{4}$/.test(q.id)||!Number.isFinite(q.price)||q.price<=0||!Number.isFinite(q.qty)||q.qty<=0)||p.positions.some(q=>!/^上市:\d{4}$/.test(q.id)))return unavailable();
  const verified=st?.version==='4.0'&&st.strategyId==='D5_NATIVE'&&st.ok===true&&st.date===d&&st.requested===d&&quoteDate===d,fresh=verified&&d===today;
- const lines=[TITLE,'資料日期：'+d+'｜'+(s.locked?'冷卻中':s.rotationNext?'下個交易日為換股檢查日':'下個交易日非換股日')];
- const lotOK=l?.mode==='D5_ONE_LOT'&&l.lotSize===1000&&l.capitalLimit===null&&l.reference==='D5_NATIVE'&&l.paperOnly===true&&l.start===p.start&&[l.pnl,l.contributed,l.candidateCost].every(Number.isFinite)&&Array.isArray(l.orders)&&Array.isArray(l.positions)&&l.positions.every(x=>/^上市:\d{4}$/.test(x.id))&&l.orders.every(x=>/^上市:\d{4}$/.test(x.id)&&['buy','sell'].includes(x.side??(x.reason==='買進'?'buy':'sell')));
+ const lines=[TITLE,'紙上帳戶：12/21起策略重播（12/21–30為回溯模擬）','資料日期：'+d+'｜'+(s.locked?'冷卻中':s.rotationNext?'下個交易日為換股檢查日':'下個交易日非換股日')];
+ const lotOK=l?.mode==='D5_ONE_LOT'&&l.lotSize===1000&&l.capitalLimit===null&&l.reference==='D5_NATIVE'&&l.paperOnly===true&&l.start===p.start&&l.authorizedAfter===p.authorizedAfter&&l.replay?.from===p.replay.from&&l.replay?.through===p.replay.through&&Array.isArray(l.daily)&&l.daily[0]?.date===l.start&&[l.pnl,l.contributed,l.candidateCost].every(Number.isFinite)&&Array.isArray(l.orders)&&Array.isArray(l.positions)&&l.positions.every(x=>/^上市:\d{4}$/.test(x.id))&&l.orders.every(x=>/^上市:\d{4}$/.test(x.id)&&['buy','sell'].includes(x.side??(x.reason==='買進'?'buy':'sell')));
  if(!verified||!lotOK){lines.push('⚠️ 資料未通過驗證，暫停買賣訊號。',URL);}
  else {
   if(!fresh)lines.push('⚠️ 最近有效盤後判斷（非今日新訊號）。');
@@ -59,7 +59,7 @@ function build(v,st,today,quoteDate,quotes){
   lines.push('依原D組紙上持股及5日換股規則；不自動下單。',URL);
   const riskRows=[...l.positions,...unheld];
   if(riskRows.length){
-   lines.push('','【停損／停利參考｜非D組買賣訊號】',LEVEL_NOTE);
+   lines.push('','【初始風控參考｜不是移動停利或D組賣出訊號】',LEVEL_NOTE);
    for(const q of riskRows)lines.push(q.id.slice(-4)+' '+(held.has(q.id)?'持股':'未持股')+'｜'+levelText(referenceLevels(v,q.id,quotes)));
   }
  }
@@ -77,4 +77,5 @@ function stockNote(v,code,quotes){
  return '\n\n【正式 V4.0 D組｜'+(v?.date||'資料待確認')+'】'+(r?'排行第'+r.rank+'，動能 '+pct(r.momentum)+'，新倉上限 '+pct(r.weight):'未列於正式上市 Top10')+'；'+(p?'每張制紙上持股 '+p.qty+' 股；次交易日退出：'+(p.pending||ref?.nextExit||'無'):'不在每張制紙上持股（或資料待同步）')+'。上方其他週期評分為舊版研究參考。'+(r||p?'\n'+levelText(referenceLevels(v,'上市:'+code,quotes))+'\n'+LEVEL_NOTE:'');
 }
 module.exports={TITLE,build,calendar,stockNote};
+
 

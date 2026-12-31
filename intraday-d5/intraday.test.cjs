@@ -50,3 +50,30 @@ test('official holdings endpoint uses published dynamic positions, rejects arbit
  const r=await handle(new Request(url,{headers:{Origin:origin}}),fetcher,now,null);assert.equal(r.status,200);assert.equal((await r.json()).expected,2);
  assert.equal((await handle(new Request(url+'&symbol=2330',{headers:{Origin:origin}}),fetcher,now,null)).status,400);
 });
+test('missing z only preserves actual trade with unchanged same-day cumulative volume and OHLC; single-price traded range exact',async()=>{
+ const {inspect,reconcile,parse}=await import('./worker.mjs');
+ const r={c:'1234',ex:'tse',ch:'1234.tw',d:'20261231',t:'09:59:59',tlong:String(now-1000),z:'100',o:'99',h:'101',l:'98',y:'99',v:'200',ip:'0',ts:'0'};
+ const body=(r,sysTime='10:00:00')=>({rtcode:'0000',queryTime:{sysDate:'20261231',sysTime},msgArray:[r]});
+ const first=parse(body(r),['1234'],now);assert.equal(first.length,1);assert.equal(first[0].observedAt,now);
+ const blank={...r,z:'-',t:'10:00:59',tlong:String(now+59000)};
+ const snap=inspect(body(blank,'10:01:00'),['1234'],now+60000);
+ const re=reconcile(snap.observations,first,now+60000);
+ assert.equal(re.carried,1);assert.equal(re.ticks[0].price,100);assert.equal(re.ticks[0].at,now-1000);assert.equal(re.ticks[0].observedAt,now+60000);
+ for(const bad of [{...blank,v:'201'},{...blank,y:'98'},{...blank,h:'102'}]){
+  const q=reconcile(inspect(body(bad,'10:01:00'),['1234'],now+60000).observations,first,now+60000);assert.equal(q.ticks.length,0);assert.deepEqual(q.invalidCodes,['1234']);
+ }
+ const only={...r,z:'-',o:'100',h:'100',l:'100'};
+ assert.equal(parse(body(only),['1234'],now)[0].price,100);assert.equal(parse(body(only),['1234'],now)[0].kind,'single-price');
+ assert.equal(parse(body({...only,v:'0'}),['1234'],now).length,0);
+ assert.equal(parse(body({...only,z:'invalid'}),['1234'],now).length,0);
+ assert.equal(parse(body({...only,ts:'1'}),['1234'],now).length,0);
+ assert.equal(reconcile(snap.observations,[],now+60000).ticks.length,0);
+});
+test('a provider rate limit backs off both holdings and market batches',async()=>{
+ const {handle}=await import('./worker.mjs'),origin='https://kasnm73791-arch.github.io',date='2026-12-30',url='https://example.workers.dev/holdings?date='+date;
+ const mem=new Map(),cache={match:async r=>mem.get(r.url)?.clone(),put:async(r,v)=>mem.set(r.url,v.clone())};let calls=0;
+ const fetcher=async u=>{if(u.includes('github.io'))return new Response(JSON.stringify({schema:1,date,codes:['1234']}));calls++;return new Response('',{status:429});};
+ const headers={Origin:origin};
+ const a=await (await handle(new Request(url,{headers}),fetcher,now,cache)).json();assert.equal(a.retryAfter,now+300000);assert.equal(calls,1);
+ const b=await (await handle(new Request(url,{headers}),fetcher,now+60000,cache)).json();assert.equal(b.retryAfter,now+300000);assert.equal(calls,1);
+});

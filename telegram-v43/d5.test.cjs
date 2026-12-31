@@ -1,9 +1,9 @@
 'use strict';
 const test=require('node:test'),assert=require('node:assert/strict'),D5=require('./d5.cjs'),D=require('./deploy.cjs'),{DatabaseSync}=require('node:sqlite');
-const day='2026-12-28',v={version:'4.0',strategyId:'D5_NATIVE',date:day,complete:true,paperOnly:true,source:{actionsThrough:day,eligible:600,quotes:600},selection:{version:'4.0',group:'D',scope:'上市',date:day,horizon:5,mode:'independent'},strategy:{group:'D',horizon:5,breadth:.6,cap:.6,nextRisk:1,locked:false,rotationNext:true},paper:{authorizedAfter:'2026-12-26',start:day,pnl:-50,dd:.00005,open:1,curve:[{date:day}],positions:[{id:'上市:1210',qty:20,nextExit:null}],orders:[{id:'上市:1210',date:day,qty:20,price:100,reason:'買進',name:'測試股'}]},lotPaper:{authorizedAfter:'2026-12-26',equity:100000,daily:[{date:day,pnl:-250,added:100250,warnings:[]}],mode:'D5_ONE_LOT',lotSize:1000,reference:'D5_NATIVE',capitalLimit:null,paperOnly:true,start:day,pnl:-250,contributed:100250,candidateCost:101000,open:1,last20:{sessions:1,pnl:-250},positions:[{id:'上市:1210',qty:1000}],orders:[{id:'上市:1210',date:day,qty:1000,price:100,reason:'買進',name:'測試股'}]},ranks:[{rank:1,id:'上市:1210',name:'測試股',price:101,momentum:.1,weight:.02}],rankChanges:{previousDate:'2026-12-24',added:[],removed:[]}};
+const day='2026-12-28',v={version:'4.0',strategyId:'D5_NATIVE',date:day,complete:true,paperOnly:true,source:{actionsThrough:day,eligible:600,quotes:600},selection:{version:'4.0',group:'D',scope:'上市',date:day,horizon:5,mode:'independent'},strategy:{group:'D',horizon:5,breadth:.6,cap:.6,nextRisk:1,locked:false,rotationNext:true},paper:{authorizedAfter:'2026-12-20',start:'2026-12-21',replay:{from:'2026-12-21',through:'2026-12-30'},pnl:-50,dd:.00005,open:1,curve:[{date:'2026-12-21'},{date:day}],positions:[{id:'上市:1210',qty:20,nextExit:null}],orders:[{id:'上市:1210',date:day,qty:20,price:100,reason:'買進',name:'測試股'}]},lotPaper:{authorizedAfter:'2026-12-20',replay:{from:'2026-12-21',through:'2026-12-30'},equity:100000,daily:[{date:'2026-12-21',pnl:0,added:0,warnings:[]},{date:day,pnl:-250,added:100250,warnings:[]}],mode:'D5_ONE_LOT',lotSize:1000,reference:'D5_NATIVE',capitalLimit:null,paperOnly:true,start:'2026-12-21',pnl:-250,contributed:100250,candidateCost:101000,open:1,last20:{sessions:1,pnl:-250},positions:[{id:'上市:1210',qty:1000}],orders:[{id:'上市:1210',date:day,qty:1000,price:100,reason:'買進',name:'測試股'}]},ranks:[{rank:1,id:'上市:1210',name:'測試股',price:101,momentum:.1,weight:.02}],rankChanges:{previousDate:'2026-12-24',added:[],removed:[]}};
 const st={version:'4.0',strategyId:'D5_NATIVE',ok:true,date:day,requested:day};
 test('D5 only, no misleading stop/take; stale status never fresh, OTC and incompatible hybrid rejected',()=>{
- const x=D5.build(v,st,day,day);assert.equal(x.fresh,true);assert.match(x.answer,/D組獨立版/);assert.match(x.answer,/紙上成交/);assert.match(x.answer,/已買進：1210 測試股/);assert.match(x.answer,/續抱：1210 測試股/);assert.doesNotMatch(x.answer,/1張約|前十名各1張估算|1000股|投入本金|動能/);assert.doesNotMatch(x.answer,/停損 [0-9]|停利啟動/);
+ const x=D5.build(v,st,day,day);assert.equal(x.fresh,true);assert.match(x.answer,/D組獨立版/);assert.match(x.answer,/紙上成交/);assert.match(x.answer,/已買進：1210 測試股/);assert.match(x.answer,/續抱：1210 測試股/);assert.doesNotMatch(x.answer,/1張約|前十名各1張估算|1000股|投入本金|動能/);assert.doesNotMatch(x.answer,/初始停損參考 [0-9]/);
  assert.equal(D5.build(v,st,'2026-12-29',day).fresh,false);assert.equal(D5.build(v,{...st,ok:false},day,day).fresh,false);assert.equal(D5.build(v,st,day,'2026-12-24').fresh,false);
  assert.equal(D5.build({...v,selection:{...v.selection,mode:'ranking-only'}},st,day,day).date,null);
  assert.equal(D5.build({...v,ranks:[{...v.ranks[0],id:'上櫃:1210'}]},st,day,day).date,null);
@@ -30,20 +30,20 @@ test('D5 reference prices are display-only, use one-lot entry and same-date ATR 
  assert.match(out,/買進候選：1234 候選股/);
  assert.match(out,/續抱：1210 測試股/);
  assert.match(out,/賣出訊號：無/);
- assert.match(out,/1210 持股｜停損參考 94.00｜停利啟動 110.00/);
- assert.match(out,/1234 未持股｜停損參考 17.60｜停利啟動 22.00/);
+ assert.match(out,/1210 持股｜基準 100.00｜初始停損參考 94.00｜停利啟動參考 110.00/);
+ assert.match(out,/1234 未持股｜基準 20.00｜初始停損參考 17.60｜停利啟動參考 22.00/);
  assert.match(out,/僅供風控參考，不改D組出場/);
- assert.match(D5.stockNote(clone,'1210'),/停損參考 94.00｜停利啟動 110.00/);
+ assert.match(D5.stockNote(clone,'1210'),/初始停損參考 94.00｜停利啟動參考 110.00/);
  // A holding that dropped off the list must use a verified, same-day quote.
  clone.ranks=[{...clone.ranks[1],rank:1}];
  const quotes={engineVersion:33,complete:true,date:day,rows:[{id:'上市:1210',p:101,pending:false,modes:{short:{atr:3}}}]};
  const snap=D.buildSnapshot({v33:quotes,d5:clone,d5Status:st},day,1);
- assert.match(snap.top,/1210 持股｜停損參考 94.00｜停利啟動 110.00/);
- assert.match(snap.rows[0].answer,/停損參考 94.00｜停利啟動 110.00/);
- assert.match(D5.build(clone,st,day,day,{...quotes,date:'2026-12-24'}).answer,/1210 持股｜停損參考 資料不足/);
- assert.match(D5.build(clone,st,day,day,{...quotes,rows:[{...quotes.rows[0],p:99}]}).answer,/1210 持股｜停損參考 資料不足/);
+ assert.match(snap.top,/1210 持股｜基準 100.00｜初始停損參考 94.00｜停利啟動參考 110.00/);
+ assert.match(snap.rows[0].answer,/初始停損參考 94.00｜停利啟動參考 110.00/);
+ assert.match(D5.build(clone,st,day,day,{...quotes,date:'2026-12-24'}).answer,/1210 持股｜基準 100.00｜初始停損參考 資料不足/);
+ assert.match(D5.build(clone,st,day,day,{...quotes,rows:[{...quotes.rows[0],p:99}]}).answer,/1210 持股｜基準 100.00｜初始停損參考 資料不足/);
  assert.doesNotMatch(D5.build(clone,{...st,ok:false},day,day,quotes).answer,/停損參考 94.00/);
- clone.lotPaper.daily[0].warnings=['上市:1210 公司行動待核對'];
+ clone.lotPaper.daily[1].warnings=['上市:1210 公司行動待核對'];
  assert.match(D5.build(clone,st,day,day,quotes).answer,/1210 持股｜停損／停利：資料不足/);
 });
 test('production D1 /top and /top40 use same native snapshot, no V6.2 replay, push deduplication is isolated',async()=>{
@@ -57,4 +57,5 @@ test('production D1 /top and /top40 use same native snapshot, no V6.2 replay, pu
  let n=0;const tg=async(method,x)=>{assert.equal(method,'sendMessage');assert.match(x.text,/D組獨立版/);n++};assert.equal(await D.notifyAdaptive(sql,snap,tg,{TELEGRAM_CHAT_ID:'123'},day),true);assert.equal(await D.notifyAdaptive(sql,snap,tg,{TELEGRAM_CHAT_ID:'123'},day),false);assert.equal(n,1);
  assert.equal(db.prepare("SELECT count(*) n FROM v43_meta WHERE key='d5_native_notice'").get().n,1);
 });
+
 

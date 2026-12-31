@@ -1,6 +1,6 @@
 // Independent intraday observation endpoint; accepts only batch indices for the verified public baseline.
 // No account data, arbitrary URL, orders, Telegram, or fixed10 state.
-const ORIGIN='https://kasnm73791-arch.github.io',BASE=ORIGIN+'/ai-stock-tw/data/v40-d5/intraday-baseline.json',BUILD='d5-rank-1',BATCH=40;
+const ORIGIN='https://kasnm73791-arch.github.io',BASE=ORIGIN+'/ai-stock-tw/data/v40-d5/intraday-baseline.json',BUILD='d5-rank-2',BATCH=40;
 const HOLDINGS=ORIGIN+'/ai-stock-tw/data/v40-d5/holdings-baseline.json';
 const local=ms=>new Date(ms+8*3600000).toISOString(),day=ms=>local(ms).slice(0,10);
 const date=s=>typeof s==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(s);
@@ -21,30 +21,77 @@ async function getCodes(u,baseDate,fetcher,cache){
  const raw=await r.text();if(raw.length>500000)return null;
  const codes=validatedCodes(JSON.parse(raw),baseDate);if(codes)await save(cache,key,{date:baseDate,codes},600);return codes;
 }
-export function parse(body,codes,now){
- const d=day(now).replaceAll('-','');if(!session(now)||body?.rtcode!=='0000'||!Array.isArray(body.msgArray)||(body.queryTime?.sysDate&&body.queryTime.sysDate!==d))return [];
- const allow=new Set(codes),counts=new Map(),out=[];
- for(const r of body.msgArray){if(allow.has(r?.c)&&r.ex==='tse'&&r.ch===r.c+'.tw')counts.set(r.c,(counts.get(r.c)||0)+1);}
- for(const r of body.msgArray){
-  if(counts.get(r?.c)!==1||r.ex!=='tse'||r.ch!==r.c+'.tw'||r.d!==d||!/^\d{2}:[0-5]\d:[0-5]\d$/.test(r.t)||!/^\d{13}$/.test(r.tlong))continue;
-  const at=Date.parse(day(now)+'T'+r.t+'+08:00');
-  if(!session(at)||at>now||Math.abs(Number(r.tlong)-at)>=1000||![r.z,r.o,r.h,r.l,r.y].every(price)||Number(r.l)>Math.min(Number(r.o),Number(r.z))||Number(r.h)<Math.max(Number(r.o),Number(r.z))||!/^\d+$/.test(r.v)||Number(r.v)<1||!Number.isSafeInteger(Number(r.v)*1000)||r.ip!=null&&String(r.ip)!=='0'||r.ts!=null&&String(r.ts)!=='0')continue;
-  // Positive same-day last execution + cumulative volume; a stale bid/ask or zero-trade quote never substitutes for z.
-  // Whole-lot MIS cumulative volume is expressed in lots, convert to shares to match the historical daily data.
-  out.push({code:r.c,price:Number(r.z),open:Number(r.o),high:Number(r.h),low:Number(r.l),previous:Number(r.y),volume:Number(r.v)*1000,at});
- }return out;
+// MIS z is absent in many ordinary quote messages. Never use pz, bid, ask or yesterday's
+// close as an execution. A positive cumulative regular-lot volume and a one-price
+// O/H/L range also prove the only execution price. Otherwise revalidate a previous
+// actual same-day price ONLY if current cumulative volume, reference and O/H/L agree.
+const AGE=300000;
+function snapshotAt(body,now){
+ const t=body?.queryTime?.sysTime;
+ if(!/^\d{2}:[0-5]\d:[0-5]\d$/.test(t||''))return null;
+ const ms=Date.parse(day(now)+'T'+t+'+08:00');
+ return session(ms)&&ms<=now+2000&&now-ms<=90000?ms:null;
 }
-async function quote(codes,fetcher,clock){
- let diagnostic='unavailable',ticks=[],sourceOk=false;
+export function inspect(body,codes,now){
+ const d=day(now).replaceAll('-',''),counts={requested:codes.length,returned:0,validShape:0,trade:0,noPrice:0,onePrice:0,invalid:0,stale:0},observations=[],rejected=[];
+ if(!session(now)||body?.rtcode!=='0000'||!Array.isArray(body.msgArray)||(body.queryTime?.sysDate&&body.queryTime.sysDate!==d))return {observations,counts,rejected};
+ const allow=new Set(codes),seen=new Map(),snapshot=snapshotAt(body,now);
+ for(const r of body.msgArray)if(allow.has(r?.c)&&r.ex==='tse'&&r.ch===r.c+'.tw')seen.set(r.c,(seen.get(r.c)||0)+1);
+ counts.returned=seen.size;
+ for(const r of body.msgArray){
+  if(!allow.has(r?.c)||r.ex!=='tse'||r.ch!==r.c+'.tw')continue;
+  if(seen.get(r.c)!==1||r.d!==d||!/^\d{2}:[0-5]\d:[0-5]\d$/.test(r.t)||!/^\d{13}$/.test(r.tlong)){counts.invalid++;rejected.push(r.c);continue;}
+  const at=Date.parse(day(now)+'T'+r.t+'+08:00'),observedAt=snapshot??at;
+  if(!session(at)||at>now+2000||Math.abs(Number(r.tlong)-at)>=1000||at>observedAt+2000||!session(observedAt)||now-observedAt>AGE){counts.stale++;rejected.push(r.c);continue;}
+  if(![r.o,r.h,r.l,r.y].every(price)||Number(r.l)>Number(r.o)||Number(r.h)<Number(r.o)||!/^\d+$/.test(r.v)||Number(r.v)<1||!Number.isSafeInteger(Number(r.v)*1000)||r.ip!=null&&String(r.ip)!=='0'||r.ts!=null&&String(r.ts)!=='0'){counts.invalid++;rejected.push(r.c);continue;}
+  const o={code:r.c,open:Number(r.o),high:Number(r.h),low:Number(r.l),previous:Number(r.y),volume:Number(r.v)*1000,at,observedAt};
+  counts.validShape++;
+  if(price(r.z)&&Number(r.z)>=o.low&&Number(r.z)<=o.high){o.price=Number(r.z);o.kind='trade';counts.trade++;}
+  else if((r.z==='-'||r.z===''||r.z==null)&&o.open===o.high&&o.high===o.low){o.price=o.open;o.kind='single-price';counts.onePrice++;}
+  else if(r.z==='-'||r.z===''||r.z==null){counts.noPrice++;}
+  else{counts.invalid++;rejected.push(r.c);continue;}
+  observations.push(o);
+ }
+ return {observations,counts,rejected};
+}
+const same=(a,b)=>a.volume===b.volume&&a.previous===b.previous&&a.open===b.open&&a.high===b.high&&a.low===b.low;
+export function reconcile(observations,previous,now){
+ const byCode=new Map(previous.filter(t=>Number.isFinite(t.at)&&day(t.at)===day(now)&&Number.isFinite(t.observedAt)&&now-t.observedAt<=AGE).map(t=>[t.code,t])),out=[],invalidCodes=[];let carried=0;
+ for(const o of observations){
+  const old=byCode.get(o.code);
+  if(o.price!=null){const t={...o,source:'TWSE MIS',confirmedAt:o.observedAt};out.push(t);continue;}
+  // Do not renew a missing execution on a changed volume, changed reference or older snapshot.
+  if(old&&same(old,o)&&o.observedAt>=old.observedAt&&Number.isFinite(old.price)&&old.price>=o.low&&old.price<=o.high){
+   out.push({...old,observedAt:o.observedAt,confirmedAt:o.observedAt,kind:'unchanged-volume'});carried++;
+  }else invalidCodes.push(o.code);
+ }
+ return {ticks:out,invalidCodes,carried};
+}
+export function parse(body,codes,now){return reconcile(inspect(body,codes,now).observations,[],now).ticks;}
+async function quote(codes,fetcher,clock,cache,u,stateKey){
+ let diagnostic='unavailable',ticks=[],sourceOk=false,counts={requested:codes.length,returned:0},invalidCodes=[];
+ const blockKey=new Request(u.origin+'/d5-mis-backoff/'+BUILD);
+ const blocked=await cached(cache,blockKey);if(blocked?.until>clock())return {ticks,sourceOk,diagnostic:'來源限流，等待恢復',counts,invalidCodes,retryAfter:blocked.until};
  try{
   const url='https://mis.twse.com.tw/stock/api/getStockInfo.jsp?ex_ch='+codes.map(c=>'tse_'+c+'.tw').join('%7C')+'&json=1&delay=0';
   const r=await fetcher(url,{redirect:'manual',headers:{Accept:'application/json'},signal:AbortSignal.timeout(6000)});
-  diagnostic='HTTP '+r.status;if(!r.ok||Number(r.headers.get('content-length'))>400000)throw Error('source');
+  diagnostic='HTTP '+r.status;
+  if([403,429].includes(r.status)){const until=clock()+300000;await save(cache,blockKey,{until},300);return {ticks,sourceOk,diagnostic,counts,invalidCodes,retryAfter:until};}
+  if(!r.ok||Number(r.headers.get('content-length'))>400000)throw Error('source');
   const raw=await r.text();if(raw.length>400000)throw Error('size');
-  const j=JSON.parse(raw);sourceOk=j?.rtcode==='0000'&&Array.isArray(j.msgArray);diagnostic+=' '+(sourceOk?'valid JSON':'invalid response');
-  ticks=parse(j,codes,clock());
+  const j=JSON.parse(raw),now=clock();sourceOk=j?.rtcode==='0000'&&Array.isArray(j.msgArray);diagnostic+=' '+(sourceOk?'valid JSON':'invalid response');
+  const parsed=inspect(j,codes,now),prior=(await cached(cache,stateKey))?.ticks??[];
+  counts=parsed.counts;const merged=reconcile(parsed.observations,Array.isArray(prior)?prior:[],now);
+  ticks=merged.ticks;invalidCodes=[...new Set([...merged.invalidCodes,...parsed.rejected])];counts.carried=merged.carried;
+  // State is short lived and per date/batch. On an explicit changed-volume/missing-price
+  // observation invalidate that old trade; never reset its timestamp merely on retry.
+  if(sourceOk){
+   const retain=new Map((Array.isArray(prior)?prior:[]).filter(t=>day(t.at)===day(now)&&now-t.observedAt<=AGE&&!invalidCodes.includes(t.code)).map(t=>[t.code,t]));
+   for(const t of ticks)retain.set(t.code,t);
+   await save(cache,stateKey,{ticks:[...retain.values()]},300);
+  }
  }catch(e){diagnostic+=' '+(e?.name||'error');}
- return {ticks,sourceOk,diagnostic};
+ return {ticks,sourceOk,diagnostic,counts,invalidCodes};
 }
 async function holdings(u,baseDate,fetcher,clock,cache){
  const now=clock(),today=day(now),key=new Request(u.origin+'/d5-holdings-cache/'+BUILD+'/'+baseDate+'/'+Math.floor(now/60000));
@@ -58,7 +105,7 @@ async function holdings(u,baseDate,fetcher,clock,cache){
   if(b.schema!==1||b.date!==baseDate||!Array.isArray(b.codes)||b.codes.length>10||!b.codes.every(c=>/^\d{4}$/.test(c))||new Set(b.codes).size!==b.codes.length)throw Error('invalid holdings');
   codes=b.codes;
  }catch{return response({error:'verified holdings baseline unavailable'},503);}
- const q=codes.length?await quote(codes,fetcher,clock):{ticks:[],sourceOk:true,diagnostic:'empty holdings'};
+ const q=codes.length?await quote(codes,fetcher,clock,cache,u,new Request(u.origin+'/d5-state/'+BUILD+'/'+today+'/'+baseDate+'/holdings')):{ticks:[],sourceOk:true,diagnostic:'empty holdings'};
  const body={schema:1,build:BUILD,date:today,baseDate,checkedAt:clock(),session:true,expected:codes.length,...q};
  await save(cache,key,body,60);return response(body);
 }
@@ -77,7 +124,7 @@ export async function handle(request,fetcher=fetch,now=undefined,cache=globalThi
  let codes;try{codes=await getCodes(u,baseDate,fetcher,cache);}catch{}
  if(!codes)return response({error:'baseline not published or mismatched'},503);
  const selected=codes.slice(batch*BATCH,(batch+1)*BATCH);if(!selected.length)return response({error:'batch unavailable'},400);
- const q=await quote(selected,fetcher,clock),body={schema:1,build:BUILD,date:today,baseDate,batch,checkedAt:clock(),session:true,expected:selected.length,...q};
+ const q=await quote(selected,fetcher,clock,cache,u,new Request(u.origin+'/d5-state/'+BUILD+'/'+today+'/'+baseDate+'/'+batch)),body={schema:1,build:BUILD,date:today,baseDate,batch,checkedAt:clock(),session:true,expected:selected.length,...q};
  await save(cache,key,body,60);return response(body);
 }
 export default {fetch(req){return handle(req);}};

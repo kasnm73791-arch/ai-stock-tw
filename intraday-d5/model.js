@@ -17,14 +17,15 @@
  }
  function validFeature(f){return Array.isArray(f)&&f.length===7&&/^\d{4}$/.test(f[0])&&typeof f[1]==='string'&&[f[2],f[3],f[4],f[6]].every(positive)&&Number.isFinite(f[5]);}
  function validBaseline(b){return b?.schema===1&&b.available===true&&date(b.date)&&b.scope==='上市四碼'&&b.formula==='D5_NATIVE_INTRADAY'&&b.batchSize===BATCH&&Array.isArray(b.rows)&&b.rows.length>=500&&b.rows.length<=2000&&b.rows.every(validFeature)&&new Set(b.rows.map(f=>f[0])).size===b.rows.length&&Array.isArray(b.officialTop10)&&b.officialTop10.every(c=>/^\d{4}$/.test(c));}
+ function observed(t){return Number.isFinite(t?.observedAt)?t.observedAt:t?.at;}
  function validTick(t,f,now){
-  return t?.code===f[0]&&[t.price,t.open,t.high,t.low,t.previous,t.volume].every(positive)&&t.low<=Math.min(t.open,t.price)&&t.high>=Math.max(t.open,t.price)&&Number.isSafeInteger(t.volume)&&Number.isFinite(t.at)&&t.at<=now+2000&&now-t.at<=MAX_AGE&&day(t.at)===day(now)&&session(t.at)&&Math.abs(t.previous-f[2])<=.00001&&Math.abs(t.price/f[2]-1)<=.2;
+  return t?.code===f[0]&&[t.price,t.open,t.high,t.low,t.previous,t.volume].every(positive)&&t.low<=Math.min(t.open,t.price)&&t.high>=Math.max(t.open,t.price)&&Number.isSafeInteger(t.volume)&&Number.isFinite(t.at)&&t.at<=now+2000&&observed(t)>=t.at-2000&&observed(t)<=now+2000&&now-observed(t)<=MAX_AGE&&day(observed(t))===day(now)&&session(observed(t))&&day(t.at)===day(now)&&session(t.at)&&Math.abs(t.previous-f[2])<=.00001&&Math.abs(t.price/f[2]-1)<=.2;
  }
  function estimate(f,t,now){
   if(!validTick(t,f,now))return null;
   const p=t.price,mean=(f[4]+p)/60,turn=(f[6]+p*t.volume)/20,log=f[5]+Math.log(p/t.open);
   if(p<10||p<=mean||turn<3e7||p<=f[3]||log<=0)return {eligible:false};
-  return {eligible:true,code:f[0],name:f[1],price:p,momentum:Math.expm1(log),dayReturn:p/f[2]-1,turn,at:t.at};
+  return {eligible:true,code:f[0],name:f[1],price:p,momentum:Math.expm1(log),dayReturn:p/f[2]-1,turn,at:t.at,observedAt:observed(t),kind:t.kind??'trade'};
  }
  function rank(b,ticks,now){
   let coverage=0,eligible=0,actionMismatch=0;const picks=[];
@@ -35,5 +36,5 @@
   picks.sort((a,b)=>b.momentum-a.momentum||a.code.localeCompare(b.code));
   return {coverage,eligible,total:b.rows.length,actionMismatch,picks:picks.slice(0,10).map((p,i)=>({...p,rank:i+1,oldRank:b.officialTop10.includes(p.code)?b.officialTop10.indexOf(p.code)+1:null}))};
  }
- return {positive,day,date,session,BATCH,MAX_AGE,feature,validFeature,validBaseline,validTick,estimate,rank};
+ return {positive,day,date,session,BATCH,MAX_AGE,observed,feature,validFeature,validBaseline,validTick,estimate,rank};
 });
