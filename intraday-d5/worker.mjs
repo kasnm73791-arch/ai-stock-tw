@@ -6,6 +6,8 @@ const local=ms=>new Date(ms+8*3600000).toISOString(),day=ms=>local(ms).slice(0,1
 const date=s=>typeof s==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(s);
 const price=x=>/^\d{1,7}(?:\.\d{1,4})?$/.test(String(x))&&Number(x)>0;
 export const session=now=>{const d=new Date(now+8*3600000),m=d.getUTCHours()*60+d.getUTCMinutes();return d.getUTCDay()>=1&&d.getUTCDay()<=5&&m>=540&&m<810;};
+const closingSession=ms=>{const d=new Date(ms+8*3600000),m=d.getUTCHours()*60+d.getUTCMinutes();return d.getUTCDay()>=1&&d.getUTCDay()<=5&&m>=540&&m<=813;};
+const afterClose=ms=>{const d=new Date(ms+8*3600000);return d.getUTCDay()>=1&&d.getUTCDay()<=5&&d.getUTCHours()*60+d.getUTCMinutes()>=810;};
 function response(body,status=200){return new Response(JSON.stringify(body),{status,headers:{'content-type':'application/json','access-control-allow-origin':ORIGIN,'cache-control':'no-store','x-content-type-options':'nosniff'}});}
 function validatedCodes(b,expected){
  if(b?.schema!==1||b.available!==true||b.formula!=='D5_NATIVE_INTRADAY'||b.date!==expected||b.batchSize!==BATCH||!Array.isArray(b.rows)||b.rows.length<500||b.rows.length>2000)return null;
@@ -32,17 +34,17 @@ function snapshotAt(body,now){
  const ms=Date.parse(day(now)+'T'+t+'+08:00');
  return session(ms)&&ms<=now+2000&&now-ms<=90000?ms:null;
 }
-export function inspect(body,codes,now){
+export function inspect(body,codes,now,postClose=false){
  const d=day(now).replaceAll('-',''),counts={requested:codes.length,returned:0,validShape:0,trade:0,noPrice:0,onePrice:0,invalid:0,stale:0},observations=[],rejected=[];
- if(!session(now)||body?.rtcode!=='0000'||!Array.isArray(body.msgArray)||(body.queryTime?.sysDate&&body.queryTime.sysDate!==d))return {observations,counts,rejected};
- const allow=new Set(codes),seen=new Map(),snapshot=snapshotAt(body,now);
+ if(!(postClose?afterClose(now):session(now))||body?.rtcode!=='0000'||!Array.isArray(body.msgArray)||(body.queryTime?.sysDate&&body.queryTime.sysDate!==d))return {observations,counts,rejected};
+ const allow=new Set(codes),seen=new Map(),snapshot=postClose?null:snapshotAt(body,now);
  for(const r of body.msgArray)if(allow.has(r?.c)&&r.ex==='tse'&&r.ch===r.c+'.tw')seen.set(r.c,(seen.get(r.c)||0)+1);
  counts.returned=seen.size;
  for(const r of body.msgArray){
   if(!allow.has(r?.c)||r.ex!=='tse'||r.ch!==r.c+'.tw')continue;
   if(seen.get(r.c)!==1||r.d!==d||!/^\d{2}:[0-5]\d:[0-5]\d$/.test(r.t)||!/^\d{13}$/.test(r.tlong)){counts.invalid++;rejected.push(r.c);continue;}
   const at=Date.parse(day(now)+'T'+r.t+'+08:00'),observedAt=snapshot??at;
-  if(!session(at)||at>now+2000||Math.abs(Number(r.tlong)-at)>=1000||at>observedAt+2000||!session(observedAt)||now-observedAt>AGE){counts.stale++;rejected.push(r.c);continue;}
+  if(!(postClose?closingSession(at):session(at))||at>now+2000||Math.abs(Number(r.tlong)-at)>=1000||at>observedAt+2000||!(postClose?closingSession(observedAt):session(observedAt))||!postClose&&now-observedAt>AGE){counts.stale++;rejected.push(r.c);continue;}
   if(![r.o,r.h,r.l,r.y].every(price)||Number(r.l)>Number(r.o)||Number(r.h)<Number(r.o)||!/^\d+$/.test(r.v)||Number(r.v)<1||!Number.isSafeInteger(Number(r.v)*1000)||r.ip!=null&&String(r.ip)!=='0'||r.ts!=null&&String(r.ts)!=='0'){counts.invalid++;rejected.push(r.c);continue;}
   const o={code:r.c,open:Number(r.o),high:Number(r.h),low:Number(r.l),previous:Number(r.y),volume:Number(r.v)*1000,at,observedAt};
   counts.validShape++;
@@ -68,7 +70,7 @@ export function reconcile(observations,previous,now){
  return {ticks:out,invalidCodes,carried};
 }
 export function parse(body,codes,now){return reconcile(inspect(body,codes,now).observations,[],now).ticks;}
-async function quote(codes,fetcher,clock,cache,u,stateKey){
+async function quote(codes,fetcher,clock,cache,u,stateKey,postClose=false){
  let diagnostic='unavailable',ticks=[],sourceOk=false,counts={requested:codes.length,returned:0},invalidCodes=[],references={};
  const blockKey=new Request(u.origin+'/d5-mis-backoff/'+BUILD);
  const blocked=await cached(cache,blockKey);if(blocked?.until>clock())return {ticks,sourceOk,diagnostic:'來源限流，等待恢復',counts,invalidCodes,retryAfter:blocked.until};
@@ -80,7 +82,7 @@ async function quote(codes,fetcher,clock,cache,u,stateKey){
   if(!r.ok||Number(r.headers.get('content-length'))>400000)throw Error('source');
   const raw=await r.text();if(raw.length>400000)throw Error('size');
   const j=JSON.parse(raw),now=clock();sourceOk=j?.rtcode==='0000'&&Array.isArray(j.msgArray);diagnostic+=' '+(sourceOk?'valid JSON':'invalid response');
-  const parsed=inspect(j,codes,now),prior=(await cached(cache,stateKey))?.ticks??[];
+  const parsed=inspect(j,codes,now,postClose),prior=postClose?[]:(await cached(cache,stateKey))?.ticks??[];
   counts=parsed.counts;references=Object.fromEntries(parsed.observations.map(o=>[o.code,o.previous]));const merged=reconcile(parsed.observations,Array.isArray(prior)?prior:[],now);
   ticks=merged.ticks;invalidCodes=[...new Set([...merged.invalidCodes,...parsed.rejected])];counts.carried=merged.carried;
   // State is short lived and per date/batch. On an explicit changed-volume/missing-price
@@ -95,13 +97,13 @@ async function quote(codes,fetcher,clock,cache,u,stateKey){
 }
 // Retain the Yahoo delayed quote fallback for held stocks and the official Top10 only.
 // It is never mixed into D5 OHLC/volume ranking; age and source are shown explicitly.
-export function parseYahoo(body,code,now){
+export function parseYahoo(body,code,now,postClose=false){
  const rows=body?.chart?.result;if(!Array.isArray(rows)||rows.length!==1||body.chart.error)return null;
  const m=rows[0].meta,at=Number(m?.regularMarketTime)*1000,p=m?.regularMarketPrice,previous=m?.chartPreviousClose??m?.previousClose;
- if(m?.symbol!==code+'.TW'||m.currency!=='TWD'||m.exchangeTimezoneName!=='Asia/Taipei'||m.instrumentType!=='EQUITY'||!Number.isFinite(at)||at>now+2000||!session(at)||day(at)!==day(now)||!price(p)||!price(previous))return null;
+ if(m?.symbol!==code+'.TW'||m.currency!=='TWD'||m.exchangeTimezoneName!=='Asia/Taipei'||m.instrumentType!=='EQUITY'||!Number.isFinite(at)||at>now+2000||!(postClose?afterClose(now)&&closingSession(at):session(at))||day(at)!==day(now)||!price(p)||!price(previous))return null;
  return {code,price:Number(p),previous:Number(previous),at,observedAt:at,kind:'delayed',source:'Yahoo 延遲行情'};
 }
-async function yahooMissing(codes,fetcher,clock,cache,u,references){
+async function yahooMissing(codes,fetcher,clock,cache,u,references,postClose=false){
  const key=new Request(u.origin+'/d5-yahoo-backoff/'+BUILD),prior=await cached(cache,key),ticks=[];let blocked=prior?.until>clock(),attempted=0;
  for(let i=0;i<codes.length&&!blocked;i+=3){
   const rows=await Promise.all(codes.slice(i,i+3).map(async code=>{
@@ -111,7 +113,7 @@ async function yahooMissing(codes,fetcher,clock,cache,u,references){
     if([403,429].includes(r.status)){blocked=true;await save(cache,key,{until:clock()+300000},300);return null;}
     if(!r.ok||Number(r.headers.get('content-length'))>200000)return null;
     const raw=await r.text();if(raw.length>200000)return null;
-    const t=parseYahoo(JSON.parse(raw),code,clock());
+    const t=parseYahoo(JSON.parse(raw),code,clock(),postClose);
     if(!t||references?.[code]!=null&&Math.abs(t.previous-references[code])>1e-5)return null;
     return t;
    }catch{return null;}
@@ -122,8 +124,9 @@ async function yahooMissing(codes,fetcher,clock,cache,u,references){
 }
 async function holdings(u,baseDate,fetcher,clock,cache,scope='holdings'){
  const watch=scope!=='holdings',top20=scope==='top20';
- const now=clock(),today=day(now),key=new Request(u.origin+'/d5-'+scope+'-cache/'+BUILD+'/'+baseDate+'/'+Math.floor(now/60000));
- if(!session(now))return response({schema:1,build:BUILD,date:today,baseDate,checkedAt:now,session:false,ticks:[]});
+ const now=clock(),today=day(now),postClose=top20&&afterClose(now);
+ const key=new Request(u.origin+'/d5-'+scope+'-cache/'+BUILD+'/'+baseDate+'/'+(postClose?'close/'+today+'/'+Math.floor(now/180000):Math.floor(now/60000)));
+ if(!session(now)&&!postClose)return response({schema:1,build:BUILD,date:today,baseDate,checkedAt:now,session:false,ticks:[]});
  const hit=await cached(cache,key);if(hit)return response(hit);
  let codes;
  try{
@@ -135,9 +138,18 @@ async function holdings(u,baseDate,fetcher,clock,cache,scope='holdings'){
   if(watch){const allowed=validatedCodes(b,baseDate);if(!allowed||!codes.every(c=>allowed.includes(c)))throw Error('invalid official watchlist');}
   if(top20&&(!Array.isArray(b.officialTop10)||JSON.stringify(codes.slice(0,10))!==JSON.stringify(b.officialTop10)||!b.officialTop20.every((r,i)=>r.rank===i+1)))throw Error('Top20 prefix mismatch');
  }catch{return response({error:'verified watchlist baseline unavailable'},503);}
- const q=codes.length?await quote(codes,fetcher,clock,cache,u,new Request(u.origin+'/d5-state/'+BUILD+'/'+today+'/'+baseDate+'/'+scope)):{ticks:[],sourceOk:true,diagnostic:'empty holdings'};
- const missing=codes.filter(c=>!q.ticks.some(t=>t.code===c)),backup=await yahooMissing(missing,fetcher,clock,cache,u,q.references);
- const checkedAt=clock(),recent=backup.ticks.filter(t=>checkedAt-t.at<=AGE),delayedTicks=backup.ticks.filter(t=>checkedAt-t.at>AGE);
+ const q=codes.length?await quote(codes,fetcher,clock,cache,u,new Request(u.origin+'/d5-state/'+BUILD+'/'+today+'/'+baseDate+'/'+scope+(postClose?'/close':'')),postClose):{ticks:[],sourceOk:true,diagnostic:'empty holdings'};
+ const missing=codes.filter(c=>!q.ticks.some(t=>t.code===c&&(!postClose||t.at>=Date.parse(today+'T13:25:00+08:00')))),backup=await yahooMissing(missing,fetcher,clock,cache,u,q.references,postClose);
+ const checkedAt=clock();
+ if(postClose){
+  // Post-close display only. Keep the latest timestamped observation for each
+  // allowed code, never claim it is the verified official closing price.
+  const last=new Map(q.ticks.map(t=>[t.code,t]));
+  for(const t of backup.ticks)if(!last.has(t.code)||t.at>last.get(t.code).at)last.set(t.code,t);
+  const body={schema:1,build:BUILD,date:today,baseDate,checkedAt,session:false,postClose:true,scope,expected:codes.length,codes,ticks:[...last.values()],delayedTicks:[],sourceOk:q.sourceOk,counts:q.counts,backup:{attempted:backup.attempted,blocked:backup.blocked}};
+  await save(cache,key,body,180);return response(body);
+ }
+ const recent=backup.ticks.filter(t=>checkedAt-t.at<=AGE),delayedTicks=backup.ticks.filter(t=>checkedAt-t.at>AGE);
  // Only recent same-day delayed-source prices can be used in the provisional total.
  const body={schema:1,build:BUILD,date:today,baseDate,checkedAt,session:true,scope,expected:codes.length,codes:watch?codes:undefined,...q,ticks:[...q.ticks,...recent],delayedTicks,backup:{attempted:backup.attempted,recent:recent.length,delayed:delayedTicks.length,blocked:backup.blocked}};
 
@@ -146,7 +158,7 @@ async function holdings(u,baseDate,fetcher,clock,cache,scope='holdings'){
 export async function handle(request,fetcher=fetch,now=undefined,cache=globalThis.caches?.default){
  const clock=now===undefined?Date.now:()=>now;now=clock();const u=new URL(request.url),today=day(now);
  if(request.method!=='GET')return response({error:'method'},405);
- if(u.pathname==='/health'&&!u.search)return response({schema:1,build:BUILD,ready:true,batchSize:BATCH,holdings:true,top10:true,top20:true});
+ if(u.pathname==='/health'&&!u.search)return response({schema:1,build:BUILD,ready:true,batchSize:BATCH,holdings:true,top10:true,top20:true,postCloseTop20:true});
  if(!['/batch','/holdings','/top10','/top20'].includes(u.pathname)||request.headers.get('origin')!==ORIGIN)return response({error:'not found'},404);
  const baseDate=u.searchParams.get('date'),rawBatch=u.searchParams.get('batch');
  if(['/holdings','/top10','/top20'].includes(u.pathname)){if(u.searchParams.size!==1||!date(baseDate)||baseDate>=today||Date.parse(today)-Date.parse(baseDate)>7*86400000)return response({error:'invalid holdings baseline'},400);return holdings(u,baseDate,fetcher,clock,cache,u.pathname.slice(1));}

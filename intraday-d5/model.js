@@ -5,6 +5,9 @@
  const day=ms=>new Date(ms+8*3600000).toISOString().slice(0,10);
  const date=s=>typeof s==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(s);
  const session=ms=>{const d=new Date(ms+8*3600000),m=d.getUTCHours()*60+d.getUTCMinutes();return d.getUTCDay()>=1&&d.getUTCDay()<=5&&m>=540&&m<810;};
+ // Closing auction quotes may be timestamped through the delayed close at 13:33.
+ const closingSession=ms=>{const d=new Date(ms+8*3600000),n=d.getUTCHours()*60+d.getUTCMinutes();return d.getUTCDay()>=1&&d.getUTCDay()<=5&&n>=540&&n<=813;};
+ const postClose=ms=>{const d=new Date(ms+8*3600000);return d.getUTCDay()>=1&&d.getUTCDay()<=5&&d.getUTCHours()*60+d.getUTCMinutes()>=810;};
  const BATCH=40,MAX_AGE=5*60000;
  // Compact baseline from the 120 valid preceding bars (latest last); historical turnover uses raw volume in shares.
  // [code,name,previousClose,120-session comparison,59-close sum,59-day log momentum,19-turnover sum]
@@ -23,8 +26,13 @@
   return new Set(a.map(r=>r?.code)).size===a.length&&a.every((r,i)=>r?.rank===i+1&&typeof r.name==='string'&&f.has(r.code)&&f.get(r.code)[1]===r.name&&Math.abs(f.get(r.code)[2]-r.price)<=1e-5&&positive(r.price)&&positive(r.momentum)&&(i===0||a[i-1].momentum>=r.momentum))&&JSON.stringify(a.slice(0,10).map(r=>r.code))===JSON.stringify(b.officialTop10);
  }
  function observed(t){return Number.isFinite(t?.observedAt)?t.observedAt:t?.at;}
- function validTick(t,f,now){
-  return t?.code===f[0]&&[t.price,t.open,t.high,t.low,t.previous,t.volume].every(positive)&&t.low<=Math.min(t.open,t.price)&&t.high>=Math.max(t.open,t.price)&&Number.isSafeInteger(t.volume)&&Number.isFinite(t.at)&&t.at<=now+2000&&observed(t)>=t.at-2000&&observed(t)<=now+2000&&now-observed(t)<=MAX_AGE&&day(observed(t))===day(now)&&session(observed(t))&&day(t.at)===day(now)&&session(t.at)&&Math.abs(t.previous-f[2])<=.00001&&Math.abs(t.price/f[2]-1)<=.2;
+ // A same-day, timestamped execution can be shown after close, not promoted
+ // to a fresh or official quote. Reference-close consistency remains mandatory.
+ function displayTick(t,r,now){
+  return t?.code===r.code&&positive(t.price)&&positive(t.previous)&&Math.abs(t.previous-r.price)<=1e-5&&Math.abs(t.price/r.price-1)<=.2&&Number.isFinite(t.at)&&Number.isFinite(observed(t))&&t.at<=now+2000&&observed(t)<=now+2000&&observed(t)>=t.at-2000&&day(t.at)===day(now)&&day(observed(t))===day(now)&&closingSession(t.at)&&closingSession(observed(t))&&['TWSE MIS','Yahoo 延遲行情'].includes(t.source);
+ }
+ function validTick(t,f,now,allowClose=false){
+  return t?.code===f[0]&&[t.price,t.open,t.high,t.low,t.previous,t.volume].every(positive)&&t.low<=Math.min(t.open,t.price)&&t.high>=Math.max(t.open,t.price)&&Number.isSafeInteger(t.volume)&&Number.isFinite(t.at)&&t.at<=now+2000&&observed(t)>=t.at-2000&&observed(t)<=now+2000&&now-observed(t)<=MAX_AGE&&day(observed(t))===day(now)&&(allowClose?closingSession(observed(t)):session(observed(t)))&&day(t.at)===day(now)&&(allowClose?closingSession(t.at):session(t.at))&&Math.abs(t.previous-f[2])<=.00001&&Math.abs(t.price/f[2]-1)<=.2;
  }
  function estimate(f,t,now){
   if(!validTick(t,f,now))return null;
@@ -41,5 +49,5 @@
   picks.sort((a,b)=>b.momentum-a.momentum||a.code.localeCompare(b.code));
   return {coverage,eligible,total:b.rows.length,actionMismatch,picks:picks.slice(0,10).map((p,i)=>({...p,rank:i+1,oldRank:b.officialTop10.includes(p.code)?b.officialTop10.indexOf(p.code)+1:null}))};
  }
- return {positive,day,date,session,BATCH,MAX_AGE,observed,feature,validFeature,validBaseline,validWatch20,validTick,estimate,rank};
+ return {positive,day,date,session,closingSession,postClose,displayTick,BATCH,MAX_AGE,observed,feature,validFeature,validBaseline,validWatch20,validTick,estimate,rank};
 });

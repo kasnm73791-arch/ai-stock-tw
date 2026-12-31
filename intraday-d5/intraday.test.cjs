@@ -88,7 +88,7 @@ test('Yahoo fallback is held-stock-only, timestamped, delayed quotes excluded fr
 
 test('official Top20 keeps all twenty and same order, extra ranks never become buy candidates',async()=>{
  const vm=require('node:vm');
- let clock=now, round=0, interval;
+ let clock=now, round=0, interval, officialDate='2026-12-30';const saved=new Map();
  class Clock extends Date{static now(){return clock;}}
  class Node{
   constructor(){this.children=[];this.dataset={};this.attrs={};this.hidden=false;this.textContent='';this.events={};}
@@ -100,17 +100,17 @@ test('official Top20 keeps all twenty and same order, extra ranks never become b
  }
  const nodes=new Map(),$=id=>{if(!nodes.has(id))nodes.set(id,new Node());return nodes.get(id);};
  $('ranks').textContent='正式榜單不改動';
- const document={hidden:false,getElementById:$,createElement:()=>new Node(),addEventListener(){}},window={D5LiveModel:M,liveRankAdvice:(code,date)=>date==='2026-12-30'&&code==='1000'?'續抱':'等待'};
+ const document={hidden:false,getElementById:$,createElement:()=>new Node(),addEventListener(){}},window={D5LiveModel:M,localStorage:{getItem:k=>saved.get(k),setItem:(k,v)=>saved.set(k,v)},liveRankAdvice:(code,date)=>date==='2026-12-30'&&code==='1000'?'續抱':'等待'};
  const b={schema:1,date:'2026-12-30',available:true,scope:'上市四碼',formula:'D5_NATIVE_INTRADAY',batchSize:40,officialTop10:Array.from({length:10},(_,i)=>String(1000+i)),officialTop20:Array.from({length:20},(_,i)=>({rank:i+1,code:String(1000+i),name:'公司'+i,price:100,momentum:.2})),rows:Array.from({length:500},(_,i)=>[String(1000+i),'公司'+i,100,90,5900,.15,950000000])};
  const endpoint='https://ai-stock-intraday-d5.example.workers.dev/batch';
- const t=(code,price)=>({code,price,open:100,high:price,low:100,previous:100,volume:1000000,at:clock-1000,observedAt:clock-1000,kind:'trade'});
+ const t=(code,price)=>({code,price,open:100,high:price,low:100,previous:100,volume:1000000,at:clock-1000,observedAt:clock-1000,kind:'trade',source:'TWSE MIS'});
  const fetcher=async url=>{
   let j;
-  if(url.includes('latest.json'))j={version:'4.0',strategyId:'D5_NATIVE',complete:true,paperOnly:true,date:b.date,source:{actionsThrough:b.date},ranks:b.officialTop10.map((code,i)=>({id:'上市:'+code,name:'公司'+i,price:100,momentum:.2}))};
+  if(url.includes('latest.json'))j={version:'4.0',strategyId:'D5_NATIVE',complete:true,paperOnly:true,date:officialDate,source:{actionsThrough:officialDate},ranks:b.officialTop10.map((code,i)=>({id:'上市:'+code,name:'公司'+i,price:officialDate===day?112:100,momentum:.2})),watch20:b.officialTop20.map(r=>({...r,id:'上市:'+r.code,price:officialDate===day?112:100}))};
   else if(url.includes('intraday-baseline.json'))j=b;
-  else if(url.includes('status.json'))j={ok:true,date:b.date,requested:b.date};
+  else if(url.includes('status.json'))j={ok:true,date:officialDate,requested:officialDate};
   else if(url.includes('intraday-endpoint.json'))j={schema:1,url:endpoint};
-  else{assert.match(url,/\/top20\?date=/);j={schema:1,build:'d5-rank-2',date:day,baseDate:b.date,scope:'top20',codes:b.officialTop20.map(r=>r.code),expected:20,session:true,checkedAt:clock,sourceOk:round!==2,ticks:round===2?[]:[t('1000',round===0?105:110),t('1001',round===0?110:105),t('1019',115),t('1499',115)]};}
+  else{assert.match(url,/\/top20\?date=/);if(M.postClose(clock)){const at=Date.parse(day+'T13:30:00+08:00');j={schema:1,build:'d5-rank-2',date:day,baseDate:b.date,scope:'top20',codes:b.officialTop20.map(r=>r.code),expected:20,session:false,postClose:true,checkedAt:clock,ticks:[{...t('1000',111),at,observedAt:at},{...t('1001',124),at,observedAt:at},{...t('1004',103),at:at-86400000,observedAt:at-86400000}]};return new Response(JSON.stringify(j));}j={schema:1,build:'d5-rank-2',date:day,baseDate:b.date,scope:'top20',codes:b.officialTop20.map(r=>r.code),expected:20,session:true,checkedAt:clock,sourceOk:round!==2,ticks:round===2?[]:[t('1000',round===0?105:110),t('1001',round===0?110:105),t('1019',115),t('1499',115)]};}
   return new Response(JSON.stringify(j));
  };
  const ctx=vm.createContext({window,document,Date:Clock,fetch:fetcher,AbortSignal,setInterval(fn,ms){assert.equal(ms,60000);interval=fn;}});
@@ -126,7 +126,20 @@ test('official Top20 keeps all twenty and same order, extra ranks never become b
  for(let i=0;i<10;i++)await new Promise(r=>setImmediate(r));
  round=1;clock+=60000;await interval();assert.equal(rows().length,20);assert.match(rows()[0].children[0].textContent,/1000/);assert.equal(rows()[0].children[1].textContent,'110.00');
  round=2;clock+=60000;await interval();assert.equal($('intradayD5Table').hidden,false);assert.equal(rows().length,20);assert.match($('intradayD5Status').textContent,/0\/20/);assert.equal(rows()[0].children[1].textContent,'110.00');assert.match(rows()[0].children[1].children[0].textContent,/未更新/);assert.equal(rows()[0].children[2].textContent,'—');round=3;clock+=60000;await interval();assert.match($('intradayD5Status').textContent,/3\/20/);assert.equal(rows().length,20);
- clock=Date.parse(day+'T14:00:00+08:00');await interval();assert.equal($('rankOfficialTab').attrs['aria-pressed'],'true');assert.equal($('intradayD5Rank').hidden,true);
+ clock=Date.parse(day+'T14:00:00+08:00');await interval();assert.equal($('rankLiveTab').attrs['aria-pressed'],'true');assert.equal($('intradayD5Rank').hidden,false);
+ assert.equal(rows()[0].children[1].textContent,'111.00');assert.match(rows()[0].children[1].children[0].textContent,/最後有效成交.*13:30:00/);assert.equal(rows()[1].children[1].textContent,'105.00');assert.equal(rows()[4].children[1].textContent,'100.00');assert.match(rows()[4].children[1].children[0].textContent,/未取得今日成交.*上次正式收盤/);
+ assert.match($('intradayD5Status').textContent,/非正式收盤價/);assert(saved.size>0);
+ // Reload on a fresh page after close. Even if the upstream is unavailable,
+ // previously verified public quotes survive, without calling them live.
+ const freshNodes=new Map(),fresh$=id=>{if(!freshNodes.has(id))freshNodes.set(id,new Node());return freshNodes.get(id);};
+ const ctx2=vm.createContext({window,document:{...document,getElementById:fresh$},Date:Clock,fetch:async url=>url.includes('/top20?')?new Response('',{status:503}):fetcher(url),AbortSignal,setInterval(){}});
+ vm.runInContext(fs.readFileSync('intraday-d5/ui.js','utf8'),ctx2);
+ for(let i=0;i<100&&!fresh$('intradayD5Status').textContent.includes('暫未完整');i++)await new Promise(r=>setImmediate(r));
+ assert.equal(fresh$('intradayD5Table').children[1].children[0].children[1].textContent,'111.00');
+ assert.match(fresh$('intradayD5Status').textContent,/保留今日已核對成交/);
+ // A newly verified official snapshot supersedes the display and previous-day cache.
+ officialDate=day;await interval();assert.equal($('rankOfficialTab').attrs['aria-pressed'],'true');assert.equal($('intradayD5Rank').hidden,true);assert.equal($('watch20Official').children[1].children.length,10);
+ $('rankLiveTab').events.click();assert.equal(rows()[0].children[1].textContent,'112.00');assert.match(rows()[0].children[1].children[0].textContent,/正式收盤/);
  assert.equal($('ranks').textContent,'正式榜單不改動');
 });
 
@@ -148,4 +161,14 @@ test('Top20 endpoint sends only the verified twenty and rejects mismatched top t
  assert.equal((await handle(new Request(url+'&symbol=2330',{headers}),fetcher,now,null)).status,400);
  assert.equal((await (await handle(new Request('https://example.workers.dev/health'),fetcher,now,null)).json()).top20,true);
  b.officialTop20[0].code=b.officialTop20[19].code;assert(!M.validWatch20(b));assert.equal((await handle(new Request(url,{headers}),fetcher,now,null)).status,503);
+});
+
+test('post-close Top20 endpoint uses only same-day actual trades, never a previous-day close',async()=>{
+ const {handle,parseYahoo}=await import('./worker.mjs'),f=fixture(),b=B.build({...f,terms:{}}),origin='https://kasnm73791-arch.github.io',url='https://example.workers.dev/top20?date='+b.date,after=Date.parse(day+'T14:00:00+08:00'),at=Date.parse(day+'T13:30:00+08:00'),codes=b.officialTop20.map(r=>r.code);
+ const row=(code,date=day.replaceAll('-',''),timestamp=at)=>({c:code,ex:'tse',ch:code+'.tw',d:date,t:'13:30:00',tlong:String(timestamp),z:'100',o:'99',h:'101',l:'98',y:'99',v:'200',ip:'0',ts:'0'});
+ const fetcher=async u=>{if(u.includes('github.io'))return new Response(JSON.stringify(b));if(u.includes('finance.yahoo.com'))return new Response('',{status:503});return new Response(JSON.stringify({rtcode:'0000',queryTime:{sysDate:'20261231'},msgArray:[row(codes[0]),row(codes[1],'20261230',at-86400000),{...row(codes[2]),z:'-'}]}));};
+ const j=await (await handle(new Request(url,{headers:{Origin:origin}}),fetcher,after,null)).json();assert.equal(j.session,false);assert.equal(j.postClose,true);assert.deepEqual(j.codes,codes);assert.equal(j.ticks.length,1);assert.equal(j.ticks[0].code,codes[0]);assert.equal(j.ticks[0].at,at);assert.equal(j.ticks[0].observedAt,at);assert.equal(j.ticks[0].price,100);
+ const yahoo={chart:{error:null,result:[{meta:{symbol:codes[0]+'.TW',currency:'TWD',exchangeTimezoneName:'Asia/Taipei',instrumentType:'EQUITY',regularMarketTime:at/1000,regularMarketPrice:101,chartPreviousClose:99}}]}};
+ assert.equal(parseYahoo(yahoo,codes[0],after,true).price,101);yahoo.chart.result[0].meta.regularMarketTime-=86400;assert.equal(parseYahoo(yahoo,codes[0],after,true),null);
+ assert.equal(M.displayTick(j.ticks[0],{code:codes[0],price:99},after),true);assert.equal(M.displayTick(j.ticks[0],{code:codes[0],price:99},after+86400000),false);assert.equal(M.displayTick(j.ticks[0],{code:codes[0],price:98},after),false);
 });
