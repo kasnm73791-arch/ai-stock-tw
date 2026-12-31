@@ -13,10 +13,8 @@ assert.match(fs.readFileSync(path.join(site,'v40-d5.html'),'utf8'),/id="backtest
 console.log('D5 Pages artifact verified',v.date,'live sessions',l.daily.length,'historical sessions',b.days.length,'status',s.ok?'verified':'withheld');
 
 
-// Ensure the fixed10 data is in the actual deployed artifact (previous releases omitted it).
-const fixed=read('fixed10-history.json'),{codes,baseline}=require('../fixed10/history.cjs');
-assert.equal(fixed.schema,1);assert.deepEqual(fixed.codes,codes);
-for(const [i,[date,quotes]] of baseline.entries())assert.deepEqual(fixed.days[i],{date,quotes});
-assert.equal(fixed.through,fixed.days.at(-1).date);
-const endpoint=path.join(site,'data/v40-d5/fixed10-endpoint.json');
-if(fs.existsSync(endpoint)){const e=JSON.parse(fs.readFileSync(endpoint,'utf8'));assert.equal(e.schema,1);assert.match(e.url,/^https:\/\/ai-stock-fixed10-quotes\.[a-z0-9-]+\.workers\.dev\/fixed10$/);}
+// Ensure the retired fixed-ten tab and its data are not in the published artifact.
+assert.equal(l.start,'2026-12-21');assert.equal(l.authorizedAfter,'2026-12-20');assert.equal(l.replay.through,'2026-12-30');
+assert(!/id="fixedCal"/.test(fs.readFileSync(path.join(site,'v40-d5.html'),'utf8')));
+assert(!fs.existsSync(path.join(site,'data/v40-d5/fixed10-history.json')));
+assert.deepEqual(read('holdings-baseline.json'),{schema:1,date:v.date,codes:l.positions.map(p=>p.id.slice(3))});

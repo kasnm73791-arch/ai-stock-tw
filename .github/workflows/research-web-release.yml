@@ -23,7 +23,6 @@ on:
       - 'market-diagnosis.js'
       - 'index.html'
       - 'research-web/**'
-      - 'fixed10/**'
       - 'intraday-d5/**'
       - '.github/scripts/package-site.sh'
       - '.github/workflows/research-web-release.yml'
@@ -43,6 +42,17 @@ jobs:
       - uses: actions/checkout@v5
         with:
           ref: main
+      - name: Rebase formal paper account to 2026-12-21
+        run: |
+          node --test research-web/v40-d5-dashboard.test.cjs
+          node research-web/rebase-d5-calendar.cjs .
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add data/v40-d5/
+          if ! git diff --cached --quiet; then
+            git commit -m "Archive previous cutover and replay D5 paper account from Dec 21"
+            bash push_checkpoint.sh
+          fi
       - name: Verify independent market diagnosis and notification rules
         run: python -m unittest discover -s research-web -p test_market_diagnosis.py -v
       - name: Update official TAIEX closing diagnosis
@@ -61,21 +71,6 @@ jobs:
           fi
       # V6.2 daily Telegram workflow is the primary market/fuse notification; the legacy 2-day market notice is retired.
       - uses: actions/configure-pages@v5
-      - name: Test fixed portfolio history and isolated quote service
-        run: node --test fixed10/fixed10.test.cjs
-      - name: Deploy isolated fixed10 read-only quote service
-        if: github.event_name != 'schedule'
-        continue-on-error: true
-        env:
-          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
-          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
-        run: |
-          node fixed10/deploy.cjs
-          git add data/v40-d5/fixed10-endpoint.json
-          if ! git diff --cached --quiet; then
-            git commit -m "Publish fixed10 quote endpoint address"
-            bash push_checkpoint.sh
-          fi
       - name: Deploy independent intraday D5 quote service
         if: github.event_name != 'schedule'
         continue-on-error: true
@@ -106,4 +101,5 @@ jobs:
       - name: Deploy
         id: publish
         uses: actions/deploy-pages@v4
+
 

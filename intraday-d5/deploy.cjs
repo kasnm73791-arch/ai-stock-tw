@@ -10,7 +10,7 @@ async function main(){
  const form=new FormData();form.append('metadata',new Blob([JSON.stringify({main_module:'worker.mjs',compatibility_date:'2025-12-01',bindings:[]})],{type:'application/json'}),'metadata.json');
  form.append('worker.mjs',new Blob([fs.readFileSync(path.join(__dirname,'worker.mjs'))],{type:'application/javascript+module'}),'worker.mjs');
  await api('PUT','/workers/scripts/'+name,form);await api('POST','/workers/scripts/'+name+'/subdomain',{enabled:true,previews_enabled:false});
- let ok=false;for(let i=0;i<8&&!ok;i++){try{const r=await fetch(url+'/health',{signal:AbortSignal.timeout(10000)}),j=await r.json();ok=r.ok&&j.schema===1&&j.build==='d5-rank-1'&&j.ready&&j.batchSize===40;}catch{}if(!ok)await new Promise(r=>setTimeout(r,3000));}
+ let ok=false;for(let i=0;i<8&&!ok;i++){try{const r=await fetch(url+'/health',{signal:AbortSignal.timeout(10000)}),j=await r.json();ok=r.ok&&j.schema===1&&j.build==='d5-rank-1'&&j.ready&&j.batchSize===40&&j.holdings===true;}catch{}if(!ok)await new Promise(r=>setTimeout(r,3000));}
  assert(ok,'D5 intraday Worker health not verified');
  fs.writeFileSync(out,JSON.stringify({schema:1,url:url+'/batch'})+'\n');console.log('Independent D5 intraday quote Worker verified; batch endpoint will activate after Pages publishes the baseline.');
 }

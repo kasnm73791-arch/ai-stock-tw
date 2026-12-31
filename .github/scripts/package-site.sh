@@ -136,12 +136,8 @@ mkdir -p _site/data/v40-d5
 cp data/v40-d5/latest.json data/v40-d5/status.json data/v40-d5/backtest-one-lot.json _site/data/v40-d5/
 mkdir -p _site/data/research-web
 cp data/research-web/latest.json data/research-web/status.json data/research-web/market.json _site/data/research-web/
-# Build only the fixed 10 public records. No need to publish full market journals.
-node --test fixed10/fixed10.test.cjs
-node fixed10/history.cjs . _site/data/v40-d5/fixed10-history.json
-if [ -f data/v40-d5/fixed10-endpoint.json ]; then
-  cp data/v40-d5/fixed10-endpoint.json _site/data/v40-d5/
-fi
+# Publish only the current strategy-driven holdings, never the retired fixed-ten sheet.
+node -e 'const fs=require("fs"),v=require("./data/v40-d5/latest.json");if(v.lotPaper.start!=="2026-12-21")throw Error("D5 rebase incomplete");const codes=v.lotPaper.positions.map(p=>p.id.slice(3));if(codes.length>10||new Set(codes).size!==codes.length||!codes.every(c=>/^\d{4}$/.test(c)))throw Error("invalid holdings");fs.writeFileSync("_site/data/v40-d5/holdings-baseline.json",JSON.stringify({schema:1,date:v.date,codes})+"\n");'
 # Independent live observation: never modify the official D5 source snapshot.
 node --test intraday-d5/intraday.test.cjs
 mkdir -p _site/intraday-d5
@@ -152,4 +148,5 @@ if [ -f data/v40-d5/intraday-endpoint.json ]; then
 fi
 touch _site/.nojekyll
 node research-web/verify-d5-page.cjs _site
+
 

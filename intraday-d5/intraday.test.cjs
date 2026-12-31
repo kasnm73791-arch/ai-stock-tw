@@ -44,3 +44,9 @@ test('worker restricts quote symbols to verified baseline batch and refuses arbi
 test('separate UI and foreground minute polling; formal rank unchanged',()=>{
  const html=fs.readFileSync('v40-d5.html','utf8'),ui=fs.readFileSync('intraday-d5/ui.js','utf8');assert.match(html,/id="intradayD5Rank"/);assert.match(html,/id="ranks"/);assert.match(ui,/setInterval\(refresh,60000\)/);assert.match(ui,/部分股票覆蓋/);
 });
+test('official holdings endpoint uses published dynamic positions, rejects arbitrary symbols',async()=>{
+ const {handle}=await import('./worker.mjs'),origin='https://kasnm73791-arch.github.io',baseDate='2026-12-30',url='https://example.workers.dev/holdings?date='+baseDate;
+ const fetcher=async u=>{if(u.includes('github.io')){assert(u.includes('holdings-baseline.json'));return new Response(JSON.stringify({schema:1,date:baseDate,codes:['1234','5678']}));}assert(u.includes('tse_1234.tw')&&u.includes('tse_5678.tw'));return new Response(JSON.stringify({rtcode:'0000',msgArray:[]}));};
+ const r=await handle(new Request(url,{headers:{Origin:origin}}),fetcher,now,null);assert.equal(r.status,200);assert.equal((await r.json()).expected,2);
+ assert.equal((await handle(new Request(url+'&symbol=2330',{headers:{Origin:origin}}),fetcher,now,null)).status,400);
+});

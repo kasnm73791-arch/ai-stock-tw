@@ -1,6 +1,7 @@
 // Independent intraday observation endpoint; accepts only batch indices for the verified public baseline.
 // No account data, arbitrary URL, orders, Telegram, or fixed10 state.
 const ORIGIN='https://kasnm73791-arch.github.io',BASE=ORIGIN+'/ai-stock-tw/data/v40-d5/intraday-baseline.json',BUILD='d5-rank-1',BATCH=40;
+const HOLDINGS=ORIGIN+'/ai-stock-tw/data/v40-d5/holdings-baseline.json';
 const local=ms=>new Date(ms+8*3600000).toISOString(),day=ms=>local(ms).slice(0,10);
 const date=s=>typeof s==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(s);
 const price=x=>/^\d{1,7}(?:\.\d{1,4})?$/.test(String(x))&&Number(x)>0;
@@ -45,12 +46,29 @@ async function quote(codes,fetcher,clock){
  }catch(e){diagnostic+=' '+(e?.name||'error');}
  return {ticks,sourceOk,diagnostic};
 }
+async function holdings(u,baseDate,fetcher,clock,cache){
+ const now=clock(),today=day(now),key=new Request(u.origin+'/d5-holdings-cache/'+BUILD+'/'+baseDate+'/'+Math.floor(now/60000));
+ if(!session(now))return response({schema:1,build:BUILD,date:today,baseDate,checkedAt:now,session:false,ticks:[]});
+ const hit=await cached(cache,key);if(hit)return response(hit);
+ let codes;
+ try{
+  const r=await fetcher(HOLDINGS+'?date='+baseDate,{headers:{'cache-control':'no-cache',Accept:'application/json'},redirect:'manual',signal:AbortSignal.timeout(5000)});
+  if(!r.ok)throw Error('holdings');
+  const raw=await r.text();if(raw.length>5000)throw Error('size');const b=JSON.parse(raw);
+  if(b.schema!==1||b.date!==baseDate||!Array.isArray(b.codes)||b.codes.length>10||!b.codes.every(c=>/^\d{4}$/.test(c))||new Set(b.codes).size!==b.codes.length)throw Error('invalid holdings');
+  codes=b.codes;
+ }catch{return response({error:'verified holdings baseline unavailable'},503);}
+ const q=codes.length?await quote(codes,fetcher,clock):{ticks:[],sourceOk:true,diagnostic:'empty holdings'};
+ const body={schema:1,build:BUILD,date:today,baseDate,checkedAt:clock(),session:true,expected:codes.length,...q};
+ await save(cache,key,body,60);return response(body);
+}
 export async function handle(request,fetcher=fetch,now=undefined,cache=globalThis.caches?.default){
  const clock=now===undefined?Date.now:()=>now;now=clock();const u=new URL(request.url),today=day(now);
  if(request.method!=='GET')return response({error:'method'},405);
- if(u.pathname==='/health'&&!u.search)return response({schema:1,build:BUILD,ready:true,batchSize:BATCH});
- if(u.pathname!=='/batch'||request.headers.get('origin')!==ORIGIN)return response({error:'not found'},404);
+ if(u.pathname==='/health'&&!u.search)return response({schema:1,build:BUILD,ready:true,batchSize:BATCH,holdings:true});
+ if(!['/batch','/holdings'].includes(u.pathname)||request.headers.get('origin')!==ORIGIN)return response({error:'not found'},404);
  const baseDate=u.searchParams.get('date'),rawBatch=u.searchParams.get('batch');
+ if(u.pathname==='/holdings'){if(u.searchParams.size!==1||!date(baseDate)||baseDate>=today||Date.parse(today)-Date.parse(baseDate)>7*86400000)return response({error:'invalid holdings baseline'},400);return holdings(u,baseDate,fetcher,clock,cache);}
  if(u.searchParams.size!==2||!date(baseDate)||!/^\d{1,2}$/.test(rawBatch||'')||baseDate>=today||Date.parse(today)-Date.parse(baseDate)>7*86400000)return response({error:'invalid baseline or batch'},400);
  const batch=Number(rawBatch);
  if(!session(now))return response({schema:1,build:BUILD,date:today,baseDate,batch,checkedAt:now,session:false,ticks:[]});

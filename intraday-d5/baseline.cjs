@@ -30,7 +30,7 @@ function build({history,archive,terms,official,status}){
  const data={schema:1,available:true,date:official.date,scope:'上市四碼',formula:'D5_NATIVE_INTRADAY',batchSize:M.BATCH,officialTop10:official.ranks.map(r=>r.id.slice(3)),rows};
  assert(M.validBaseline(data),'Invalid next-session baseline');return data;
 }
-function fromFiles(root){
+function loadVerified(root){
  const read=p=>JSON.parse(fs.readFileSync(path.join(root,p),'utf8')),official=read('data/v40-d5/latest.json'),status=read('data/v40-d5/status.json'),history=read('data/v03/history.json');
  // Use the exact pinned historical quotes and append-only verified journals used by production,
  // not later edits to the rolling quote file. The rolling file supplies the ordered date window only.
@@ -53,12 +53,13 @@ function fromFiles(root){
  }
  assert(dates.every(d=>Array.isArray(verifiedDays[d])),'Pinned or journal trading session missing');
  const terms=I.mergeTerms(read('research-web/engine/research/v40-actions/terms.json'),read('research-web/engine/research/v40-integrated-validation/supplement.json'),archive);
- return build({history:{complete:true,days:verifiedDays},archive,terms,official,status});
+ return {history:{complete:true,days:verifiedDays},archive,terms,official,status,cfg:C.costs(read('research-web/engine/base.json').assumptions)[0]};
 }
+function fromFiles(root){return build(loadVerified(root));}
 if(require.main===module){
  const [root='.',out]=process.argv.slice(2);assert(out,'Output required');let r;
  try{r=fromFiles(root);console.log('D5 intraday baseline verified against official Top10:',r.date,r.rows.length,'warmup-qualified listed symbols');}
  catch(e){r={schema:1,available:false,reason:'最近正式行情未通過獨立動能基準驗證'};console.error('::warning::D5 intraday baseline withheld: '+String(e.message).slice(0,160));}
  fs.mkdirSync(path.dirname(out),{recursive:true});fs.writeFileSync(out,JSON.stringify(r)+'\n');
 }
-module.exports={build,states,fromFiles};
+module.exports={build,states,fromFiles,loadVerified};

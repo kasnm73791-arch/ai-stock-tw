@@ -12,11 +12,12 @@ test('synthetic forward and cutover: exact native E.simulate, prefix continuity,
  })));
  const db={dates,quotes,hi:dates.length-1,lo:0},act={byDate:new Map()},cfg={slip:.001,fee:.001425,tax:.003};
  const x=D.compute({db,act,names,cfg}).result,lo=dates.findIndex(d=>d>D.AFTER);
- assert.equal(x.paper.start,dates[lo]);assert(x.ranks.every(r=>r.id.startsWith('上市:')));
+ assert.equal(x.paper.start,dates[lo]);assert.equal(x.paper.replay.from,'2026-12-21');assert(x.ranks.every(r=>r.id.startsWith('上市:')));
  const listed={...db,quotes:quotes.map(q=>new Map([...q].filter(([id])=>id.startsWith('上市:'))))},sig=E.scan(listed,act),z=E.simulate(listed,act,sig,lo,db.hi,5,cfg,'D');
  const trace=L.simulate(listed,act,sig,lo,db.hi,5,cfg,'D'),{allOrders,...native}=trace;assert.deepEqual(native,z);assert(allOrders.length>=z.orders.length);assert.equal(x.lotPaper.daily.length,z.curve.length);assert.equal(x.paper.pnl,z.pnl);assert.equal(x.paper.open,z.open);assert.equal(x.paper.trades,z.trades);assert.deepEqual(x.paper.curve.map(q=>q.equity),z.curve.map(q=>q.eq));
  const hi=lo-1,short={...db,hi,dates:dates.slice(0,hi+1),quotes:quotes.slice(0,hi+1)};
  const prefix=D.compute({db:short,act,names,cfg}).result;assert.equal(prefix.paper.start,null);assert.equal(prefix.paper.pnl,0);assert.equal(prefix.paper.orders.length,0);
+ const mid=lo+3,partial=D.compute({db:{...db,hi:mid,dates:dates.slice(0,mid+1),quotes:quotes.slice(0,mid+1)},act,names,cfg}).result;assert.deepEqual(partial.lotPaper.daily,x.lotPaper.daily.slice(0,4));
 });
 const L=require('./v40-d5-lot.cjs');
 test('one lot per native entry, no capital cap, no contributions counted as profit, sale and re-entry reuse cash',()=>{
@@ -35,3 +36,4 @@ test('dividend marked once as claim, settlement is not a new profit',()=>{
  const p=L.replay({db:{dates,quotes},act:{byDate:new Map([[dates[1],new Map([[id,e]])]])},names:new Map(),cfg:{fee:0,tax:0,slip:0},start:0,hi:2,orders:[{id,date:dates[0],qty:10,price:100,reason:'買進'}],after:D.AFTER});
  assert.deepEqual(p.daily.map(x=>x.pnl),[0,0,0]);assert.equal(p.daily[1].receivable,5000);assert.equal(p.daily[2].cash,5000);assert.equal(p.daily[2].receivable,0);
 });
+
