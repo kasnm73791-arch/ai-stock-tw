@@ -82,3 +82,30 @@ test('forward-only Top20 retention: prior trades and ledgers exact, rank 11 held
  const protectedResult=simulate(R.simulate,12,crash);
  assert(protectedResult.allOrders.some(o=>o.id===ids[1]&&o.reason==='組合保護'),'buffer cannot override portfolio protection');
 });
+
+test('D5 volume/price effective close: profit lock next open only, no same-open rebuy, blocked sale stays pending, sealed prior unchanged',()=>{
+ const R=require('./v40-d5-retention.cjs'),id='上市:1234',dates=['2026-12-23','2026-12-24','2026-12-28','2026-12-29','2026-12-30','2026-12-31','2027-01-04','2027-01-05'];
+ const prices=[[100,100],[100,102],[102,109],[109,115],[115,115],[115,115],[114,114],[114,114]];
+ const quotes=prices.map(([o,c],i)=>new Map([[id,[i,o,Math.max(o,c),Math.min(o,c),c,1e6]]]));
+ const act={byDate:new Map()},cfg={slip:0,fee:0,tax:0};
+ const signals=dates.map((d,i)=>{const pick={id,p:prices[i][1],mom:.12,vol:.01,atr:2};return {breadth:.8,scale:1,picks:[pick],watch20:[pick],features:new Map([[id,{ret:0,vr:1.5}]])};});
+ const sim=(hi=7,q=quotes,sg=signals)=>R.simulate({dates,quotes:q},act,sg,1,hi,5,cfg,'D');
+ const pre=sim(4),last=sim(5),full=sim();
+ assert.equal(pre.distributionSignals.length,0);assert.equal(pre.positions[0].pending,null);assert.equal(last.positions[0].pending,'量價背離');
+ assert.deepEqual(last.allOrders,pre.allOrders);assert.deepEqual(full.curve.slice(0,last.curve.length),last.curve);assert.deepEqual(full.allOrders.filter(o=>o.date<=dates[5]),last.allOrders);
+ assert.deepEqual(last.distributionSignals.map(x=>x.date),['2026-12-31']);
+ assert.equal(full.allOrders.filter(o=>o.reason==='量價背離').length,1);assert.equal(full.allOrders.find(o=>o.reason==='量價背離').date,'2027-01-04');assert(!full.allOrders.some(o=>o.date==='2027-01-04'&&o.reason==='買進'));
+ const down=quotes.map((q,i)=>i===6?new Map([[id,[i,103,103,103,103,1e6]]]):q);
+ const blocked=sim(6,down);assert.equal(blocked.positions[0].pending,'量價背離');assert(!blocked.allOrders.some(o=>o.reason==='量價背離'));assert.equal(sim(7,down).allOrders.find(o=>o.reason==='量價背離').date,'2027-01-05');
+ for(const feature of [{ret:.00501,vr:1.5},{ret:0,vr:1.499},{ret:0,vr:null}]){
+  const sg=signals.map((s,i)=>i===5?{...s,features:new Map([[id,feature]])}:s);assert.equal(sim(5,quotes,sg).positions[0].pending,null);
+ }
+});
+
+test('D5 volume uses prior 20 complete sessions; current-day corporate action suppresses volume spike; rank unchanged',()=>{
+ const R=require('./v40-d5-retention.cjs'),id='上市:1234',dates=Array.from({length:125},(_,i)=>new Date(Date.UTC(2026,11,31-124+i)).toISOString().slice(0,10));
+ const quotes=dates.map((d,i)=>{let p=100+i*.1;return new Map([[id,[i,p*.997,p*1.02,p*.98,p,i===124?1500000:1000000]]]);});const db={dates,quotes};
+ const act={byDate:new Map()},a=R.scan(db,act),native=E.scan(db,act);assert.deepEqual(a.map(({features,watch20,...x})=>x),native);
+ assert.equal(a.at(-1).features.get(id).vr,1.5);assert.equal(a.at(-2).features.size,0);
+ const event={id,factor:1};const z=R.scan(db,{byDate:new Map([[dates.at(-1),new Map([[id,event]])]])});assert.equal(z.at(-1).features.get(id).vr,null);
+});
