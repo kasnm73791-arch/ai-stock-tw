@@ -53,9 +53,32 @@ test('production D1 /top and /top40 use same native snapshot, no V6.2 replay, pu
  assert.equal(snap.extras.adaptive.strategyId,'D5_NATIVE');assert.equal(snap.top,snap.extras.adaptive.answer);assert.equal(snap.replay,null);assert(snap.extras.calendar);
  await D.syncSnapshot(sql,snap);const {handle,command}=await import('./worker.mjs'),now=Date.parse(day+'T11:00:00Z');
  const env={INTERNAL_SECRET:'test',DB:{prepare(q){return {bind(...args){const z=db.prepare(q);return {first:async()=>z.get(...args),all:async()=>({results:z.all(...args)})}}}}}};
- assert.equal(await command(env.DB,'/top',now),await command(env.DB,'/top40',now));const cal=await command(env.DB,'/calendar',now);assert.match(cal,/本月損益 −250 元/);assert.match(cal,/12-28（一） 🟢 −250 元/);assert.equal(cal,await command(env.DB,'/calendar 2026-12',now));await D.verifyTop(sql,snap,'https://example.test','test',(url,opts)=>handle(new Request(url,opts),env,{now}));
+ assert.equal(await command(env.DB,'/top',now),await command(env.DB,'/top40',now));assert.equal(await command(env.DB,'/top',now),await command(env.DB,'/top20',now));const cal=await command(env.DB,'/calendar',now);assert.match(cal,/本月損益 −250 元/);assert.match(cal,/12-28（一） 🟢 −250 元/);assert.equal(cal,await command(env.DB,'/calendar 2026-12',now));await D.verifyTop(sql,snap,'https://example.test','test',(url,opts)=>handle(new Request(url,opts),env,{now}));
  let n=0;const tg=async(method,x)=>{assert.equal(method,'sendMessage');assert.match(x.text,/D組獨立版/);n++};assert.equal(await D.notifyAdaptive(sql,snap,tg,{TELEGRAM_CHAT_ID:'123'},day),true);assert.equal(await D.notifyAdaptive(sql,snap,tg,{TELEGRAM_CHAT_ID:'123'},day),false);assert.equal(n,1);
  assert.equal(db.prepare("SELECT count(*) n FROM v43_meta WHERE key='d5_native_notice'").get().n,1);
 });
 
 
+
+test('effective Top20 buffer: 11–20 only held stocks retain; protection and off-list exit win; invalid data withheld',()=>{
+ const d='2026-12-31',a=structuredClone(v);
+ a.date=a.source.actionsThrough=a.selection.date=d;a.paper.orders=[];a.lotPaper.orders=[];
+ Object.assign(a.strategy,{retentionAfter:d,entryLimit:10,retentionLimit:20,retentionLimitNext:20,rotationNext:true});
+ a.ranks=Array.from({length:10},(_,i)=>({rank:i+1,id:'上市:'+String(1300+i),name:'候選'+i,price:100,momentum:.1,weight:.02}));
+ a.watch20=[...a.ranks.map(({weight,...r})=>r),...Array.from({length:10},(_,i)=>({rank:i+11,id:'上市:'+String(1210+i),name:'緩衝'+i,price:100,momentum:.09}))];
+ const r=(id,nextExit=null,pending=null)=>({id:'上市:'+id,nextExit,pending,name:'測試'+id});
+ a.paper.positions=[r('1210'),r('1211','待退出','待退出'),r('1299','換股')];
+ a.lotPaper.positions=a.paper.positions.map(({id,name,pending})=>({id,name,pending,qty:1000}));
+ const status={...st,date:d,requested:d};
+ const out=D5.build(a,status,d,d);
+ assert.equal(out.fresh,true);assert.match(out.answer,/11\. 1210 緩衝0｜續抱/);assert.match(out.answer,/12\. 1211 緩衝1｜賣出訊號（待退出）/);
+ assert.match(out.answer,/13\. 1212 緩衝2｜觀察，不新買/);assert.match(out.answer,/1299 測試1299（換股）/);
+ assert.doesNotMatch(out.answer.split('\n').find(l=>l.includes('買進候選：')),/121[0-9]/);
+ assert.match(out.answer,/前20名續抱緩衝；新進場限前10名/);
+ for(const invalid of [{...a,watch20:undefined},{...a,watch20:[...a.watch20.slice(0,10),{...a.watch20[10],id:a.watch20[0].id}]},{...a,paper:{...a.paper,positions:[r('1210','換股')]}},{...a,strategy:{...a.strategy,retentionLimitNext:10}}]){
+  const x=D5.build(invalid,status,d,d);assert.equal(x.fresh,false);assert.doesNotMatch(x.answer,/買進候選：|賣出訊號：/);
+ }
+ const cool=structuredClone(a);Object.assign(cool.strategy,{nextRisk:0,locked:true});cool.ranks.forEach(q=>q.weight=0);cool.paper.positions=cool.paper.positions.map(q=>({...q,nextExit:q.pending||'組合保護'}));
+ const protection=D5.build(cool,status,d,d);assert.equal(protection.fresh,true);assert.match(protection.answer,/11\. 1210 緩衝0｜賣出訊號（組合保護）/);assert.match(protection.answer,/買進候選：無/);
+ const x=D5.build({...a,lotPaper:{...a.lotPaper,paperOnly:false}},status,d,d);assert.equal(x.fresh,false);assert.match(x.answer,/暫停買賣訊號/);
+});
