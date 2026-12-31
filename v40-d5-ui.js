@@ -28,7 +28,7 @@ function liveRankAdvice(code,baseDate){
 function notifyLiveAdvice(){if(typeof window!=='undefined')window.D5RefreshLiveAdvice?.();}
 function withholdRankAdvice(){
  formalRankAdvice=null;notifyLiveAdvice();
- for(const cell of $('ranks').querySelectorAll('tbody td:last-child')){cell.textContent='待確認';cell.className='advice-wait';}
+ for(const cell of $('ranks').querySelectorAll('tbody td[data-rank-advice]')){cell.textContent='待確認';cell.className='advice-wait';}
  $('rankExits').textContent='榜外賣出訊號：資料待確認';
 }
 function renderRankAdvice(v,st){
@@ -37,16 +37,16 @@ function renderRankAdvice(v,st){
  // Preserve the formal price/date as a separate reference; the quote layer
  // may update only this cell, never the order, momentum or advice columns.
  const tableNode=$('ranks');tableNode.replaceChildren();
- const head=el('thead'),heading=el('tr');for(const label of ['股票','股價／收盤','動能','買賣建議'])heading.append(el('th',label));head.append(heading);tableNode.append(head);
+ const head=el('thead'),heading=el('tr');for(const label of ['股票','股價／收盤','買賣建議','動能'])heading.append(el('th',label));head.append(heading);tableNode.append(head);
  const body=el('tbody');
  for(const [i,r] of v.ranks.entries()){
   const row=el('tr'),price=el('td',r.price.toFixed(2)),advice=el('td',a.rows[i].label);
-  Object.assign(price.dataset,{quoteCode:r.id.slice(3),quoteDate:v.date,quotePrice:String(r.price)});
+  Object.assign(price.dataset,{quoteCode:r.id.slice(3),quoteDate:v.date,quotePrice:String(r.price)});advice.dataset.rankAdvice='true';
   price.append(el('span',v.date+' 正式收盤','quote-time'));
-  row.append(el('td',r.rank+'．'+r.id.slice(3)+' '+r.name),price,el('td',pct(r.momentum)),advice);body.append(row);
+  row.append(el('td',r.rank+'．'+r.id.slice(3)+' '+r.name),price,advice,el('td',pct(r.momentum)));body.append(row);
  }
  tableNode.append(body);if(typeof window!=='undefined')window.D5RefreshFormalPrices?.();
- for(const cell of $('ranks').querySelectorAll('tbody td:last-child'))cell.className=cell.textContent==='買進候選'?'advice-buy':cell.textContent==='賣出'?'advice-sell':cell.textContent==='續抱'?'advice-hold':'advice-wait';
+ for(const cell of $('ranks').querySelectorAll('tbody td[data-rank-advice]'))cell.className=cell.textContent==='買進候選'?'advice-buy':cell.textContent==='賣出'?'advice-sell':cell.textContent==='續抱'?'advice-hold':'advice-wait';
  $('rankExits').textContent='榜外賣出訊號：'+(!a.ok?'資料待確認':a.exits.map(x=>x.id.slice(3)+' '+x.name+'（'+x.reason+'）').join('、')||'無');
 }
 function render(v,st){

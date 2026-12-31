@@ -72,11 +72,11 @@
   note.textContent=official&&extra.length?official.date+'｜'+extra.length+' 檔｜未持股僅觀察；12/31盤後起持股前20名可續抱，風控與正式換股日優先。':'延伸排行尚未驗證，保留上方正式前十名。';
   if(table.hidden)return;
   const hd=document.createElement('thead'),tr=document.createElement('tr');
-  for(const x of ['股票','股價／收盤','動能','買賣建議'])tr.append(cell('th',x));hd.append(tr);table.append(hd);
+  for(const x of ['股票','股價／收盤','買賣建議','動能'])tr.append(cell('th',x));hd.append(tr);table.append(hd);
   const body=document.createElement('tbody');
   for(const r of extra){const code=r.id.slice(3),advice=cell('td',adviceFor(code)),row=document.createElement('tr');advice.dataset.code=code;advice.className=adviceClass(advice.textContent);
    const price=cell('td',r.price.toFixed(2));Object.assign(price.dataset,{quoteCode:code,quoteDate:official.date,quotePrice:String(r.price)});annotate(price,official.date+' 正式收盤');
-   row.append(cell('td',r.rank+'．'+code+' '+r.name),price,cell('td',percent(r.momentum)),advice);body.append(row);}
+   row.append(cell('td',r.rank+'．'+code+' '+r.name),price,advice,cell('td',percent(r.momentum)));body.append(row);}
   table.append(body);paintFormalPrices();
  }
  function annotate(el,txt){const e=cell('span',txt);e.className='quote-time';el.append(e);}
@@ -86,7 +86,7 @@
   switchRank(now);paintFormalPrices(now);if(!official)return {recent:0,total:0,delayed:0,momentum:0};
   const closed=M.postClose(now),todayOfficial=official.date===M.day(now);
   const hd=document.createElement('thead'),tr=document.createElement('tr');
-  for(const x of ['股票',todayOfficial?'正式收盤':closed?'今日最後有效價／漲跌':'盤中價／漲跌',todayOfficial?'正式動能':'動能暫估','買賣建議'])tr.append(cell('th',x));hd.append(tr);table.append(hd);
+  for(const x of ['股票',todayOfficial?'正式收盤':closed?'今日最後有效價／漲跌':'盤中價／漲跌','買賣建議',todayOfficial?'正式動能':'動能暫估'])tr.append(cell('th',x));hd.append(tr);table.append(hd);
   const body=document.createElement('tbody'),features=new Map((base?.rows??[]).map(f=>[f[0],f]));let recent=0,delayed=0,momentum=0;
   for(const r of watch){
    const code=r.id.slice(3),f=features.get(code),t=ticks.get(code),fresh=!closed&&t&&confirmed.has(code)&&now-M.observed(t)<=M.MAX_AGE;
@@ -103,7 +103,7 @@
     if(validMomentum){momentum++;if(closed)annotate(mom,'最後有效暫估 '+fmtTime(t.at));}else annotate(mom,'上次正式動能 '+percent(r.momentum));
    }
    advice.className=adviceClass(advice.textContent);advice.dataset.code=code;
-   const stock=cell('td',r.rank+'．'+code+' '+r.name);if(r.rank>10)annotate(stock,'續抱緩衝');row.append(stock,price,mom,advice);body.append(row);
+   const stock=cell('td',r.rank+'．'+code+' '+r.name);if(r.rank>10)annotate(stock,'續抱緩衝');row.append(stock,price,advice,mom);body.append(row);
   }
   table.append(body);return {recent,total:watch.length,delayed,momentum};
  }
