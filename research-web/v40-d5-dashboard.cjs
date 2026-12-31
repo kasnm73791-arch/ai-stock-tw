@@ -1,5 +1,5 @@
 'use strict';
-// Production D5-only adapter; forward-only Top20 retention, pinned engine unchanged.
+// Production D5-only adapter; forward-only Top20 and volume-price protection; pinned engine unchanged.
 const fs=require('node:fs'),path=require('node:path'),assert=require('node:assert/strict');
 const E=require('./engine/research/v44-regime-review/engine.cjs');
 const L=require('./v40-d5-lot.cjs'),R=require('./v40-d5-retention.cjs');
@@ -39,7 +39,11 @@ function compute({db:all,act,names,cfg,after=AFTER}){
  const lotPaper=L.replay({db,act,names,cfg,start:authorized?start:-1,hi,orders:sim?.allOrders??[],after,ranks:rows});
  if(after===AFTER){const replay={from:'2026-12-21',through:REPLAY_THROUGH,rebasedOn:'2026-12-31',previousAuthorizedAfter:LEGACY_AFTER,paperOnly:true};paper.replay=replay;lotPaper.replay=replay;}
  const result={version:'4.0',strategyId:'D5_NATIVE',date,complete:true,paperOnly:true,source:{quotes:db.quotes[hi].size,eligible:scan.total,actionsThrough:date},selection:{version:'4.0',group:'D',scope:'上市',date,horizon:5,mode:'independent'},strategy:{group:'D',horizon:5,breadth:scan.breadth,cap:cap(scan.breadth),nextRisk:risk.risk,rotationNext:rotation,cooldownRemaining:risk.cooldownRemaining,drawdown:risk.drawdown,locked:risk.risk===0},ranks:rows,rankChanges:{previousDate:dates[hi-1],added,removed},paper,lotPaper,historical:HISTORICAL};
- if(after===AFTER){Object.assign(result.strategy,{retentionAfter:R.EFFECTIVE_AFTER,entryLimit:R.ENTRY_LIMIT,retentionLimit:R.RETENTION_LIMIT,retentionLimitNext:limit});result.watch20=scan.watch20.map((x,i)=>({rank:i+1,id:x.id,name:idName(names,x.id),price:x.p,momentum:x.mom}));assert.deepEqual(result.watch20.slice(0,10),rows.map(({atr,weight,...r})=>r));}
+ if(after===AFTER){Object.assign(result.strategy,{retentionAfter:R.EFFECTIVE_AFTER,entryLimit:R.ENTRY_LIMIT,retentionLimit:R.RETENTION_LIMIT,retentionLimitNext:limit,ruleRevision:R.RULE_REVISION,distribution:{...R.DISTRIBUTION,signalFrom:R.DISTRIBUTION_FROM,enabled:date>=R.DISTRIBUTION_FROM,signals:(sim?.distributionSignals??[]).filter(x=>x.date===date)}});
+  // Reference account decides trading, one-lot remains a faithful execution/replay.
+  // Latest pending early exit is reflected in both consumers, without rewriting daily ledgers.
+  const dist=new Set(positions.filter(h=>h.pending==='量價背離').map(h=>h.id));for(const h of lotPaper.positions)if(!h.pending&&dist.has(h.id))h.pending='量價背離';
+  result.watch20=scan.watch20.map((x,i)=>({rank:i+1,id:x.id,name:idName(names,x.id),price:x.p,momentum:x.mom}));assert.deepEqual(result.watch20.slice(0,10),rows.map(({atr,weight,...r})=>r));}
  assert(paper.positions.length===paper.open);assert(paper.entries===paper.trades+paper.open);
  // Append-only EOD equity and ranks record; no next-session price or signal used.
  const records={};for(let i=Math.max(1,dates.findIndex(d=>d>=(after===AFTER?'2026-12-21':'2026-12-24')));i<=hi;i++){
@@ -61,7 +65,7 @@ function generate({root,db,act,names,cfg,write}){
   }
   for(const [d,r] of Object.entries(lotRecords))if(!fs.existsSync(path.join(ldir,d+'.json')))write(path.join(ldir,d+'.json'),r);
   for(const [d,r] of Object.entries(records))if(!fs.existsSync(path.join(jdir,d+'.json')))write(path.join(jdir,d+'.json'),r);
-  write(path.join(out,'latest.json'),result);write(path.join(out,'status.json'),{version:'4.0',strategyId:'D5_NATIVE',ok:true,date,requested:date});
+  write(path.join(out,'latest.json'),result);write(path.join(out,'status.json'),{version:'4.0',strategyId:'D5_NATIVE',ok:true,date,requested:date,ruleRevision:R.RULE_REVISION});
   console.log('V4.0 D5 native verified',date,'ranks',result.ranks.length,'paper sessions',result.paper.curve.length);return result;
  }catch(e){write(path.join(out,'status.json'),{version:'4.0',strategyId:'D5_NATIVE',ok:false,requested:date,reason:String(e.message).slice(0,240)});console.error('D5 withheld',e.message);return null;}
 }
