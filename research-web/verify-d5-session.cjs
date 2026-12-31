@@ -3,6 +3,7 @@ const fs=require('node:fs'),assert=require('node:assert/strict'),read=p=>JSON.pa
 const day=Object.keys(read('data/v03/history.json').days).sort().at(-1),s=read('data/v40-d5/status.json'),v=read('data/v40-d5/latest.json');
 if(process.env.EXPECTED_SESSION)assert.equal(day,process.env.EXPECTED_SESSION);
 assert.equal(s.ok,true,s.reason);assert.equal(s.date,day);assert.equal(s.requested,day);
+const R=require('./v40-d5-retention.cjs');if(day>=R.DISTRIBUTION_FROM){assert.equal(s.ruleRevision,R.RULE_REVISION);assert.equal(v.strategy.ruleRevision,R.RULE_REVISION);assert.equal(v.strategy.distribution.enabled,true);assert.equal(v.strategy.distribution.signalFrom,R.DISTRIBUTION_FROM);for(const z of v.strategy.distribution.signals){assert.equal(z.date,day);assert(v.paper.positions.some(h=>h.id===z.id&&h.pending==='量價背離'));}}
 assert.equal(v.date,day);assert.equal(v.version,'4.0');assert.equal(v.strategyId,'D5_NATIVE');assert.equal(v.complete,true);assert.equal(v.paperOnly,true);assert.equal(v.source.actionsThrough,day);
 assert(v.ranks.length<=10&&v.ranks.every(r=>/^上市:\d{4}$/.test(r.id)));
 assert.equal(read('data/v40-d5/journal/'+day+'.json').date,day);
