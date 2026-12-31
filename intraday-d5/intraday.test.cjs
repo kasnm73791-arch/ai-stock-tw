@@ -42,7 +42,7 @@ test('worker restricts quote symbols to verified baseline batch and refuses arbi
  assert.equal((await handle(req,fetcher,Date.parse(day+'T14:00:00+08:00'),null)).status,200);
 });
 test('separate UI and foreground minute polling; formal rank unchanged',()=>{
- const html=fs.readFileSync('v40-d5.html','utf8'),ui=fs.readFileSync('intraday-d5/ui.js','utf8');assert.match(html,/id="intradayD5Rank"/);assert.match(html,/id="ranks"/);assert.match(ui,/setInterval\(refresh,60000\)/);assert.match(ui,/正式前20名/);assert.match(ui,/top20/);
+ const html=fs.readFileSync('v40-d5.html','utf8'),ui=fs.readFileSync('intraday-d5/ui.js','utf8');assert.match(html,/id="intradayD5Rank"/);assert.match(html,/id="ranks"/);assert.match(ui,/setInterval\(refresh,60000\)/);assert.match(ui,/正式前20名/);assert.match(ui,/top20/);assert.match(ui,/D5RefreshFormalPrices/);const formal=fs.readFileSync('v40-d5-ui.js','utf8');assert.match(formal,/quoteCode:r.id.slice\(3\)/);assert.match(formal,/股價／收盤/);
 });
 test('official holdings endpoint uses published dynamic positions, rejects arbitrary symbols',async()=>{
  const {handle}=await import('./worker.mjs'),origin='https://kasnm73791-arch.github.io',baseDate='2026-12-30',url='https://example.workers.dev/holdings?date='+baseDate;
@@ -96,10 +96,11 @@ test('official Top20 keeps all twenty and same order, extra ranks never become b
   replaceChildren(){this.children=[]}
   setAttribute(k,v){this.attrs[k]=v}
   addEventListener(k,fn){this.events[k]=fn}
-  querySelectorAll(){const all=[];const visit=n=>{if(n.dataset?.code)all.push(n);for(const c of n.children??[])visit(c)};for(const c of this.children)visit(c);return all;}
+  querySelectorAll(selector){const all=[],key=selector.includes('data-quote-code')?'quoteCode':'code';const visit=n=>{if(n.dataset?.[key])all.push(n);for(const c of n.children??[])visit(c)};for(const c of this.children)visit(c);return all;}
  }
  const nodes=new Map(),$=id=>{if(!nodes.has(id))nodes.set(id,new Node());return nodes.get(id);};
  $('ranks').textContent='正式榜單不改動';
+ const topPrice=new Node();topPrice.dataset={quoteCode:'1000',quoteDate:'2026-12-30',quotePrice:'100'};$('ranks').append(topPrice);const mismatched=new Node();mismatched.dataset={quoteCode:'1001',quoteDate:'2026-12-29',quotePrice:'100'};$('ranks').append(mismatched);
  const document={hidden:false,getElementById:$,createElement:()=>new Node(),addEventListener(){}},window={D5LiveModel:M,localStorage:{getItem:k=>saved.get(k),setItem:(k,v)=>saved.set(k,v)},liveRankAdvice:(code,date)=>date==='2026-12-30'&&code==='1000'?'續抱':'等待'};
  const b={schema:1,date:'2026-12-30',available:true,scope:'上市四碼',formula:'D5_NATIVE_INTRADAY',batchSize:40,officialTop10:Array.from({length:10},(_,i)=>String(1000+i)),officialTop20:Array.from({length:20},(_,i)=>({rank:i+1,code:String(1000+i),name:'公司'+i,price:100,momentum:.2})),rows:Array.from({length:500},(_,i)=>[String(1000+i),'公司'+i,100,90,5900,.15,950000000])};
  const endpoint='https://ai-stock-intraday-d5.example.workers.dev/batch';
@@ -120,25 +121,26 @@ test('official Top20 keeps all twenty and same order, extra ranks never become b
  assert.match($('intradayD5Status').textContent,/3\/20/);
  const rows=()=>$('intradayD5Table').children[1]?.children??[];
  assert.equal(rows().length,20);assert.match(rows()[0].children[0].textContent,/1000/);assert.equal(rows()[0].children[3].textContent,'續抱');assert.equal(rows()[0].children[1].textContent,'105.00');assert.equal(rows()[9].children[1].textContent,'—');assert.equal(rows()[19].children[1].textContent,'115.00');assert.equal(rows()[19].children[3].textContent,'觀察');assert.equal($('watch20Official').children[1].children.length,10);
+ assert.equal(topPrice.textContent,'105.00');assert.match(topPrice.children[0].textContent,/盤中成交/);assert.match(topPrice.children[1].textContent,/2026-12-30 正式收盤 100.00/);assert.equal(mismatched.textContent,'100.00');assert.match(mismatched.children[0].textContent,/2026-12-29 正式收盤/);assert.equal($('watch20Official').children[1].children[9].children[1].textContent,'115.00');assert.match($('formalD5QuoteStatus').textContent,/3\/20/);
  $('rankOfficialTab').events.click();assert.equal($('officialD5Rank').hidden,false);assert.equal($('ranks').textContent,'正式榜單不改動');
  $('rankLiveTab').events.click();
  // Wait for any immediate click-triggered request before the next scheduled query.
  for(let i=0;i<10;i++)await new Promise(r=>setImmediate(r));
- round=1;clock+=60000;await interval();assert.equal(rows().length,20);assert.match(rows()[0].children[0].textContent,/1000/);assert.equal(rows()[0].children[1].textContent,'110.00');
+ round=1;clock+=60000;await interval();assert.equal(rows().length,20);assert.match(rows()[0].children[0].textContent,/1000/);assert.equal(rows()[0].children[1].textContent,'110.00');assert.equal(topPrice.textContent,'110.00');
  round=2;clock+=60000;await interval();assert.equal($('intradayD5Table').hidden,false);assert.equal(rows().length,20);assert.match($('intradayD5Status').textContent,/0\/20/);assert.equal(rows()[0].children[1].textContent,'110.00');assert.match(rows()[0].children[1].children[0].textContent,/未更新/);assert.equal(rows()[0].children[2].textContent,'—');round=3;clock+=60000;await interval();assert.match($('intradayD5Status').textContent,/3\/20/);assert.equal(rows().length,20);
  clock=Date.parse(day+'T14:00:00+08:00');await interval();assert.equal($('rankLiveTab').attrs['aria-pressed'],'true');assert.equal($('intradayD5Rank').hidden,false);
  assert.equal(rows()[0].children[1].textContent,'111.00');assert.match(rows()[0].children[1].children[0].textContent,/最後有效成交.*13:30:00/);assert.equal(rows()[1].children[1].textContent,'105.00');assert.equal(rows()[4].children[1].textContent,'100.00');assert.match(rows()[4].children[1].children[0].textContent,/未取得今日成交.*上次正式收盤/);
- assert.match($('intradayD5Status').textContent,/非正式收盤價/);assert(saved.size>0);
+ assert.match($('intradayD5Status').textContent,/非正式收盤價/);assert.equal(topPrice.textContent,'111.00');assert.match(topPrice.children[0].textContent,/今日最後有效 13:30:00/);assert.match(topPrice.children[1].textContent,/2026-12-30 正式收盤 100.00/);assert.match($('formalD5QuoteStatus').textContent,/非正式收盤價/);assert(saved.size>0);
  // Reload on a fresh page after close. Even if the upstream is unavailable,
  // previously verified public quotes survive, without calling them live.
  const freshNodes=new Map(),fresh$=id=>{if(!freshNodes.has(id))freshNodes.set(id,new Node());return freshNodes.get(id);};
- const ctx2=vm.createContext({window,document:{...document,getElementById:fresh$},Date:Clock,fetch:async url=>url.includes('/top20?')?new Response('',{status:503}):fetcher(url),AbortSignal,setInterval(){}});
+ const ctx2=vm.createContext({window:{...window},document:{...document,getElementById:fresh$},Date:Clock,fetch:async url=>url.includes('/top20?')?new Response('',{status:503}):fetcher(url),AbortSignal,setInterval(){}});
  vm.runInContext(fs.readFileSync('intraday-d5/ui.js','utf8'),ctx2);
  for(let i=0;i<100&&!fresh$('intradayD5Status').textContent.includes('暫未完整');i++)await new Promise(r=>setImmediate(r));
  assert.equal(fresh$('intradayD5Table').children[1].children[0].children[1].textContent,'111.00');
  assert.match(fresh$('intradayD5Status').textContent,/保留今日已核對成交/);
  // A newly verified official snapshot supersedes the display and previous-day cache.
- officialDate=day;await interval();assert.equal($('rankOfficialTab').attrs['aria-pressed'],'true');assert.equal($('intradayD5Rank').hidden,true);assert.equal($('watch20Official').children[1].children.length,10);
+ officialDate=day;await interval();assert.equal($('rankOfficialTab').attrs['aria-pressed'],'true');assert.equal($('intradayD5Rank').hidden,true);assert.equal($('watch20Official').children[1].children.length,10);assert.equal(topPrice.textContent,'100.00');topPrice.dataset.quoteDate=day;topPrice.dataset.quotePrice='112';window.D5RefreshFormalPrices();assert.equal(topPrice.textContent,'112.00');assert.match(topPrice.children[0].textContent,/2026-12-31 正式收盤/);assert.equal($('watch20Official').children[1].children[9].children[1].textContent,'112.00');
  $('rankLiveTab').events.click();assert.equal(rows()[0].children[1].textContent,'112.00');assert.match(rows()[0].children[1].children[0].textContent,/正式收盤/);
  assert.equal($('ranks').textContent,'正式榜單不改動');
 });

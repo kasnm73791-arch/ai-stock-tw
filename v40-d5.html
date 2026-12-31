@@ -66,7 +66,7 @@
 <section class="panel" id="rankPanel"><h2>上市動能前20名</h2>
 <div class="calendar-mode rank-mode" aria-label="動能排行模式"><button type="button" id="rankLiveTab" aria-controls="intradayD5Rank" aria-pressed="false">盤中即時</button><button type="button" id="rankOfficialTab" aria-controls="officialD5Rank" aria-pressed="true">正式盤後</button></div>
 <div id="intradayD5Rank" hidden><p id="intradayD5Status" role="status" aria-live="polite">等待最近正式盤後前20名及盤中行情</p><div class="scroll"><table id="intradayD5Table" hidden></table></div><p id="intradayD5Empty" class="note">等待正式名單；行情缺報時保留名單及最近已驗證價格。</p><p class="note">追蹤最近正式盤後前20名，保留原順位。第1～10名為正式策略候選，第11～20名為續抱緩衝區（未持股僅觀察）。交易時段每分鐘查詢成交價及可核對的 D5 動能暫估；收盤後保留當日最後有效成交及時間，待正式收盤更新後自動切換。缺報標示上次正式收盤日期，不把昨收當今日行情。買賣建議以已驗證正式盤後判斷為準，盤中不觸發換股。</p></div>
-<div id="officialD5Rank"><p id="rankNote"></p><div class="scroll"><table id="ranks"></table></div><p id="changes"></p><h3>第11～20名｜續抱緩衝</h3><p id="watch20Note" class="note">等待已驗證延伸排行</p><div class="scroll"><table id="watch20Official" hidden></table></div><p class="note">每日盤後更新；買進候選須待原策略換股日開盤確認，不自動下單。</p></div>
+<div id="officialD5Rank"><p id="rankNote"></p><p id="formalD5QuoteStatus" class="note" role="status" aria-live="polite">正在核對今日股價</p><div class="scroll"><table id="ranks"></table></div><p id="changes"></p><h3>第11～20名｜續抱緩衝</h3><p id="watch20Note" class="note">等待已驗證延伸排行</p><div class="scroll"><table id="watch20Official" hidden></table></div><p class="note">每日盤後更新；買進候選須待原策略換股日開盤確認，不自動下單。</p></div>
 <p id="rankExits" aria-live="polite"></p></section>
 <section class="panel" id="lot-calendar" aria-labelledby="calTitle"><h2 id="calTitle">每張制｜損益日曆</h2>
 <h3>正式切換後帳戶（獨立統計）</h3><p id="lotNote">等待已驗證成交資料。</p><div class="grid" id="lotStats"></div>
@@ -81,7 +81,7 @@
 <h3>最近有效日成交</h3><div class="scroll"><table id="lotOrders"></table></div></section>
 <section class="panel" id="native-paper"><details><summary>原D組比例配置參考帳戶（100萬元）</summary><p id="paperNote"></p><div class="grid" id="paper"></div><div class="scroll"><table id="curve"></table></div><h3>原策略模擬持股</h3><div class="scroll"><table id="positions"></table></div><h3>原策略最近成交</h3><div class="scroll"><table id="orders"></table></div></details></section>
 <section class="panel"><h2>原版兩年回測｜每次一張</h2><p id="backtestNote">等待已核對歷史回測資料…</p><div class="grid" id="backtestStats"></div><div class="scroll"><table id="backtestPeriods"></table></div><p id="backtestWarnings" class="note"></p><p class="note">沿用原D組100萬元參考帳戶的成交時機，改為每次買1,000股。歷史結果與正式切換後帳戶分開；前後兩段為連續組合，回撤用扣除投入的時間加權淨值計算。不是原配置績效，也不保證未來績效。</p><details><summary>原100萬元配置歷史回測（對照）</summary><div class="grid" id="historic"></div><p class="note">2024/12/24～2026/12/24，100萬元起始。<a href="./v62-archive.html">查看已封存 V6.2</a></p></details></section>
-</main><script src="./v40-d5-ui.js?v=20261231-d5-top20-retain"></script><script src="./intraday-d5/model.js?v=4"></script><script src="./intraday-d5/ui.js?v=7"></script></body></html>
+</main><script src="./v40-d5-ui.js?v=20261231-d5-top20-quotes"></script><script src="./intraday-d5/model.js?v=4"></script><script src="./intraday-d5/ui.js?v=8"></script></body></html>
 
 
 

@@ -34,7 +34,18 @@ function withholdRankAdvice(){
 function renderRankAdvice(v,st){
  const a=rankAdvice(v,st);
  formalRankAdvice={ok:a.ok,date:v.date,labels:new Map([...a.holdings,...a.rows].map(x=>[x.id,x.label]))};notifyLiveAdvice();
- table('ranks',['股票','收盤','動能','買賣建議'],v.ranks.map((r,i)=>[r.rank+'．'+r.id.slice(3)+' '+r.name,r.price.toFixed(2),pct(r.momentum),a.rows[i].label]));
+ // Preserve the formal price/date as a separate reference; the quote layer
+ // may update only this cell, never the order, momentum or advice columns.
+ const tableNode=$('ranks');tableNode.replaceChildren();
+ const head=el('thead'),heading=el('tr');for(const label of ['股票','股價／收盤','動能','買賣建議'])heading.append(el('th',label));head.append(heading);tableNode.append(head);
+ const body=el('tbody');
+ for(const [i,r] of v.ranks.entries()){
+  const row=el('tr'),price=el('td',r.price.toFixed(2)),advice=el('td',a.rows[i].label);
+  Object.assign(price.dataset,{quoteCode:r.id.slice(3),quoteDate:v.date,quotePrice:String(r.price)});
+  price.append(el('span',v.date+' 正式收盤','quote-time'));
+  row.append(el('td',r.rank+'．'+r.id.slice(3)+' '+r.name),price,el('td',pct(r.momentum)),advice);body.append(row);
+ }
+ tableNode.append(body);if(typeof window!=='undefined')window.D5RefreshFormalPrices?.();
  for(const cell of $('ranks').querySelectorAll('tbody td:last-child'))cell.className=cell.textContent==='買進候選'?'advice-buy':cell.textContent==='賣出'?'advice-sell':cell.textContent==='續抱'?'advice-hold':'advice-wait';
  $('rankExits').textContent='榜外賣出訊號：'+(!a.ok?'資料待確認':a.exits.map(x=>x.id.slice(3)+' '+x.name+'（'+x.reason+'）').join('、')||'無');
 }
@@ -46,7 +57,7 @@ function render(v,st){
  lotRisk=v.strategy;renderLot(v.lotPaper,v.date);
  stats('market',[['股票廣度',pct(s.breadth)],['原生曝險上限',pct(s.cap)],['次日新倉乘數',pct(s.nextRisk)],['組合回撤',pct(s.drawdown)]]);
  $('reason').textContent=(s.locked?'原D組冷卻中，新增部位停止':s.rotationNext?'下一交易日為原策略換股檢查日':'下一交易日非換股檢查日')+'｜市場牛熊不切換策略'+(s.retentionAfter?'｜'+(s.retentionLimitNext===20?'前20續抱緩衝已生效；新進場限前10':'前20續抱緩衝自12/31盤後起；目前顯示原版有效訊號'):'');
- $('rankNote').textContent=v.date+' 正式收盤榜單｜'+(verified?'已驗證候選：':'最近有效觀察：')+v.ranks.length+' 檔｜每日盤後更新，盤中不改排名；非保證成交'+(matched&&!verified?'｜最近有效盤後建議，非今日新訊號':'');
+ $('rankNote').textContent=v.date+' 正式收盤榜單｜'+(verified?'已驗證候選：':'最近有效觀察：')+v.ranks.length+' 檔｜股價可更新；正式動能、名次及訊號僅盤後更新；非保證成交'+(matched&&!verified?'｜最近有效盤後建議，非今日新訊號':'');
  renderRankAdvice(v,st);
  const c=v.rankChanges;$('changes').textContent='對比 '+c.previousDate+'｜新進榜：'+(c.added.map(x=>x.name).join('、')||'無')+'｜移出榜：'+(c.removed.map(x=>x.name).join('、')||'無');
  $('paperNote').textContent=p.start?'開始 '+p.start+'｜截至 '+v.date+'｜'+p.curve.length+' 交易日':'自2026/12/21起依原策略重播紙上帳戶；尚無已驗證交易日。';
