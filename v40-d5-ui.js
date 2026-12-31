@@ -73,7 +73,7 @@ function acceptFixedTicks(j,now){
   fixedTemp={date:day,quotes:ticks.map(t=>t.price),intraday:true,oldest,newest,checkedAt:j.checkedAt,sources};
   return '盤中暫估 10/10｜'+sources+'｜檢查 '+taipeiTime(j.checkedAt).slice(11)+'｜最早成交 '+taipeiTime(oldest).slice(11)+'（無新成交沿用當日最近有效成交）';
  }
- return '待完整盤中報價 '+n+'/10，尚不填入今日盈虧';
+ return '待完整盤中報價 '+n+'/10｜最近檢查 '+taipeiTime(j.checkedAt).slice(11)+'，尚不填入今日盈虧';
 }
 const fixedGet=async p=>{const r=await fetch(p+'?t='+Date.now(),{cache:'no-store',signal:AbortSignal.timeout(10000)});if(!r.ok)throw Error('HTTP '+r.status);return r.json();};
 async function refreshFixed(){

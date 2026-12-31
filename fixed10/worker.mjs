@@ -1,6 +1,6 @@
 // Standalone read-only public endpoint. No bindings, account data, bot, or arbitrary symbols.
 export const codes=['7765','1477','6782','6416','2471','2033','9933','1476','4571','3029'];
-const origin='https://kasnm73791-arch.github.io';
+const origin='https://kasnm73791-arch.github.io',build='fixed10-auto3';
 const local=ms=>new Date(ms+8*3600000).toISOString();
 export function session(now){const d=new Date(now+8*3600000),m=d.getUTCHours()*60+d.getUTCMinutes();return d.getUTCDay()>=1&&d.getUTCDay()<=5&&m>=540&&m<810;}
 const positive=x=>/^\d{1,7}(?:\.\d{1,4})?$/.test(String(x))&&Number(x)>0;
@@ -39,12 +39,12 @@ export async function handle(request,fetcher=fetch,now=undefined,cache=globalThi
  const clock=now===undefined?Date.now:()=>now;now=clock();
  const u=new URL(request.url);
  if(request.method!=='GET'||u.search||!['/health','/fixed10'].includes(u.pathname))return result({error:'not found'},404);
- if(u.pathname==='/health')return result({schema:1,ready:true,codes});
+ if(u.pathname==='/health')return result({schema:1,build,ready:true,codes});
  if(request.headers.get('origin')!==origin)return result({error:'origin'},403);
  const date=local(now).slice(0,10);
- if(!session(now))return result({schema:1,date,checkedAt:now,session:false,ticks:[]});
+ if(!session(now))return result({schema:1,build,date,checkedAt:now,session:false,ticks:[]});
  // One upstream batch per minute per cache location, even with multiple clients.
- const key=new Request(u.origin+'/fixed10-cache/'+Math.floor(now/60000));
+ const key=new Request(u.origin+'/fixed10-cache/'+build+'/'+Math.floor(now/60000));
  try{const hit=await cache?.match(key);if(hit)return result(await hit.json());}catch{}
  let ticks=[],sourceOk=false,checkedAt=now,misStatus="unknown";
  try{
@@ -61,7 +61,7 @@ export async function handle(request,fetcher=fetch,now=undefined,cache=globalThi
   ticks.push(...backup.filter(Boolean));
  }
  checkedAt=clock();sourceOk=sourceOk||ticks.length>0;
- const body={schema:1,date,checkedAt,session:true,sourceOk,ticks,diagnostic:{mis:misStatus,yahoo:ticks.filter(t=>t.source==='Yahoo 延遲行情').length}};
+ const body={schema:1,build,date,checkedAt,session:true,sourceOk,ticks,diagnostic:{mis:misStatus,yahoo:ticks.filter(t=>t.source==='Yahoo 延遲行情').length}};
  try{await cache?.put(key,new Response(JSON.stringify(body),{headers:{'cache-control':'public,max-age=60','content-type':'application/json'}}));}catch{}
  return result(body);
 }

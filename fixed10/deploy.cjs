@@ -14,10 +14,10 @@ async function main(){
  const form=new FormData();form.append('metadata',new Blob([JSON.stringify({main_module:'worker.mjs',compatibility_date:'2025-12-01',bindings:[]})],{type:'application/json'}),'metadata.json');
  form.append('worker.mjs',new Blob([fs.readFileSync(path.join(__dirname,'worker.mjs'))],{type:'application/javascript+module'}),'worker.mjs');
  await api('PUT','/workers/scripts/'+name,form);await api('POST','/workers/scripts/'+name+'/subdomain',{enabled:true,previews_enabled:false});
- let ok=false;for(let i=0;i<8&&!ok;i++){try{const r=await fetch(url+'/health',{signal:AbortSignal.timeout(10000)}),j=await r.json();ok=r.ok&&j.schema===1&&j.ready&&j.codes?.length===10;}catch{}if(!ok)await new Promise(r=>setTimeout(r,3000));}
+ let ok=false;for(let i=0;i<8&&!ok;i++){try{const r=await fetch(url+'/health',{signal:AbortSignal.timeout(10000)}),j=await r.json();ok=r.ok&&j.schema===1&&j.build==='fixed10-auto3'&&j.ready&&j.codes?.length===10;}catch{}if(!ok)await new Promise(r=>setTimeout(r,3000));}
  assert(ok,'Fixed10 Worker health not verified');
  const r=await fetch(url+'/fixed10',{headers:{Origin:origin},signal:AbortSignal.timeout(25000)}),j=await r.json();
- assert(r.ok&&j.schema===1&&Array.isArray(j.ticks)&&r.headers.get('access-control-allow-origin')===origin,'Fixed10 quote route not verified');
+ assert(r.ok&&j.schema===1&&j.build==='fixed10-auto3'&&Array.isArray(j.ticks)&&r.headers.get('access-control-allow-origin')===origin,'Fixed10 quote route not verified');
  console.log('Fixed10 quote endpoint verified; session='+j.session+', valid ticks='+j.ticks.length+'/10, source='+j.sourceOk+', diagnostic='+JSON.stringify(j.diagnostic||{}));
  fs.writeFileSync(out,JSON.stringify({schema:1,url:url+'/fixed10'})+'\n');
 }
