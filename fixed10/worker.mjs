@@ -18,7 +18,8 @@ export function parse(body,now){
  });
 }
 function result(body,status=200){return new Response(JSON.stringify(body),{status,headers:{'content-type':'application/json','access-control-allow-origin':origin,'cache-control':'no-store','x-content-type-options':'nosniff'}});}
-export async function handle(request,fetcher=fetch,now=Date.now(),cache=globalThis.caches?.default){
+export async function handle(request,fetcher=fetch,now=undefined,cache=globalThis.caches?.default){
+ const clock=now===undefined?Date.now:()=>now;now=clock();
  const u=new URL(request.url);
  if(request.method!=='GET'||u.search||!['/health','/fixed10'].includes(u.pathname))return result({error:'not found'},404);
  if(u.pathname==='/health')return result({schema:1,ready:true,codes});
@@ -28,16 +29,16 @@ export async function handle(request,fetcher=fetch,now=Date.now(),cache=globalTh
  // One upstream batch per minute per cache location, even with multiple clients.
  const key=new Request(u.origin+'/fixed10-cache/'+Math.floor(now/60000));
  try{const hit=await cache?.match(key);if(hit)return result(await hit.json());}catch{}
- let ticks=[],sourceOk=false;
+ let ticks=[],sourceOk=false,checkedAt=now;
  try{
   const url='https://mis.twse.com.tw/stock/api/getStockInfo.jsp?ex_ch='+codes.map(c=>'tse_'+c+'.tw').join('%7C')+'&json=1&delay=0';
   const r=await fetcher(url,{redirect:'error',headers:{Accept:'application/json'},signal:AbortSignal.timeout(7000)});
   if(!r.ok||Number(r.headers.get('content-length'))>200000)throw Error('source');
   const raw=await r.text();if(raw.length>200000)throw Error('size');
   const data=JSON.parse(raw);sourceOk=data?.rtcode==='0000'&&Array.isArray(data.msgArray);
-  ticks=parse(data,now);
+  checkedAt=clock();ticks=parse(data,checkedAt);
  }catch{}
- const body={schema:1,date,checkedAt:now,session:true,sourceOk,ticks};
+ const body={schema:1,date,checkedAt,session:true,sourceOk,ticks};
  try{await cache?.put(key,new Response(JSON.stringify(body),{headers:{'cache-control':'public,max-age=60','content-type':'application/json'}}));}catch{}
  return result(body);
 }

@@ -41,3 +41,14 @@ test('browser calculates official 12/30, appends next session, replaces provisio
  assert.throws(()=>ctx.accept(build(prior,latest('2026-12-30'))));
  assert.match(ui,/setInterval\(refreshFixed,60000\)/);assert.match(ui,/visibilitychange/);
 });
+test('browser accumulates only genuine same-day trades, rejects reference mismatch and replaces intraday with official',()=>{
+ const ui=fs.readFileSync('v40-d5-ui.js','utf8'),section=ui.slice(ui.indexOf('let lot=null'),ui.indexOf('const monthMove='));
+ const ctx=vm.createContext({tdy:()=> '2026-12-31',Date,Map,Number,JSON,Math,Error});
+ vm.runInContext(section+';globalThis.readDays=fixedDays;globalThis.accept=acceptFixedArchive;globalThis.live=acceptFixedTicks;',ctx);
+ const q=baseline.at(-1)[1],ticks=codes.map((code,i)=>({code,price:q[i]+1,previous:q[i],at}));
+ const body={schema:1,date:'2026-12-31',session:true,checkedAt:now,ticks};
+ ctx.live({...body,ticks:ticks.slice(0,9)},now);assert.equal(ctx.readDays().length,7);
+ ctx.live({...body,ticks:ticks.slice(9)},now);assert.equal(ctx.readDays().length,8);assert.equal(ctx.readDays().at(-1).intraday,true);
+ assert.throws(()=>ctx.live({...body,ticks:[{...ticks[0],previous:1}]},now));assert.equal(ctx.readDays().length,7);
+ ctx.live(body,now);ctx.accept(build([...prior,journal('2026-12-31',q)],latest('2026-12-31')));assert.equal(ctx.readDays().length,8);assert.equal(ctx.readDays().at(-1).intraday,undefined);
+});
