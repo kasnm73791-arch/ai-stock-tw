@@ -46,7 +46,7 @@ test('separate UI and foreground minute polling; formal rank unchanged',()=>{
 });
 test('official holdings endpoint uses published dynamic positions, rejects arbitrary symbols',async()=>{
  const {handle}=await import('./worker.mjs'),origin='https://kasnm73791-arch.github.io',baseDate='2026-12-30',url='https://example.workers.dev/holdings?date='+baseDate;
- const fetcher=async u=>{if(u.includes('github.io')){assert(u.includes('holdings-baseline.json'));return new Response(JSON.stringify({schema:1,date:baseDate,codes:['1234','5678']}));}assert(u.includes('tse_1234.tw')&&u.includes('tse_5678.tw'));return new Response(JSON.stringify({rtcode:'0000',msgArray:[]}));};
+ const fetcher=async u=>{if(u.includes('github.io')){assert(u.includes('holdings-baseline.json'));return new Response(JSON.stringify({schema:1,date:baseDate,codes:['1234','5678']}));}if(u.includes('finance.yahoo.com'))return new Response('',{status:503});assert(u.includes('tse_1234.tw')&&u.includes('tse_5678.tw'));return new Response(JSON.stringify({rtcode:'0000',msgArray:[]}));};
  const r=await handle(new Request(url,{headers:{Origin:origin}}),fetcher,now,null);assert.equal(r.status,200);assert.equal((await r.json()).expected,2);
  assert.equal((await handle(new Request(url+'&symbol=2330',{headers:{Origin:origin}}),fetcher,now,null)).status,400);
 });
@@ -72,8 +72,16 @@ test('missing z only preserves actual trade with unchanged same-day cumulative v
 test('a provider rate limit backs off both holdings and market batches',async()=>{
  const {handle}=await import('./worker.mjs'),origin='https://kasnm73791-arch.github.io',date='2026-12-30',url='https://example.workers.dev/holdings?date='+date;
  const mem=new Map(),cache={match:async r=>mem.get(r.url)?.clone(),put:async(r,v)=>mem.set(r.url,v.clone())};let calls=0;
- const fetcher=async u=>{if(u.includes('github.io'))return new Response(JSON.stringify({schema:1,date,codes:['1234']}));calls++;return new Response('',{status:429});};
+ const fetcher=async u=>{if(u.includes('github.io'))return new Response(JSON.stringify({schema:1,date,codes:['1234']}));if(u.includes('finance.yahoo.com'))return new Response('',{status:503});calls++;return new Response('',{status:429});};
  const headers={Origin:origin};
  const a=await (await handle(new Request(url,{headers}),fetcher,now,cache)).json();assert.equal(a.retryAfter,now+300000);assert.equal(calls,1);
  const b=await (await handle(new Request(url,{headers}),fetcher,now+60000,cache)).json();assert.equal(b.retryAfter,now+300000);assert.equal(calls,1);
+});
+test('Yahoo fallback is held-stock-only, timestamped, delayed quotes excluded from recent completeness',async()=>{
+ const {handle,parseYahoo}=await import('./worker.mjs'),origin='https://kasnm73791-arch.github.io',date='2026-12-30',url='https://example.workers.dev/holdings?date='+date;
+ const make=(code,at)=>({chart:{error:null,result:[{meta:{symbol:code+'.TW',currency:'TWD',exchangeTimezoneName:'Asia/Taipei',instrumentType:'EQUITY',regularMarketTime:at/1000,regularMarketPrice:100,chartPreviousClose:99}}]}});
+ assert.equal(parseYahoo(make('1234',now-1000),'1234',now).price,100);assert.equal(parseYahoo(make('1234',now-86400000),'1234',now),null);
+ const fetcher=async u=>{if(u.includes('github.io'))return new Response(JSON.stringify({schema:1,date,codes:['1234','5678']}));if(u.includes('twse'))return new Response(JSON.stringify({rtcode:'0000',msgArray:[]}));
+ const code=u.match(/chart\/(\d{4})\.TW/)[1];return new Response(JSON.stringify(make(code,code==='1234'?now-60000:now-600000)));};
+ const j=await (await handle(new Request(url,{headers:{Origin:origin}}),fetcher,now,null)).json();assert.equal(j.ticks[0].code,'1234');assert.equal(j.delayedTicks[0].code,'5678');assert.equal(j.backup.recent,1);assert.equal(j.backup.delayed,1);
 });

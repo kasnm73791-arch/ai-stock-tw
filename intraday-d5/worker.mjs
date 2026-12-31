@@ -69,7 +69,7 @@ export function reconcile(observations,previous,now){
 }
 export function parse(body,codes,now){return reconcile(inspect(body,codes,now).observations,[],now).ticks;}
 async function quote(codes,fetcher,clock,cache,u,stateKey){
- let diagnostic='unavailable',ticks=[],sourceOk=false,counts={requested:codes.length,returned:0},invalidCodes=[];
+ let diagnostic='unavailable',ticks=[],sourceOk=false,counts={requested:codes.length,returned:0},invalidCodes=[],references={};
  const blockKey=new Request(u.origin+'/d5-mis-backoff/'+BUILD);
  const blocked=await cached(cache,blockKey);if(blocked?.until>clock())return {ticks,sourceOk,diagnostic:'來源限流，等待恢復',counts,invalidCodes,retryAfter:blocked.until};
  try{
@@ -81,7 +81,7 @@ async function quote(codes,fetcher,clock,cache,u,stateKey){
   const raw=await r.text();if(raw.length>400000)throw Error('size');
   const j=JSON.parse(raw),now=clock();sourceOk=j?.rtcode==='0000'&&Array.isArray(j.msgArray);diagnostic+=' '+(sourceOk?'valid JSON':'invalid response');
   const parsed=inspect(j,codes,now),prior=(await cached(cache,stateKey))?.ticks??[];
-  counts=parsed.counts;const merged=reconcile(parsed.observations,Array.isArray(prior)?prior:[],now);
+  counts=parsed.counts;references=Object.fromEntries(parsed.observations.map(o=>[o.code,o.previous]));const merged=reconcile(parsed.observations,Array.isArray(prior)?prior:[],now);
   ticks=merged.ticks;invalidCodes=[...new Set([...merged.invalidCodes,...parsed.rejected])];counts.carried=merged.carried;
   // State is short lived and per date/batch. On an explicit changed-volume/missing-price
   // observation invalidate that old trade; never reset its timestamp merely on retry.
@@ -91,7 +91,34 @@ async function quote(codes,fetcher,clock,cache,u,stateKey){
    await save(cache,stateKey,{ticks:[...retain.values()]},300);
   }
  }catch(e){diagnostic+=' '+(e?.name||'error');}
- return {ticks,sourceOk,diagnostic,counts,invalidCodes};
+ return {ticks,sourceOk,diagnostic,counts,invalidCodes,references};
+}
+// Retain the previously used Yahoo delayed quote fallback for held stocks only.
+// It is never mixed into D5 OHLC/volume ranking; age and source are shown explicitly.
+export function parseYahoo(body,code,now){
+ const rows=body?.chart?.result;if(!Array.isArray(rows)||rows.length!==1||body.chart.error)return null;
+ const m=rows[0].meta,at=Number(m?.regularMarketTime)*1000,p=m?.regularMarketPrice,previous=m?.chartPreviousClose??m?.previousClose;
+ if(m?.symbol!==code+'.TW'||m.currency!=='TWD'||m.exchangeTimezoneName!=='Asia/Taipei'||m.instrumentType!=='EQUITY'||!Number.isFinite(at)||at>now+2000||!session(at)||day(at)!==day(now)||!price(p)||!price(previous))return null;
+ return {code,price:Number(p),previous:Number(previous),at,observedAt:at,kind:'delayed',source:'Yahoo 延遲行情'};
+}
+async function yahooMissing(codes,fetcher,clock,cache,u,references){
+ const key=new Request(u.origin+'/d5-yahoo-backoff/'+BUILD),prior=await cached(cache,key),ticks=[];let blocked=prior?.until>clock(),attempted=0;
+ for(let i=0;i<codes.length&&!blocked;i+=3){
+  const rows=await Promise.all(codes.slice(i,i+3).map(async code=>{
+   attempted++;
+   try{
+    const r=await fetcher('https://query1.finance.yahoo.com/v8/finance/chart/'+code+'.TW?interval=1m&range=1d',{redirect:'manual',headers:{Accept:'application/json'},signal:AbortSignal.timeout(3000)});
+    if([403,429].includes(r.status)){blocked=true;await save(cache,key,{until:clock()+300000},300);return null;}
+    if(!r.ok||Number(r.headers.get('content-length'))>200000)return null;
+    const raw=await r.text();if(raw.length>200000)return null;
+    const t=parseYahoo(JSON.parse(raw),code,clock());
+    if(!t||references?.[code]!=null&&Math.abs(t.previous-references[code])>1e-5)return null;
+    return t;
+   }catch{return null;}
+  }));
+  ticks.push(...rows.filter(Boolean));
+ }
+ return {ticks,attempted,blocked};
 }
 async function holdings(u,baseDate,fetcher,clock,cache){
  const now=clock(),today=day(now),key=new Request(u.origin+'/d5-holdings-cache/'+BUILD+'/'+baseDate+'/'+Math.floor(now/60000));
@@ -106,7 +133,11 @@ async function holdings(u,baseDate,fetcher,clock,cache){
   codes=b.codes;
  }catch{return response({error:'verified holdings baseline unavailable'},503);}
  const q=codes.length?await quote(codes,fetcher,clock,cache,u,new Request(u.origin+'/d5-state/'+BUILD+'/'+today+'/'+baseDate+'/holdings')):{ticks:[],sourceOk:true,diagnostic:'empty holdings'};
- const body={schema:1,build:BUILD,date:today,baseDate,checkedAt:clock(),session:true,expected:codes.length,...q};
+ const missing=codes.filter(c=>!q.ticks.some(t=>t.code===c)),backup=await yahooMissing(missing,fetcher,clock,cache,u,q.references);
+ const checkedAt=clock(),recent=backup.ticks.filter(t=>checkedAt-t.at<=AGE),delayedTicks=backup.ticks.filter(t=>checkedAt-t.at>AGE);
+ // Only recent same-day delayed-source prices can be used in the provisional total.
+ const body={schema:1,build:BUILD,date:today,baseDate,checkedAt,session:true,expected:codes.length,...q,ticks:[...q.ticks,...recent],delayedTicks,backup:{attempted:backup.attempted,recent:recent.length,delayed:delayedTicks.length,blocked:backup.blocked}};
+
  await save(cache,key,body,60);return response(body);
 }
 export async function handle(request,fetcher=fetch,now=undefined,cache=globalThis.caches?.default){

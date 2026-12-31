@@ -26,7 +26,7 @@ function render(v,st){
 const signed=n=>Number.isFinite(n)?(n>0?'+':n<0?'−':'')+Math.round(Math.abs(n)).toLocaleString('zh-TW'):'—';
 const tone=n=>n>0?'gain':n<0?'loss':'';
 let lot=null,backtest=null,historicalMode=false,month=tdy().slice(0,7),selected=null,followLive=true;
-let lotTemp=null,lotTicks=new Map(),lotDay='',lotBusy=false,lotNote='等待正式帳戶及報價',lotRisk=null,lotDate=null,lotLastCheck=null,lotBackoff=0;
+let lotTemp=null,lotTicks=new Map(),lotDelay=new Map(),lotDay='',lotBusy=false,lotNote='等待正式帳戶及報價',lotRisk=null,lotDate=null,lotLastCheck=null;
 const getJSON=async(p,ms=10000)=>{const r=await fetch(p,{cache:'no-store',signal:AbortSignal.timeout(ms)});if(!r.ok)throw Error('HTTP '+r.status);return r.json();};
 const observed=t=>Number.isFinite(t?.observedAt)?t.observedAt:t?.at;
 const fresh=(t,now)=>Number.isFinite(t?.at)&&Number.isFinite(observed(t))&&t.at<=now+2000&&observed(t)>=t.at-2000&&observed(t)<=now+2000&&now-observed(t)<=300000&&new Date(t.at+8*3600000).toISOString().slice(0,10)===tdy()&&new Date(observed(t)+8*3600000).toISOString().slice(0,10)===tdy();
@@ -35,30 +35,31 @@ async function refreshLot(){
  if(lotBusy||!lot||document.hidden)return;lotBusy=true;
  try{
   const day=tdy(),now=Date.now(),p=lot,asof=lotDate;lotLastCheck=now;
-  if(lotDay!==day){lotDay=day;lotTicks.clear();lotTemp=null;lotBackoff=0;}
+  if(lotDay!==day){lotDay=day;lotTicks.clear();lotDelay.clear();lotTemp=null;}
   if(asof===day){lotTemp=null;lotNote='今日正式收盤已核對';return;}
   if(!session(now)){lotNote=lotTemp?'保留今日最後盤中暫估，等待正式收盤':'等待下一個有效盤後資料';return;}
   const pendingTrade=lotRisk?.rotationNext||lotRisk?.locked||p.positions.some(q=>q.pending);
-  if(now<lotBackoff){lotTemp=null;lotNote='來源暫時限流，等待恢復；以下只顯示最近有效報價';return;}
   if(!p.positions.length){lotTemp=null;lotNote='目前無持股，等待正式收盤紀錄';return;}
   const c=await getJSON('./data/v40-d5/intraday-endpoint.json?t='+now);
   if(c.schema!==1||!/^https:\/\/ai-stock-intraday-d5\.[a-z0-9-]+\.workers\.dev\/batch$/.test(c.url))throw Error('報價端點未通過驗證');
-  const j=await getJSON(c.url.replace(/\/batch$/,'/holdings')+'?date='+asof,22000),received=Date.now();
+  const j=await getJSON(c.url.replace(/\/batch$/,'/holdings')+'?date='+asof,30000),received=Date.now();
   if(lot!==p)return;
   if(j?.schema!==1||j.build!=='d5-rank-2'||j.date!==day||j.baseDate!==asof||j.session!==true||!Array.isArray(j.ticks)||j.expected!==p.positions.length||!Number.isFinite(j.checkedAt)||Math.abs(received-j.checkedAt)>120000)throw Error('盤中報價未通過核對');
   const holdings=new Map(p.positions.map(q=>[q.id.slice(3),q]));
-  if(j.retryAfter>received)lotBackoff=j.retryAfter;
-  for(const code of j.invalidCodes??[])lotTicks.delete(code);
+  for(const code of j.invalidCodes??[]){lotTicks.delete(code);lotDelay.delete(code);}
   let actionMismatch=false;
-  for(const t of j.ticks){const h=holdings.get(t.code);if(!h||!fresh(t,received)||!Number.isFinite(t.price)||t.price<=0||!Number.isFinite(t.previous))continue;if(Math.abs(t.previous-h.mark)>1e-5){actionMismatch=true;lotTicks.delete(t.code);continue;}if(!lotTicks.has(t.code)||observed(lotTicks.get(t.code))<=observed(t))lotTicks.set(t.code,t);}
+  for(const [code,ref] of Object.entries(j.references??{})){const h=holdings.get(code);if(h&&Number.isFinite(ref)&&Math.abs(ref-h.mark)>1e-5){actionMismatch=true;lotTicks.delete(code);lotDelay.delete(code);}}
+  for(const t of j.delayedTicks??[]){const h=holdings.get(t.code);if(!h||t.source!=='Yahoo 延遲行情'||!Number.isFinite(t.at)||t.at>received+2000||new Date(t.at+8*3600000).toISOString().slice(0,10)!==day||!Number.isFinite(t.price)||t.price<=0||!Number.isFinite(t.previous)||Math.abs(t.previous-h.mark)>1e-5)continue;const old=lotDelay.get(t.code);if(!old||t.at>=old.at)lotDelay.set(t.code,t);}
+
+  for(const t of j.ticks){const h=holdings.get(t.code);if(!h||!fresh(t,received)||!Number.isFinite(t.price)||t.price<=0||!Number.isFinite(t.previous))continue;if(Math.abs(t.previous-h.mark)>1e-5){actionMismatch=true;lotTicks.delete(t.code);lotDelay.delete(t.code);continue;}if(!lotTicks.has(t.code)||observed(lotTicks.get(t.code))<=observed(t))lotTicks.set(t.code,t);}
   if(actionMismatch){lotTemp=null;lotNote='部分持股參考價與最近收盤不符，待公司行動核對';return;}
   for(const [code,t] of lotTicks)if(!fresh(t,received))lotTicks.delete(code);
-  lotNote='盤中5分鐘內有效報價 '+lotTicks.size+'/'+p.positions.length+'｜最後檢查 '+new Date(received+8*3600000).toISOString().slice(11,19)+'｜來源返回 '+(j.counts?.returned??0)+' 檔、缺成交價 '+(j.counts?.noPrice??0)+' 檔';
+  lotNote='盤中5分鐘內有效報價 '+lotTicks.size+'/'+p.positions.length+'｜最後檢查 '+new Date(received+8*3600000).toISOString().slice(11,19)+'｜來源返回 '+(j.counts?.returned??0)+' 檔、缺成交價 '+(j.counts?.noPrice??0)+' 檔｜Yahoo 近5分 '+(j.backup?.recent??0)+' 檔、較舊延遲 '+(j.backup?.delayed??0)+' 檔'+(j.backup?.blocked?'（備援限流）':'');
   if(lotTicks.size!==p.positions.length){lotTemp=null;lotNote+='｜尚未填入今日損益';return;}
   if(pendingTrade){lotTemp=null;lotNote+='｜今日可能換股或保護交易，僅顯示昨日持倉個股估值；等待正式成交';return;}
   const sell=.999*(1-.001425-.003),delta=p.positions.reduce((sum,h)=>sum+h.qty*(lotTicks.get(h.id.slice(3)).price-h.mark)*sell,0);
   lotTemp={date:day,intraday:true,pnl:delta,equity:p.equity+delta,added:0,contributed:p.contributed,cumulativePnl:p.pnl+delta,open:p.open,warnings:[],orders:[],checkedAt:received};
-  lotNote+='｜現有持股估值，非正式成交';
+  lotNote+='｜現有持股估值，非正式成交'+([...lotTicks.values()].some(t=>t.source==='Yahoo 延遲行情')?'（含Yahoo延遲行情）':'');
  }catch(e){lotTemp=null;lotNote='盤中行情暫未完整：'+e.message+'；保留最近正式損益';}
  finally{lotBusy=false;drawLotPositions();if(!historicalMode){if(followLive){month=tdy().slice(0,7);selected=(lotTemp??lot.daily.at(-1))?.date??null;}drawCalendar();}}
 }
@@ -94,14 +95,14 @@ function drawCalendar(){
 function drawLotPositions(){
  if(!lot)return;
  const now=Date.now(),sell=.999*(1-.001425-.003);
- table('lotPositions',['股票','股數','進場價','正式收盤','正式累計損益','盤中確認價','盤中累計估算損益','確認時間'],lot.positions.map(q=>{
-  const t=lotTicks.get(q.id.slice(3)),valid=lotDate!==tdy()&&fresh(t,now)&&Math.abs(t.previous-q.mark)<=1e-5;
-  return [q.id+' '+q.name,q.qty,q.entry.toFixed(2),q.mark.toFixed(2),signed(q.pnl)+' 元',valid?t.price.toFixed(2):'—',valid?signed(q.pnl+q.qty*(t.price-q.mark)*sell)+' 元':'—',valid?new Date(observed(t)+8*3600000).toISOString().slice(11,19):'—'];
+ table('lotPositions',['股票','股數','進場價','正式收盤','正式累計損益','盤中確認價','盤中累計估算損益','來源與時間'],lot.positions.map(q=>{
+  const recent=lotTicks.get(q.id.slice(3)),delay=lotDelay.get(q.id.slice(3)),t=fresh(recent,now)?recent:delay,valid=lotDate!==tdy()&&!!t&&Number.isFinite(t.at)&&new Date(t.at+8*3600000).toISOString().slice(0,10)===tdy()&&Math.abs(t.previous-q.mark)<=1e-5;
+  return [q.id+' '+q.name,q.qty,q.entry.toFixed(2),q.mark.toFixed(2),signed(q.pnl)+' 元',valid?t.price.toFixed(2):'—',valid?signed(q.pnl+q.qty*(t.price-q.mark)*sell)+' 元':'—',valid?(t.source||'TWSE MIS')+' '+new Date(observed(t)+8*3600000).toISOString().slice(11,19)+(fresh(t,now)?'':'（超過5分，不列入總計）'):'—'];
  }));
 }
 function renderLot(p,date){
  if(!p||p.mode!=='D5_ONE_LOT'||p.lotSize!==1000||p.capitalLimit!==null||p.reference!=='D5_NATIVE'||p.authorizedAfter!=='2026-12-20'||p.replay?.through!=='2026-12-30'||p.paperOnly!==true||!Array.isArray(p.daily)||!Array.isArray(p.positions)||!Array.isArray(p.orders)||p.daily.some((d,i)=>d.date<=p.authorizedAfter||d.date>date||i&&d.date<=p.daily[i-1].date||!Number.isFinite(d.pnl)))throw Error('每張制資料未通過驗證');
- if(lotDate!==date){lotTemp=null;lotTicks.clear();lotNote='等待盤中報價';}lot=p;lotDate=date;
+ if(lotDate!==date){lotTemp=null;lotTicks.clear();lotDelay.clear();lotNote='等待盤中報價';}lot=p;lotDate=date;
  $('lotNote').textContent=p.start?'自 '+p.start+' 起｜截至 '+date+'｜'+p.daily.length+' 個已驗證交易日（12/21–12/30 為回溯模擬）':'自 2026/12/21 依原策略重播，尚無已驗證交易日。';
  stats('lotStats',[['累積總盈虧',p.start?signed(p.pnl)+' 元':'—',tone(p.pnl)],['累計投入本金',money(p.contributed)],['未平倉市值',money(p.marketValue)],['前十名各1張估算',money(p.candidateCost)],['已平倉損益',p.start?money(p.realized):'—',tone(p.realized)],['未實現損益',p.start?money(p.unrealized):'—',tone(p.unrealized)],['最近 '+p.last20.sessions+'/20 日盈虧',p.start?signed(p.last20.pnl)+' 元':'—',tone(p.last20.pnl)],['未平倉',p.open+' 檔']]);
  drawLotPositions();

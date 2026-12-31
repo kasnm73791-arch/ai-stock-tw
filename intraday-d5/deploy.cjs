@@ -16,8 +16,8 @@ async function main(){
  // No price values are written to the logs or repository; an unavailable source is not a deployment failure.
  try{
   const official=JSON.parse(fs.readFileSync('data/v40-d5/latest.json','utf8'));
-  const res=await fetch(url+'/holdings?date='+official.date,{headers:{Origin:'https://kasnm73791-arch.github.io'},signal:AbortSignal.timeout(15000)}),j=await res.json();
-  console.log('D5 holdings operational check '+JSON.stringify({http:res.status,session:j.session,expected:j.expected,valid:Array.isArray(j.ticks)?j.ticks.length:null,diagnostic:j.diagnostic,counts:j.counts}));
+  const res=await fetch(url+'/holdings?date='+official.date,{headers:{Origin:'https://kasnm73791-arch.github.io'},signal:AbortSignal.timeout(30000)}),j=await res.json();
+  console.log('D5 holdings operational check '+JSON.stringify({http:res.status,session:j.session,expected:j.expected,valid:Array.isArray(j.ticks)?j.ticks.length:null,diagnostic:j.diagnostic,counts:j.counts,backup:j.backup,delayed:j.delayedTicks?.length??0}));
  }catch(e){console.log('::warning::D5 holdings source could not be confirmed in this deployment');}
 
  fs.writeFileSync(out,JSON.stringify({schema:1,url:url+'/batch'})+'\n');console.log('Independent D5 intraday quote Worker verified; batch endpoint will activate after Pages publishes the baseline.');
