@@ -11,3 +11,12 @@ assert(Math.abs(l.daily.reduce((a,r)=>a+r.pnl,0)-l.pnl)<1e-5);assert(Math.abs(l.
 assert(Math.abs(b.days.reduce((a,r)=>a+r.pnl,0)-b.total.pnl)<1e-5);assert(Math.abs(b.total.pnl-b.early.pnl-b.half.pnl)<1e-5);assert(Math.abs(b.total.equity-b.total.contributed-b.total.pnl)<1e-5);
 assert.match(fs.readFileSync(path.join(site,'v40-d5.html'),'utf8'),/id="backtestCal"/);
 console.log('D5 Pages artifact verified',v.date,'live sessions',l.daily.length,'historical sessions',b.days.length,'status',s.ok?'verified':'withheld');
+
+
+// Ensure the fixed10 data is in the actual deployed artifact (previous releases omitted it).
+const fixed=read('fixed10-history.json'),{codes,baseline}=require('../fixed10/history.cjs');
+assert.equal(fixed.schema,1);assert.deepEqual(fixed.codes,codes);
+for(const [i,[date,quotes]] of baseline.entries())assert.deepEqual(fixed.days[i],{date,quotes});
+assert.equal(fixed.through,fixed.days.at(-1).date);
+const endpoint=path.join(site,'data/v40-d5/fixed10-endpoint.json');
+if(fs.existsSync(endpoint)){const e=JSON.parse(fs.readFileSync(endpoint,'utf8'));assert.equal(e.schema,1);assert.match(e.url,/^https:\/\/ai-stock-fixed10-quotes\.[a-z0-9-]+\.workers\.dev\/fixed10$/);}

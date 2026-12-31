@@ -25,51 +25,102 @@ function render(v,st){
 
 const signed=n=>Number.isFinite(n)?(n>0?'+':n<0?'−':'')+Math.round(Math.abs(n)).toLocaleString('zh-TW'):'—';
 const tone=n=>n>0?'gain':n<0?'loss':'';
-let lot=null,backtest=null,historicalMode=false,fixedMode=true,month='2026-12',selected='2026-12-30';
+let lot=null,backtest=null,historicalMode=false,fixedMode=true,month=tdy().slice(0,7),selected=null,followFixed=true;
 const fixedCodes=['7765','1477','6782','6416','2471','2033','9933','1476','4571','3029'];
 const fixedNames=['中華資安','聚陽','視陽','瑞祺電通','資通','佳大','中鼎','儒鴻','鈞興-KY','零壹'];
-// 12/21–29 official archived TWSE closes: data/research-web/journal/YYYY-MM-DD.json; no matching corporate actions.
-const fixedQuotes=[{"date":"2026-12-21","quotes":[567,292,338,170,98.3,68.8,59.7,390.5,200.5,171.5],"intraday":false},{"date":"2026-12-22","quotes":[614,298,345.5,168.5,101,67.6,58.8,396.5,204,172.5],"intraday":false},{"date":"2026-12-23","quotes":[675,290.5,359,169.5,102,67.6,59,386.5,197,164.5],"intraday":false},{"date":"2026-12-24","quotes":[688,292,361,177,94.3,71,58.4,386.5,196,165.5],"intraday":false},{"date":"2026-12-28","quotes":[643,289,349.5,194.5,84.9,78.1,57.6,379,195,164],"intraday":false},{"date":"2026-12-29","quotes":[707,283,346.5,208.5,91.8,85.9,58.2,376,198.5,170.5],"intraday":false},{"date":"2026-12-30","quotes":[777,278.5,347.5,217,100.5,80.7,58.5,374,193,176],"intraday":true}];
+// Official seed is immutable; the published compact archive extends it automatically.
+const fixedSeed=[{"date":"2026-12-21","quotes":[567,292,338,170,98.3,68.8,59.7,390.5,200.5,171.5]},{"date":"2026-12-22","quotes":[614,298,345.5,168.5,101,67.6,58.8,396.5,204,172.5]},{"date":"2026-12-23","quotes":[675,290.5,359,169.5,102,67.6,59,386.5,197,164.5]},{"date":"2026-12-24","quotes":[688,292,361,177,94.3,71,58.4,386.5,196,165.5]},{"date":"2026-12-28","quotes":[643,289,349.5,194.5,84.9,78.1,57.6,379,195,164]},{"date":"2026-12-29","quotes":[707,283,346.5,208.5,91.8,85.9,58.2,376,198.5,170.5]},{"date":"2026-12-30","quotes":[777,282.5,348,220.5,100.5,79.2,58,374.5,192.5,184.5]}];
+let fixedQuotes=fixedSeed.slice(),fixedTemp=null,fixedTicks=new Map(),fixedTickDate='',fixedNote='等待官方封存及盤中資料',fixedBlocked=null,fixedBusy=false;
 const fixedBuy=1.001*1.001425,fixedSell=.999*(1-.001425-.003);
-const fixedCapital=fixedQuotes[0].quotes.reduce((s,p)=>s+p*1000*fixedBuy,0);
+const fixedCapital=fixedSeed[0].quotes.reduce((s,p)=>s+p*1000*fixedBuy,0);
+const fixedPositive=p=>Number.isFinite(p)&&p>0;
+const taipeiTime=n=>new Date(n+8*3600000).toISOString().slice(0,19).replace('T',' ');
+const fixedSession=n=>{const d=new Date(n+8*3600000),m=d.getUTCHours()*60+d.getUTCMinutes();return d.getUTCDay()>=1&&d.getUTCDay()<=5&&m>=540&&m<810;};
 function fixedDays(){
  let prev=0;
- return fixedQuotes.map((q,i)=>{const equity=q.quotes.reduce((s,p)=>s+p*1000*fixedSell,0),cum=equity-fixedCapital,pnl=cum-prev;prev=cum;
+ return [...fixedQuotes,...(fixedTemp&&fixedTemp.date>fixedQuotes.at(-1).date&&fixedTemp.date===tdy()?[fixedTemp]:[])].map((q,i)=>{const equity=q.quotes.reduce((s,p)=>s+p*1000*fixedSell,0),cum=equity-fixedCapital,pnl=cum-prev;prev=cum;
  return {...q,equity,pnl,cumulativePnl:cum,added:i?0:fixedCapital,open:10,warnings:[],contributed:fixedCapital};});
 }
-async function refreshFixed(get,v){
- if(v?.complete!==true||v.date<'2026-12-30'||v.source?.actionsThrough!==v.date)return;
- try{const j=await get('./data/research-web/journal/2026-12-30.json');
- if(j.date!=='2026-12-30'||!Array.isArray(j.rows)||j.rows.length<800||!Array.isArray(j.actions)||j.actions.some(a=>fixedCodes.includes(a.id?.split(':')[1])))throw Error('來源或公司行動需核對');
- const quotes=fixedCodes.map(c=>j.rows.find(r=>r[0]===c&&r[2]==='上市')?.[6]);
- if(!quotes.every(p=>Number.isFinite(p)&&p>0))throw Error('欠缺收盤價');
- fixedQuotes[fixedQuotes.length-1]={date:j.date,quotes,intraday:false};if(fixedMode)drawCalendar();
- }catch(e){if(fixedMode)$('calendarSourceNote').textContent+='｜12/30 正式行情尚未核對，仍為舊盤中快照。';}
+function acceptFixedArchive(a){
+ if(a?.schema!==1||JSON.stringify(a.codes)!==JSON.stringify(fixedCodes)||a.start!=='2026-12-21'||!Array.isArray(a.days)||a.days.length<fixedQuotes.length||a.through!==a.days.at(-1)?.date||a.officialThrough<a.through||a.officialThrough>tdy())throw Error('固定持股封存未驗證');
+ for(const [i,r] of a.days.entries()){
+  if(!/^\d{4}-\d{2}-\d{2}$/.test(r.date)||r.date>tdy()||i&&r.date<=a.days[i-1].date||!Array.isArray(r.quotes)||r.quotes.length!==10||!r.quotes.every(fixedPositive))throw Error('固定持股封存格式異常');
+  if(i<fixedQuotes.length&&(r.date!==fixedQuotes[i].date||JSON.stringify(r.quotes)!==JSON.stringify(fixedQuotes[i].quotes)))throw Error('歷史紀錄不同，保留原資料');
+ }
+ if(a.blocked!=null&&(typeof a.blocked.reason!=='string'||typeof a.blocked.date!=='string'))throw Error('封存警示格式異常');
+ fixedQuotes=a.days;fixedBlocked=a.blocked;
+ if(fixedTemp&&fixedTemp.date<=a.through){fixedTemp=null;fixedTicks.clear();}
+}
+function acceptFixedTicks(j,now){
+ const day=tdy();
+ if(j?.schema!==1||j.date!==day||j.session!==true||!Number.isFinite(j.checkedAt)||j.checkedAt>now+10000||now-j.checkedAt>120000||!Array.isArray(j.ticks))throw Error('盤中來源未驗證');
+ if(fixedTickDate!==day){fixedTickDate=day;fixedTicks.clear();fixedTemp=null;}
+ const prior=fixedQuotes.at(-1);
+ // Market reference changes may indicate an ex-date or missed closing session. Never silently fake a daily change.
+ if(j.ticks.some(t=>fixedCodes.includes(t.code)&&fixedPositive(t.previous)&&Math.abs(t.previous-prior.quotes[fixedCodes.indexOf(t.code)])>0.00001)){
+  fixedTicks.clear();fixedTemp=null;throw Error('盤中參考價與最近正式收盤不符，待盤後核對');
+ }
+ for(const code of fixedCodes){
+  const tt=j.ticks.filter(t=>t.code===code);if(tt.length!==1)continue;
+  const t=tt[0];
+  if(!fixedPositive(t.price)||!fixedPositive(t.previous)||!Number.isFinite(t.at)||t.at>now+10000||t.at>j.checkedAt+10000||taipeiTime(t.at).slice(0,10)!==day||!fixedSession(t.at))continue;
+  if(!fixedTicks.has(code)||fixedTicks.get(code).at<=t.at)fixedTicks.set(code,t);
+ }
+ const n=fixedTicks.size;
+ if(n===10){
+  const ticks=fixedCodes.map(c=>fixedTicks.get(c)),oldest=Math.min(...ticks.map(t=>t.at)),newest=Math.max(...ticks.map(t=>t.at));
+  fixedTemp={date:day,quotes:ticks.map(t=>t.price),intraday:true,oldest,newest,checkedAt:j.checkedAt};
+  return '盤中暫估 10/10｜檢查 '+taipeiTime(j.checkedAt).slice(11)+'｜最早成交 '+taipeiTime(oldest).slice(11)+'（無新成交沿用當日最近有效成交）';
+ }
+ return '待完整盤中報價 '+n+'/10，尚不填入今日盈虧';
+}
+const fixedGet=async p=>{const r=await fetch(p+'?t='+Date.now(),{cache:'no-store',signal:AbortSignal.timeout(10000)});if(!r.ok)throw Error('HTTP '+r.status);return r.json();};
+async function refreshFixed(){
+ if(fixedBusy)return;fixedBusy=true;
+ try{
+  if(fixedTickDate!==tdy()){fixedTemp=null;fixedTicks.clear();fixedTickDate=tdy();}
+  try{acceptFixedArchive(await fixedGet('./data/v40-d5/fixed10-history.json'));fixedNote='正式收盤已核對至 '+fixedQuotes.at(-1).date;}catch(e){fixedNote='正式封存暫未同步，保留最近有效紀錄 '+fixedQuotes.at(-1).date;}
+  if(fixedBlocked){fixedTemp=null;fixedNote+='｜'+fixedBlocked.date+' '+fixedBlocked.reason;}
+  else if(fixedQuotes.at(-1).date===tdy()){fixedTemp=null;fixedNote+='｜今日正式盈虧';}
+  else if(fixedSession(Date.now())){
+   try{
+    const config=await fixedGet('./data/v40-d5/fixed10-endpoint.json');
+    if(config?.schema!==1||!/^https:\/\/ai-stock-fixed10-quotes\.[a-z0-9-]+\.workers\.dev\/fixed10$/.test(config.url))throw Error('報價服務未部署');
+    const r=await fetch(config.url,{cache:'no-store',signal:AbortSignal.timeout(12000)});if(!r.ok)throw Error('報價服務 HTTP '+r.status);
+    const j=await r.json();fixedNote+='｜'+acceptFixedTicks(j,Date.now());
+    if(j.sourceOk!==true)fixedNote+='｜來源暫不可用；保留最近有效成交';
+   }catch(e){fixedNote+='｜'+e.message+'；不使用舊日價格冒充今日行情';}
+  }else if(fixedTemp){fixedNote+='｜盤中暫估保留，等待正式收盤';}
+  else fixedNote+='｜非盤中或等待正式收盤';
+ }finally{
+  fixedBusy=false;
+  if(fixedMode){if(followFixed){month=tdy().slice(0,7);const days=fixedDays();selected=days.filter(d=>d.date.startsWith(month)).at(-1)?.date??null;}drawCalendar();}
+ }
 }
 const monthMove=(m,n)=>{const [y,k]=m.split('-').map(Number);return new Date(Date.UTC(y,k-1+n,1)).toISOString().slice(0,7);};
 function drawCalendar(){
- if(!lot)return;
+ if(!lot&&!fixedMode)return;
  const source=fixedMode?fixedDays():historicalMode?backtest?.days:lot.daily;
  if(!source)return;
- const min=fixedMode?'2026-12':historicalMode?backtest.from.slice(0,7):lot.authorizedAfter.slice(0,7),max=fixedMode?'2026-12':historicalMode?backtest.to.slice(0,7):tdy().slice(0,7);month=month<min?min:month>max?max:month;
- $('calendarSourceNote').textContent=fixedMode?'12/24榜單回推至12/21收盤，各1,000股固定持有，不換股；含原費率，非當時選股或正式帳本。12/25～27休市。':historicalMode?'歷史模擬回測｜與正式紙上帳戶分開':'正式切換後紙上紀錄';$('liveCal').setAttribute('aria-pressed',String(!historicalMode&&!fixedMode));$('backtestCal').setAttribute('aria-pressed',String(historicalMode));$('fixedCal').setAttribute('aria-pressed',String(fixedMode));
+ const min=fixedMode?'2026-12':historicalMode?backtest.from.slice(0,7):lot.authorizedAfter.slice(0,7),max=fixedMode?tdy().slice(0,7):historicalMode?backtest.to.slice(0,7):tdy().slice(0,7);month=month<min?min:month>max?max:month;
+ $('calendarSourceNote').textContent=fixedMode?'12/24榜單回推至12/21收盤，各1,000股固定持有，不換股；含原費率，非正式帳本。｜'+fixedNote:historicalMode?'歷史模擬回測｜與正式紙上帳戶分開':'正式切換後紙上紀錄';$('liveCal').setAttribute('aria-pressed',String(!historicalMode&&!fixedMode));$('backtestCal').setAttribute('aria-pressed',String(historicalMode));$('fixedCal').setAttribute('aria-pressed',String(fixedMode));
  const [y,m]=month.split('-').map(Number),calendar=$('calDays'),rows=source.filter(d=>d.date.startsWith(month)),byDay=new Map(rows.map(d=>[d.date,d]));
  $('monthLabel').textContent=y+' 年 '+m+' 月';$('monthPrev').disabled=month<=min;$('monthNext').disabled=month>=max;
- const sum=rows.reduce((a,d)=>a+d.pnl,0),topup=rows.reduce((a,d)=>a+d.added,0);
- stats('monthStats',fixedMode?[['截至有效收盤淨損益',signed(rows.filter(r=>!r.intraday).reduce((a,r)=>a+r.pnl,0))+' 元',tone(rows.filter(r=>!r.intraday).reduce((a,r)=>a+r.pnl,0))],...(rows.some(r=>r.intraday)?[['含12/30盤中暫估',signed(sum)+' 元',tone(sum)]]:[]),['模擬投入本金',money(topup)]]:[['本月淨損益',rows.length?signed(sum)+' 元':'—',tone(sum)],['本月新增本金',rows.length?money(topup):'—']]);
+ const sum=rows.reduce((a,d)=>a+d.pnl,0),topup=rows.reduce((a,d)=>a+d.added,0);const official=fixedQuotes.length?fixedDays().filter(r=>!r.intraday).at(-1):null,temp=fixedDays().at(-1);
+ stats('monthStats',fixedMode?[['截至 '+official.date+' 正式累計淨損益',signed(official.cumulativePnl)+' 元',tone(official.cumulativePnl)],...(temp?.intraday?[['含 '+temp.date+' 盤中暫估',signed(temp.cumulativePnl)+' 元',tone(temp.cumulativePnl)]]:[]),['模擬投入本金',money(fixedCapital)],['本月淨損益',rows.length?signed(sum)+' 元':'—',tone(sum)]]:[['本月淨損益',rows.length?signed(sum)+' 元':'—',tone(sum)],['本月新增本金',rows.length?money(topup):'—']]);
  calendar.replaceChildren();
  const offset=(new Date(Date.UTC(y,m-1,1)).getUTCDay()+6)%7,days=new Date(Date.UTC(y,m,0)).getUTCDate();
  for(let i=0;i<offset;i++)calendar.append(el('div'));
  for(let i=1;i<=days;i++){const d=month+'-'+String(i).padStart(2,'0'),r=byDay.get(d),cell=el(r?'button':'div',null,'cellday '+(r?tone(r.pnl):d>tdy()?'future':''));
   cell.append(el('span',i+(r?.intraday?' 暫':'')),el('strong',r?signed(r.pnl):'—'));
-  if(r){cell.type='button';cell.setAttribute('aria-pressed',String(d===selected));cell.setAttribute('aria-label',d+' 盈虧 '+signed(r.pnl)+' 元');cell.addEventListener('click',()=>{selected=d;drawCalendar();});}
+  if(r){cell.type='button';cell.setAttribute('aria-pressed',String(d===selected));cell.setAttribute('aria-label',d+' 盈虧 '+signed(r.pnl)+' 元');cell.addEventListener('click',()=>{selected=d;if(fixedMode)followFixed=false;drawCalendar();});}
   calendar.append(cell);
  }
  const detail=$('calDetail');detail.replaceChildren();
  const r=byDay.get(selected);if(!r){detail.append(el('p',rows.length?'點選交易日查看成交、盈虧與本金。':'本月尚無已驗證紙上交易日；不填入虛構盈虧。'));return;}
  detail.append(el('h3',r.date+'｜'+signed(r.pnl)+' 元',tone(r.pnl)));
  const t=el('p','淨值 '+money(r.equity)+'｜新增本金 '+money(r.added)+'｜未平倉 '+r.open+' 檔');detail.append(t);
- if(fixedMode){detail.append(el('p',(r.intraday?'12/30 10:12–10:17 台灣時間 Yahoo 股市盤中快照，非即時刷新或收盤。':'已封存 TWSE 日K 收盤價。')+'｜累計淨損益 '+signed(r.cumulativePnl)+' 元'));for(let i=0;i<fixedCodes.length;i++)detail.append(el('p',fixedCodes[i]+' '+fixedNames[i]+'｜成本價 '+fixedQuotes[0].quotes[i]+'｜'+(r.intraday?'盤中':'收盤')+' '+r.quotes[i]+'｜累計 '+signed(1000*(r.quotes[i]*fixedSell-fixedQuotes[0].quotes[i]*fixedBuy))+' 元'));return;}
+ if(fixedMode){detail.append(el('p',(r.intraday?'TWSE MIS 盤中暫估｜成交時間 '+taipeiTime(r.oldest)+' ～ '+taipeiTime(r.newest)+'｜檢查 '+taipeiTime(r.checkedAt)+'；非正式收盤。':'已封存 TWSE 日K 收盤價。')+'｜累計淨損益 '+signed(r.cumulativePnl)+' 元'));for(let i=0;i<fixedCodes.length;i++)detail.append(el('p',fixedCodes[i]+' '+fixedNames[i]+'｜成本價 '+fixedQuotes[0].quotes[i]+'｜'+(r.intraday?'盤中':'收盤')+' '+r.quotes[i]+'｜累計 '+signed(1000*(r.quotes[i]*fixedSell-fixedQuotes[0].quotes[i]*fixedBuy))+' 元'));return;}
  if(!historicalMode)detail.append(el('p','已完成交易損益變動 '+signed(r.realizedChange)+' 元｜買 '+r.buys+' 筆・賣 '+r.sells+' 筆'));else detail.append(el('p','歷史模擬｜累計投入 '+money(r.contributed)+'｜累計損益 '+signed(r.cumulativePnl)+' 元'));
  for(const o of r.orders??[])detail.append(el('p',o.id+' '+o.name+' '+o.reason+' '+o.qty+' 股 @ '+o.price.toFixed(2)));
  for(const w of r.warnings)detail.append(el('p','⚠ '+w,'note'));
@@ -83,8 +134,8 @@ function renderLot(p,date){
  table('lotOrders',['股票','動作','股數','成交價','含費用金額'],p.orders.map(q=>[q.id+' '+q.name,q.reason,q.qty,q.price.toFixed(2),money(q.amount)]));
  if(!historicalMode&&!fixedMode)selected=p.daily.at(-1)?.date??null;drawCalendar();
 }
-$('monthPrev').addEventListener('click',()=>{month=monthMove(month,-1);selected=null;drawCalendar();});
-$('monthNext').addEventListener('click',()=>{month=monthMove(month,1);selected=null;drawCalendar();});
+$('monthPrev').addEventListener('click',()=>{month=monthMove(month,-1);selected=null;if(fixedMode)followFixed=false;drawCalendar();});
+$('monthNext').addEventListener('click',()=>{month=monthMove(month,1);selected=null;if(fixedMode)followFixed=month===tdy().slice(0,7);drawCalendar();});
 
 function renderBacktest(b){
  if(b.mode!=='D5_ONE_LOT_BACKTEST'||b.reference!=='D5_NATIVE'||b.lotSize!==1000||b.capitalLimit!==null||b.paperOnly!==true||!Array.isArray(b.days)||b.days.length!==b.total.sessions||b.days.some((r,i)=>r.date<b.from||r.date>b.to||i&&r.date<=b.days[i-1].date||!Number.isFinite(r.pnl))||Math.abs(b.days.reduce((s,x)=>s+x.pnl,0)-b.total.pnl)>1e-5)throw Error('回測資料未通過驗證');
@@ -97,11 +148,12 @@ function renderBacktest(b){
 }
 $('liveCal').addEventListener('click',()=>{if(!lot)return;historicalMode=false;fixedMode=false;month=tdy().slice(0,7);selected=lot.daily.at(-1)?.date??null;drawCalendar();});
 $('backtestCal').addEventListener('click',()=>{if(!backtest||!lot)return;historicalMode=true;fixedMode=false;month=backtest.to.slice(0,7);selected=backtest.to;drawCalendar();});
-$('fixedCal').addEventListener('click',()=>{if(!lot)return;fixedMode=true;historicalMode=false;month='2026-12';selected='2026-12-30';drawCalendar();});
+$('fixedCal').addEventListener('click',()=>{fixedMode=true;historicalMode=false;followFixed=true;month=tdy().slice(0,7);selected=fixedDays().filter(d=>d.date.startsWith(month)).at(-1)?.date??null;drawCalendar();refreshFixed();});
 async function refresh(){
+ refreshFixed();
  const get=p=>fetch(p+'?t='+Date.now(),{cache:'no-store'}).then(r=>{if(!r.ok)throw Error(r.status);return r.json()});
  const [v,s,b]=await Promise.allSettled([get('./data/v40-d5/latest.json'),get('./data/v40-d5/status.json'),get('./data/v40-d5/backtest-one-lot.json')]);
- try{if(v.status!=='fulfilled')throw Error('尚無D組有效快照');render(v.value,s.status==='fulfilled'?s.value:null);await refreshFixed(get,v.value);}catch(e){$('status').className='panel alert';$('status').textContent='V4.0 D組資料暫停：'+e.message+'。不發出新訊號。';}
+ try{if(v.status!=='fulfilled')throw Error('尚無D組有效快照');render(v.value,s.status==='fulfilled'?s.value:null);}catch(e){$('status').className='panel alert';$('status').textContent='V4.0 D組資料暫停：'+e.message+'。不發出新訊號。';}
  try{if(b.status!=='fulfilled')throw Error('尚無每張制歷史結果');renderBacktest(b.value);}catch(e){$('backtestNote').textContent='歷史回測未同步：'+e.message;$('backtestCal').disabled=true;}
 }
 // Only the owner can obtain quotes or activate a reminder in Telegram.
@@ -134,4 +186,7 @@ $('alertForm').addEventListener('submit',async e=>{
  catch{$('copied').textContent='請長按上方指令複製，再貼到 Telegram 送出。';}
 });
 updateCommand();
-$('refresh').addEventListener('click',refresh);refresh();
+$('refresh').addEventListener('click',refresh);drawCalendar();refresh();
+setInterval(refreshFixed,60000);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)refreshFixed();});
+
