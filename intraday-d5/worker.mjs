@@ -122,13 +122,49 @@ async function yahooMissing(codes,fetcher,clock,cache,u,references,postClose=fal
  }
  return {ticks,attempted,blocked};
 }
+// Official daily market report is a separate read-only price source. It
+// can remain available after MIS/Yahoo stop publishing regular-session ticks.
+// Cross-check report date, stock identity, actual traded volume and comparison
+// reference. Never manufacture an individual trade timestamp from the report.
+export function parseDailyClose(body,refs,today){
+ const compact=today.replaceAll('-',''),reportDate=String(body?.date??'').replaceAll('-','');
+ if(body?.stat!=='OK'||reportDate!==compact)return [];
+ const tables=Array.isArray(body.tables)?[...body.tables]:[];
+ for(const k of Object.keys(body))if(/^fields\d*$/.test(k)){const n=k.slice(6);tables.push({fields:body[k],data:body['data'+n],title:body['title'+n]});}
+ const required=['證券代號','成交股數','開盤價','最高價','最低價','收盤價','漲跌(+/-)','漲跌價差'];
+ const rows=new Map(),duplicates=new Set(),num=v=>Number(String(v).replaceAll(',','').trim());
+ for(const table of tables){
+  const fields=(table.fields??[]).map(x=>String(x).replace(/\s+/g,'')),idx=required.map(s=>fields.indexOf(s));
+  if(idx.some(i=>i<0)||!Array.isArray(table.data))continue;
+  const match=String(table.title??'').match(/(\d{3,4})年\s*(\d{1,2})月\s*(\d{1,2})日/);
+  if(match){const y=Number(match[1]),d=String(y<1911?y+1911:y)+match[2].padStart(2,'0')+match[3].padStart(2,'0');if(d!==compact)continue;}
+  for(const row of table.data){
+   const code=String(row[idx[0]]??'').trim(),ref=refs.get(code);if(!ref)continue;
+   const [volume,open,high,low,p]=idx.slice(1,6).map(i=>num(row[i])),sign=String(row[idx[6]]??'').replace(/<[^>]*>/g,'').trim(),change=num(row[idx[7]]);
+   if(![volume,open,high,low,p].every(x=>Number.isFinite(x)&&x>0)||!Number.isSafeInteger(volume)||low>Math.min(open,p)||high<Math.max(open,p)||!Number.isFinite(change)||change<0||!['+','-',''].includes(sign)||sign===''&&change!==0)continue;
+   const previous=p-(sign==='-'?-change:change);if(Math.abs(previous-ref)>1e-5||Math.abs(p/ref-1)>.2)continue;
+   if(rows.has(code)){if(rows.get(code).price!==p||rows.get(code).volume!==volume)duplicates.add(code);continue;}
+   rows.set(code,{code,price:p,previous:ref,open,high,low,volume,source:'TWSE 官方收盤',kind:'official-close',tradeDate:today});
+  }
+ }
+ return [...rows.values()].filter(t=>!duplicates.has(t.code));
+}
+async function dailyClose(fetcher,refs,today){
+ try{
+  const url='https://www.twse.com.tw/rwd/zh/afterTrading/MI_INDEX?date='+today.replaceAll('-','')+'&type=ALLBUT0999&response=json';
+  const r=await fetcher(url,{redirect:'manual',headers:{Accept:'application/json','User-Agent':'Mozilla/5.0'},signal:AbortSignal.timeout(8000)});
+  if(!r.ok||Number(r.headers.get('content-length'))>2500000)return [];
+  const raw=await r.text();if(raw.length>2500000)return [];
+  return parseDailyClose(JSON.parse(raw),refs,today);
+ }catch{return [];}
+}
 async function holdings(u,baseDate,fetcher,clock,cache,scope='holdings'){
  const watch=scope!=='holdings',top20=scope==='top20';
  const now=clock(),today=day(now),postClose=top20&&afterClose(now);
  const key=new Request(u.origin+'/d5-'+scope+'-cache/'+BUILD+'/'+baseDate+'/'+(postClose?'close/'+today+'/'+Math.floor(now/180000):Math.floor(now/60000)));
  if(!session(now)&&!postClose)return response({schema:1,build:BUILD,date:today,baseDate,checkedAt:now,session:false,ticks:[]});
  const hit=await cached(cache,key);if(hit)return response(hit);
- let codes;
+ let codes,refs=new Map();
  try{
   const r=await fetcher((watch?BASE:HOLDINGS)+'?date='+baseDate,{headers:{'cache-control':'no-cache',Accept:'application/json'},redirect:'manual',signal:AbortSignal.timeout(5000)});
   if(!r.ok)throw Error('holdings');
@@ -137,16 +173,22 @@ async function holdings(u,baseDate,fetcher,clock,cache,scope='holdings'){
   if(b.schema!==1||b.date!==baseDate||!Array.isArray(codes)||codes.length>(top20?20:10)||!codes.every(c=>/^\d{4}$/.test(c))||new Set(codes).size!==codes.length)throw Error('invalid watchlist');
   if(watch){const allowed=validatedCodes(b,baseDate);if(!allowed||!codes.every(c=>allowed.includes(c)))throw Error('invalid official watchlist');}
   if(top20&&(!Array.isArray(b.officialTop10)||JSON.stringify(codes.slice(0,10))!==JSON.stringify(b.officialTop10)||!b.officialTop20.every((r,i)=>r.rank===i+1)))throw Error('Top20 prefix mismatch');
+  if(top20)refs=new Map(b.officialTop20.filter(r=>Number.isFinite(r.price)&&r.price>0).map(r=>[r.code,r.price]));
  }catch{return response({error:'verified watchlist baseline unavailable'},503);}
- const q=codes.length?await quote(codes,fetcher,clock,cache,u,new Request(u.origin+'/d5-state/'+BUILD+'/'+today+'/'+baseDate+'/'+scope+(postClose?'/close':'')),postClose):{ticks:[],sourceOk:true,diagnostic:'empty holdings'};
- const missing=codes.filter(c=>!q.ticks.some(t=>t.code===c&&(!postClose||t.at>=Date.parse(today+'T13:25:00+08:00')))),backup=await yahooMissing(missing,fetcher,clock,cache,u,q.references,postClose);
+ const daily=postClose?await dailyClose(fetcher,refs,today):[];
+ const dailyCodes=new Set(daily.map(t=>t.code)),remaining=postClose?codes.filter(c=>!dailyCodes.has(c)):codes;
+ const q=remaining.length?await quote(remaining,fetcher,clock,cache,u,new Request(u.origin+'/d5-state/'+BUILD+'/'+today+'/'+baseDate+'/'+scope+(postClose?'/close':'')),postClose):{ticks:[],sourceOk:true,diagnostic:'empty holdings'};
+ const missing=remaining.filter(c=>!q.ticks.some(t=>t.code===c&&(!postClose||t.at>=Date.parse(today+'T13:25:00+08:00')))),backup=await yahooMissing(missing,fetcher,clock,cache,u,q.references,postClose);
  const checkedAt=clock();
  if(postClose){
   // Post-close display only. Keep the latest timestamped observation for each
   // allowed code, never claim it is the verified official closing price.
-  const last=new Map(q.ticks.map(t=>[t.code,t]));
-  for(const t of backup.ticks)if(!last.has(t.code)||t.at>last.get(t.code).at)last.set(t.code,t);
-  const body={schema:1,build:BUILD,date:today,baseDate,checkedAt,session:false,postClose:true,scope,expected:codes.length,codes,ticks:[...last.values()],delayedTicks:[],sourceOk:q.sourceOk,counts:q.counts,backup:{attempted:backup.attempted,blocked:backup.blocked}};
+  const dayKey=new Request(u.origin+'/d5-top20-last/'+BUILD+'/'+today+'/'+baseDate),old=await cached(cache,dayKey);
+  const last=new Map((old?.ticks??[]).filter(t=>refs.has(t.code)&&Math.abs(t.previous-refs.get(t.code))<=1e-5).map(t=>[t.code,t]));
+  for(const t of [...q.ticks,...backup.ticks])if(refs.has(t.code)&&Math.abs(t.previous-refs.get(t.code))<=1e-5&&last.get(t.code)?.kind!=='official-close'&&(!last.has(t.code)||t.at>=last.get(t.code).at))last.set(t.code,t);
+  for(const t of daily)last.set(t.code,t);
+  await save(cache,dayKey,{ticks:[...last.values()]},43200);
+  const body={schema:1,build:BUILD,date:today,baseDate,checkedAt,session:false,postClose:true,scope,expected:codes.length,codes,ticks:[...last.values()],delayedTicks:[],sourceOk:q.sourceOk||daily.length>0,counts:q.counts,officialCloseCount:[...last.values()].filter(t=>t.kind==='official-close').length,backup:{attempted:backup.attempted,blocked:backup.blocked}};
   await save(cache,key,body,180);return response(body);
  }
  const recent=backup.ticks.filter(t=>checkedAt-t.at<=AGE),delayedTicks=backup.ticks.filter(t=>checkedAt-t.at>AGE);
@@ -158,7 +200,7 @@ async function holdings(u,baseDate,fetcher,clock,cache,scope='holdings'){
 export async function handle(request,fetcher=fetch,now=undefined,cache=globalThis.caches?.default){
  const clock=now===undefined?Date.now:()=>now;now=clock();const u=new URL(request.url),today=day(now);
  if(request.method!=='GET')return response({error:'method'},405);
- if(u.pathname==='/health'&&!u.search)return response({schema:1,build:BUILD,ready:true,batchSize:BATCH,holdings:true,top10:true,top20:true,postCloseTop20:true});
+ if(u.pathname==='/health'&&!u.search)return response({schema:1,build:BUILD,ready:true,batchSize:BATCH,holdings:true,top10:true,top20:true,postCloseTop20:true,officialCloseFallback:true});
  if(!['/batch','/holdings','/top10','/top20'].includes(u.pathname)||request.headers.get('origin')!==ORIGIN)return response({error:'not found'},404);
  const baseDate=u.searchParams.get('date'),rawBatch=u.searchParams.get('batch');
  if(['/holdings','/top10','/top20'].includes(u.pathname)){if(u.searchParams.size!==1||!date(baseDate)||baseDate>=today||Date.parse(today)-Date.parse(baseDate)>7*86400000)return response({error:'invalid holdings baseline'},400);return holdings(u,baseDate,fetcher,clock,cache,u.pathname.slice(1));}

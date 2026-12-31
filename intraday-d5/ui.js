@@ -5,12 +5,18 @@
  let base=null,official=null,watch=[],endpoint=null,activeDay='',ticks=new Map(),confirmed=new Set(),busy=false,rankChoice=null,wasSession=null;
  const CACHE_KEY='d5-top20-last-observed-v1';
  const quoteRef=r=>({code:r.id.slice(3),price:r.price});
+ function preferred(t,old,closed=false){
+  if(!old)return true;
+  if(M.officialCloseTick(t))return true;
+  if(M.officialCloseTick(old))return false;
+  return closed?t.at>old.at||t.at===old.at&&M.observed(t)>=M.observed(old):M.observed(t)>=M.observed(old);
+ }
  function restore(now){
   try{const x=JSON.parse(window.localStorage?.getItem(CACHE_KEY)||'null');
    if(x?.day!==M.day(now)||x.baseDate!==official?.date||!Array.isArray(x.ticks))return;
    const refs=new Map(watch.map(r=>[r.id.slice(3),quoteRef(r)]));
    for(const t of x.ticks)if(refs.has(t?.code)&&M.displayTick(t,refs.get(t.code),now)){
-    const old=ticks.get(t.code);if(!old||M.observed(t)>=M.observed(old))ticks.set(t.code,t);
+    const old=ticks.get(t.code);if(preferred(t,old,M.postClose(now)))ticks.set(t.code,t);
    }
   }catch{/* storage is optional on private browsers */}
  }
@@ -51,8 +57,8 @@
    c.replaceChildren();c.textContent=live?t.price.toFixed(2):rp.toFixed(2);
    if(live){
     const source=t.source==='Yahoo 延遲行情'?'Yahoo ': '';
-    annotate(c,source+(closed?'今日最後有效':recent?'盤中成交':'今日最後有效')+' '+fmtTime(t.at)+'｜'+percent(t.price/rp-1));
-    annotate(c,date+' 正式收盤 '+rp.toFixed(2));
+    annotate(c,(M.officialCloseTick(t)?t.tradeDate+' 證交所收盤':source+(closed?'今日最後有效':recent?'盤中成交':'今日最後有效')+' '+fmtTime(t.at))+'｜'+percent(t.price/rp-1));
+    annotate(c,date+' 策略收盤 '+rp.toFixed(2));
    }else{
     annotate(c,date+' 正式收盤');
     if(date<today&&(M.session(now)||closed))annotate(c,'今日價格待核對');
@@ -90,7 +96,7 @@
    const row=document.createElement('tr'),price=cell('td',todayOfficial?r.price.toFixed(2):t?t.price.toFixed(2):closed?r.price.toFixed(2):'—'),mom=cell('td',todayOfficial?percent(r.momentum):validMomentum?percent(Math.expm1(f[5]+Math.log(t.price/t.open))):'—'),advice=cell('td',adviceFor(code));
    if(todayOfficial){annotate(price,official.date+' 正式收盤');annotate(mom,'正式盤後');}
    else{
-    if(t){const source=closed?(t.source==='Yahoo 延遲行情'?'Yahoo 最後有效（非正式收盤）':'最後有效成交（非正式收盤）'):t.source==='Yahoo 延遲行情'?(fresh?'Yahoo 可能延遲':'Yahoo 最近有效（未更新）'):fresh?'成交':'最近有效（未更新）';annotate(price,percent(t.price/r.price-1)+'｜'+source+' '+fmtTime(t.at));
+    if(t){const source=M.officialCloseTick(t)?t.tradeDate+' 證交所收盤':closed?(t.source==='Yahoo 延遲行情'?'Yahoo 最後有效（非正式收盤）':'最後有效成交（非正式收盤）'):t.source==='Yahoo 延遲行情'?(fresh?'Yahoo 可能延遲':'Yahoo 最近有效（未更新）'):fresh?'成交':'最近有效（未更新）';annotate(price,percent(t.price/r.price-1)+'｜'+source+(M.officialCloseTick(t)?'':(' '+fmtTime(t.at))));
      if(fresh){recent++;if(t.source==='Yahoo 延遲行情')delayed++;}}
     else annotate(price,closed?'未取得今日成交；'+official.date+' 上次正式收盤':'待報價');
     if(t||!closed)annotate(price,'昨收 '+r.price.toFixed(2));
@@ -140,11 +146,11 @@
    const refs=new Map(watch.map(r=>[r.id.slice(3),quoteRef(r)]));confirmed.clear();
    for(const t of [...(j.delayedTicks??[]),...j.ticks]){
     if(!refs.has(t?.code)||!M.displayTick(t,refs.get(t.code),received)||!closed&&(!M.session(t.at)||!M.session(M.observed(t))))continue;
-    const old=ticks.get(t.code);if(!old||(closed?t.at>old.at||t.at===old.at&&M.observed(t)>=M.observed(old):M.observed(t)>=M.observed(old)))ticks.set(t.code,t);
+    const old=ticks.get(t.code);if(preferred(t,old,closed))ticks.set(t.code,t);
     if(!closed&&j.ticks.includes(t)&&received-M.observed(t)<=M.MAX_AGE&&ticks.get(t.code)===t)confirmed.add(t.code);
    }
    persist(received);const x=paint(received);
-   if(closed){status('已收盤｜'+today+' 最後有效成交 '+ticks.size+'/'+watch.length+' 檔；非正式收盤價，等待今日正式盤後更新'+(ticks.size<watch.length?'｜缺報顯示 '+official.date+' 上次正式收盤':'')+'。');return;}
+   if(closed){const closes=[...ticks.values()].filter(M.officialCloseTick).length;status('已收盤｜'+today+' 已取得 '+ticks.size+'/'+watch.length+' 檔'+(closes?'（證交所收盤 '+closes+' 檔）':'；非正式收盤價')+'｜策略排名與訊號等待今日正式盤後更新'+(ticks.size<watch.length?'｜缺報顯示 '+official.date+' 上次正式收盤':'')+'。');return;}
    status(official.date+' 正式前20名｜最後檢查 '+fmtTime(received)+'｜最近5分鐘有效 '+x.recent+'/'+x.total+'（Yahoo可能延遲 '+x.delayed+'）｜動能可計算 '+x.momentum+'/'+x.total+(x.recent<x.total?'｜缺報保留名單與最近有效價':'')+(j.retryAfter>received?'｜交易所來源限流':'')+(j.backup?.blocked?'｜備援來源暫停':''));
   }catch(e){confirmed.clear();if(!base)paintOfficialWatch();paint();status((M.postClose(Date.now())?'收盤後報價暫未完整：':'盤中報價暫未同步：')+e.message+'｜保留今日已核對成交及正式名單，不以昨收冒充今日價格。');}
   finally{busy=false;}

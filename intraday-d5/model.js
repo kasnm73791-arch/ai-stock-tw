@@ -28,7 +28,9 @@
  function observed(t){return Number.isFinite(t?.observedAt)?t.observedAt:t?.at;}
  // A same-day, timestamped execution can be shown after close, not promoted
  // to a fresh or official quote. Reference-close consistency remains mandatory.
+ function officialCloseTick(t){return t?.kind==='official-close'&&t.source==='TWSE 官方收盤';}
  function displayTick(t,r,now){
+  if(officialCloseTick(t))return postClose(now)&&t.tradeDate===day(now)&&t.code===r.code&&positive(t.price)&&positive(t.previous)&&Math.abs(t.previous-r.price)<=1e-5&&Math.abs(t.price/r.price-1)<=.2&&[t.open,t.high,t.low,t.volume].every(positive)&&t.low<=Math.min(t.open,t.price)&&t.high>=Math.max(t.open,t.price)&&Number.isSafeInteger(t.volume);
   return t?.code===r.code&&positive(t.price)&&positive(t.previous)&&Math.abs(t.previous-r.price)<=1e-5&&Math.abs(t.price/r.price-1)<=.2&&Number.isFinite(t.at)&&Number.isFinite(observed(t))&&t.at<=now+2000&&observed(t)<=now+2000&&observed(t)>=t.at-2000&&day(t.at)===day(now)&&day(observed(t))===day(now)&&closingSession(t.at)&&closingSession(observed(t))&&['TWSE MIS','Yahoo 延遲行情'].includes(t.source);
  }
  function validTick(t,f,now,allowClose=false){
@@ -49,5 +51,5 @@
   picks.sort((a,b)=>b.momentum-a.momentum||a.code.localeCompare(b.code));
   return {coverage,eligible,total:b.rows.length,actionMismatch,picks:picks.slice(0,10).map((p,i)=>({...p,rank:i+1,oldRank:b.officialTop10.includes(p.code)?b.officialTop10.indexOf(p.code)+1:null}))};
  }
- return {positive,day,date,session,closingSession,postClose,displayTick,BATCH,MAX_AGE,observed,feature,validFeature,validBaseline,validWatch20,validTick,estimate,rank};
+ return {positive,day,date,session,closingSession,postClose,displayTick,officialCloseTick,BATCH,MAX_AGE,observed,feature,validFeature,validBaseline,validWatch20,validTick,estimate,rank};
 });

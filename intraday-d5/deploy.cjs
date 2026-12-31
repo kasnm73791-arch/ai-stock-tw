@@ -10,7 +10,7 @@ async function main(){
  const form=new FormData();form.append('metadata',new Blob([JSON.stringify({main_module:'worker.mjs',compatibility_date:'2025-12-01',bindings:[]})],{type:'application/json'}),'metadata.json');
  form.append('worker.mjs',new Blob([fs.readFileSync(path.join(__dirname,'worker.mjs'))],{type:'application/javascript+module'}),'worker.mjs');
  await api('PUT','/workers/scripts/'+name,form);await api('POST','/workers/scripts/'+name+'/subdomain',{enabled:true,previews_enabled:false});
- let ok=false;for(let i=0;i<8&&!ok;i++){try{const r=await fetch(url+'/health',{signal:AbortSignal.timeout(10000)}),j=await r.json();ok=r.ok&&j.schema===1&&j.build==='d5-rank-2'&&j.ready&&j.batchSize===40&&j.holdings===true&&j.top10===true&&j.top20===true&&j.postCloseTop20===true;}catch{}if(!ok)await new Promise(r=>setTimeout(r,3000));}
+ let ok=false;for(let i=0;i<8&&!ok;i++){try{const r=await fetch(url+'/health',{signal:AbortSignal.timeout(10000)}),j=await r.json();ok=r.ok&&j.schema===1&&j.build==='d5-rank-2'&&j.ready&&j.batchSize===40&&j.holdings===true&&j.top10===true&&j.top20===true&&j.postCloseTop20===true&&j.officialCloseFallback===true;}catch{}if(!ok)await new Promise(r=>setTimeout(r,3000));}
  assert(ok,'D5 intraday Worker health not verified');
  // Existing published holding baseline can serve a real read-only operational probe.
  // No price values are written to the logs or repository; an unavailable source is not a deployment failure.
@@ -27,7 +27,7 @@ async function main(){
    const res=await fetch(url+'/top20?date='+v.date,{headers:{Origin:'https://kasnm73791-arch.github.io'},signal:AbortSignal.timeout(45000)}),j=await res.json();
    const refs=new Map(v.watch20.map(r=>[r.id.slice(3),{code:r.id.slice(3),price:r.price}]));
    const count=Array.isArray(j.ticks)?j.ticks.filter(t=>refs.has(t.code)&&M.displayTick(t,refs.get(t.code),Date.now())).length:0;
-   console.log('D5 Top20 post-close operational check '+JSON.stringify({http:res.status,session:j.session,postClose:j.postClose,date:j.date,baseDate:j.baseDate,expected:refs.size,valid:count}));
+   console.log('D5 Top20 post-close operational check '+JSON.stringify({http:res.status,session:j.session,postClose:j.postClose,date:j.date,baseDate:j.baseDate,expected:refs.size,valid:count,officialClose:j.officialCloseCount??0}));
    if(!res.ok||j.postClose!==true||j.baseDate!==v.date||!count)console.log('::warning::Post-close source has not supplied verified same-day prices; UI will retain verified cached quotes or label previous official close.');
   }
  }catch(e){console.log('::warning::D5 post-close source could not be confirmed in this deployment');}
