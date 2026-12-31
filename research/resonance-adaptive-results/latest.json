@@ -4,7 +4,7 @@
   "formal": true,
   "paperOnly": true,
   "complete": true,
-  "date": "2026-12-30",
+  "date": "2026-12-31",
   "authorizedAfter": "2026-12-28",
   "capital": 1000000,
   "budget": 100000,
@@ -12,28 +12,19 @@
     "state": "weak",
     "label": "弱勢空頭",
     "family": "bear",
-    "close": 39075.91,
-    "drawdown": -0.21569831331395117,
+    "close": 38835.27,
+    "drawdown": -0.22052825477620086,
     "raw": "weak",
     "streak": 0,
     "stopPct": 0.05
   },
   "source": {
-    "indexDate": "2026-12-30",
-    "actionsThrough": "2026-12-30",
-    "quotes": 1079
+    "indexDate": "2026-12-31",
+    "actionsThrough": "2026-12-31",
+    "quotes": 1080
   },
   "risk": 1,
-  "candidates": [
-    {
-      "id": "上市:2466",
-      "name": "冠西電",
-      "price": 450,
-      "rank": 8,
-      "turnRatio": 1.615532314314113,
-      "held": false
-    }
-  ],
+  "candidates": [],
   "positions": [
     {
       "id": "上市:2033",
@@ -41,22 +32,44 @@
       "date": "2026-12-29",
       "qty": 1206,
       "entry": 82.7,
-      "mark": 79.2,
+      "mark": 79.6,
       "pending": null,
       "stop": 78.565,
-      "pnl": -4980.749714324993
+      "pnl": -4500.964599704996
+    },
+    {
+      "id": "上市:2466",
+      "name": "冠西電",
+      "date": "2026-12-31",
+      "qty": 215,
+      "entry": 462,
+      "mark": 454.5,
+      "pending": null,
+      "stop": 438.9,
+      "pnl": -2383.2018328124977
     }
   ],
-  "orders": [],
+  "orders": [
+    {
+      "id": "上市:2466",
+      "date": "2026-12-31",
+      "price": 462,
+      "qty": 215,
+      "entryCost": 99571.01679524999,
+      "reason": "買進",
+      "signalDate": "2026-12-30",
+      "name": "冠西電"
+    }
+  ],
   "paper": {
-    "cash": 900021.797590915,
-    "equity": 995019.250285675,
-    "pnl": -4980.749714324949,
+    "cash": 800450.780795665,
+    "equity": 993115.8335674824,
+    "pnl": -6884.166432517581,
     "realized": 0,
-    "entries": 1,
+    "entries": 2,
     "closed": 0,
-    "open": 1,
-    "dd": 0.00801191904180898,
+    "open": 2,
+    "dd": 0.009909537300954785,
     "win": null,
     "curve": [
       {
@@ -70,6 +83,12 @@
         "equity": 995019.250285675,
         "pnl": -4980.749714324949,
         "open": 1
+      },
+      {
+        "date": "2026-12-31",
+        "equity": 993115.8335674824,
+        "pnl": -6884.166432517581,
+        "open": 2
       }
     ]
   },
