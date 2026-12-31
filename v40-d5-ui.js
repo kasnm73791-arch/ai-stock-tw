@@ -4,11 +4,16 @@ const group=g=>({E:'現金防守',PULLBACK:'抗跌回檔',M:'價格動能',BULL_
 const ev=e=>({trigger:'熔斷啟動',recover_defense:'恢復熊市保守策略',confirmed_bull:'確認牛市／恢復進攻'})[e.kind]||e.kind;
 function stats(id,rows){const a=$(id);a.replaceChildren();for(const [k,v,c] of rows){const x=el('div',null,'stat');x.append(el('span',k),el('strong',v,c));a.append(x);}}
 function table(id,heads,rows){const t=$(id);t.replaceChildren();const h=el('tr');for(const v of heads)h.append(el('th',v));const thead=el('thead');thead.append(h);t.append(thead);const b=el('tbody');for(const a of rows){const r=el('tr');for(const x of a)r.append(el('td',x));b.append(r);}t.append(b);}
+// A late-arriving or cached pre-cutover snapshot must not present old rules as current advice.
+function distributionVerified(v,st){
+ if(v?.date<'2026-12-31')return true;
+ const d=v?.strategy?.distribution;return v?.strategy?.ruleRevision==='D5_PV_20261231'&&st?.ruleRevision==='D5_PV_20261231'&&d?.enabled===true&&d.signalFrom==='2026-12-31'&&d.profit===.10&&d.nearPeak===.90&&d.volumeRatio===1.5&&d.maxCloseReturn===.005&&d.actionQuietDays===20&&Array.isArray(d.signals);
+}
 // Read-only advice from the same formal D5 account and exit state as Telegram.
 function rankAdvice(v,st){
  const p=v?.paper,l=v?.lotPaper,s=v?.strategy,rs=Array.isArray(v?.ranks)?v.ranks:[];
  const unique=xs=>Array.isArray(xs)&&xs.every(x=>/^上市:\d{4}$/.test(x?.id))&&new Set(xs.map(x=>x.id)).size===xs.length;
- const ok=st?.strategyId==='D5_NATIVE'&&st.ok===true&&st.date===v?.date&&st.requested===v.date&&v.strategyId==='D5_NATIVE'&&v.complete===true&&v.paperOnly===true&&v.source?.actionsThrough===v.date&&v.date<=tdy()&&s?.group==='D'&&s.horizon===5&&[0,.5,1].includes(s.nextRisk)&&s.locked===(s.nextRisk===0)&&typeof s.rotationNext==='boolean'&&p?.start==='2026-12-21'&&p.start===l?.start&&l.mode==='D5_ONE_LOT'&&l.reference==='D5_NATIVE'&&l.paperOnly===true&&l.daily?.at(-1)?.date===v.date&&p.curve?.at(-1)?.date===v.date&&unique(p.positions)&&unique(l.positions)&&unique(rs);
+ const ok=distributionVerified(v,st)&&st?.strategyId==='D5_NATIVE'&&st.ok===true&&st.date===v?.date&&st.requested===v.date&&v.strategyId==='D5_NATIVE'&&v.complete===true&&v.paperOnly===true&&v.source?.actionsThrough===v.date&&v.date<=tdy()&&s?.group==='D'&&s.horizon===5&&[0,.5,1].includes(s.nextRisk)&&s.locked===(s.nextRisk===0)&&typeof s.rotationNext==='boolean'&&p?.start==='2026-12-21'&&p.start===l?.start&&l.mode==='D5_ONE_LOT'&&l.reference==='D5_NATIVE'&&l.paperOnly===true&&l.daily?.at(-1)?.date===v.date&&p.curve?.at(-1)?.date===v.date&&unique(p.positions)&&unique(l.positions)&&unique(rs);
  if(!ok)return {ok:false,rows:rs.map(r=>({id:r.id,label:'待確認'})),exits:[],holdings:[]};
  const refs=new Map(p.positions.map(q=>[q.id,q])),held=new Map(l.positions.map(q=>[q.id,q])),ranked=new Set(rs.map(r=>r.id));
  const reason=q=>q.pending||refs.get(q.id)?.nextExit||refs.get(q.id)?.pending||null;
@@ -51,12 +56,12 @@ function renderRankAdvice(v,st){
 }
 function render(v,st){
  if(v?.version!=='4.0'||v.strategyId!=='D5_NATIVE'||v.complete!==true||v.paperOnly!==true||v.source?.actionsThrough!==v.date||v.date>tdy()||!Array.isArray(v.ranks)||v.ranks.length>10||v.ranks.some(r=>!/^上市:\d{4}$/.test(r.id)))throw Error('D組快照未通過驗證');
- const s=v.strategy,p=v.paper,h=v.historical,matched=st?.strategyId==='D5_NATIVE'&&st.ok===true&&st.date===v.date&&st.requested===v.date,verified=matched&&v.date===tdy();
+ const s=v.strategy,p=v.paper,h=v.historical,matched=distributionVerified(v,st)&&st?.strategyId==='D5_NATIVE'&&st.ok===true&&st.date===v.date&&st.requested===v.date,verified=matched&&v.date===tdy();
  $('status').className='panel'+(verified?'':' alert');$('status').textContent=(verified?'今日盤後已驗證':matched?'最近有效盤後資料，今日尚未更新或休市':'更新未通過驗證，暫停新訊號')+'｜'+v.date+'｜上市 '+v.source.quotes+' 檔';
  renderQuick(v.ranks);
  lotRisk=v.strategy;renderLot(v.lotPaper,v.date);
  stats('market',[['股票廣度',pct(s.breadth)],['原生曝險上限',pct(s.cap)],['次日新倉乘數',pct(s.nextRisk)],['組合回撤',pct(s.drawdown)]]);
- $('reason').textContent=(s.locked?'原D組冷卻中，新增部位停止':s.rotationNext?'下一交易日為原策略換股檢查日':'下一交易日非換股檢查日')+'｜市場牛熊不切換策略'+(s.retentionAfter?'｜'+(s.retentionLimitNext===20?'前20續抱緩衝已生效；新進場限前10':'前20續抱緩衝自12/31盤後起；目前顯示原版有效訊號'):'');
+ $('reason').textContent=(s.locked?'原D組冷卻中，新增部位停止':s.rotationNext?'下一交易日為原策略換股檢查日':'下一交易日非換股檢查日')+'｜市場牛熊不切換策略'+(s.distribution?.enabled?'｜量價背離獲利保護已啟用':'')+(s.retentionAfter?'｜'+(s.retentionLimitNext===20?'前20續抱緩衝已生效；新進場限前10':'前20續抱緩衝自12/31盤後起；目前顯示原版有效訊號'):'');
  $('rankNote').textContent=v.date+' 正式收盤榜單｜'+(verified?'已驗證候選：':'最近有效觀察：')+v.ranks.length+' 檔｜股價可更新；正式動能、名次及訊號僅盤後更新；非保證成交'+(matched&&!verified?'｜最近有效盤後建議，非今日新訊號':'');
  renderRankAdvice(v,st);
  const c=v.rankChanges;$('changes').textContent='對比 '+c.previousDate+'｜新進榜：'+(c.added.map(x=>x.name).join('、')||'無')+'｜移出榜：'+(c.removed.map(x=>x.name).join('、')||'無');
