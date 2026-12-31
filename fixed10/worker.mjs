@@ -14,8 +14,25 @@ export function parse(body,now){
   if(r.d!==d||!/^\d{2}:[0-5]\d:[0-5]\d$/.test(r.t)||!/^\d{13}$/.test(r.tlong)||!session(at)||at>now||Math.abs(Number(r.tlong)-at)>=1000||
     !positive(r.z)||!positive(r.y)||!positive(r.h)||!positive(r.l)||Number(r.z)<Number(r.l)||Number(r.z)>Number(r.h)||!/^\d+$/.test(r.v)||Number(r.v)<1||
     !/^\d+$/.test(r.tv)||Number(r.tv)<1||Number(r.v)<Number(r.tv)||r.ip!=null&&String(r.ip)!=='0'||r.ts!=null&&String(r.ts)!=='0')return [];
-  return [{code,price:Number(r.z),previous:Number(r.y),at}];
+  return [{code,price:Number(r.z),previous:Number(r.y),at,source:"TWSE MIS"}];
  });
+}
+// A secondary delayed market-data source, used only for symbols not verified by MIS.
+// Require the actual Taiwan symbol, currency and same-day market timestamp.
+export function parseYahoo(body,code,now){
+ const r=body?.chart?.result;if(!Array.isArray(r)||r.length!==1||body.chart.error)return null;
+ const m=r[0].meta,at=Number(m?.regularMarketTime)*1000,price=m?.regularMarketPrice,previous=m?.chartPreviousClose??m?.previousClose;
+ if(m?.symbol!==code+'.TW'||m.currency!=='TWD'||m.exchangeTimezoneName!=='Asia/Taipei'||m.instrumentType!=='EQUITY'||
+ !Number.isFinite(at)||at>now||!session(at)||local(at).slice(0,10)!==local(now).slice(0,10)||!positive(price)||!positive(previous))return null;
+ return {code,price:Number(price),previous:Number(previous),at,source:'Yahoo 延遲行情'};
+}
+async function fetchYahoo(code,fetcher,clock){
+ try{
+  const r=await fetcher('https://query1.finance.yahoo.com/v8/finance/chart/'+code+'.TW?interval=1m&range=1d',{redirect:'manual',headers:{Accept:'application/json'},signal:AbortSignal.timeout(4500)});
+  if(!r.ok||Number(r.headers.get('content-length'))>200000)return null;
+  const raw=await r.text();if(raw.length>200000)return null;
+  return parseYahoo(JSON.parse(raw),code,clock());
+ }catch{return null;}
 }
 function result(body,status=200){return new Response(JSON.stringify(body),{status,headers:{'content-type':'application/json','access-control-allow-origin':origin,'cache-control':'no-store','x-content-type-options':'nosniff'}});}
 export async function handle(request,fetcher=fetch,now=undefined,cache=globalThis.caches?.default){
@@ -29,16 +46,22 @@ export async function handle(request,fetcher=fetch,now=undefined,cache=globalThi
  // One upstream batch per minute per cache location, even with multiple clients.
  const key=new Request(u.origin+'/fixed10-cache/'+Math.floor(now/60000));
  try{const hit=await cache?.match(key);if(hit)return result(await hit.json());}catch{}
- let ticks=[],sourceOk=false,checkedAt=now;
+ let ticks=[],sourceOk=false,checkedAt=now,misStatus="unknown";
  try{
   const url='https://mis.twse.com.tw/stock/api/getStockInfo.jsp?ex_ch='+codes.map(c=>'tse_'+c+'.tw').join('%7C')+'&json=1&delay=0';
-  const r=await fetcher(url,{redirect:'error',headers:{Accept:'application/json'},signal:AbortSignal.timeout(7000)});
-  if(!r.ok||Number(r.headers.get('content-length'))>200000)throw Error('source');
+  const r=await fetcher(url,{redirect:'manual',headers:{Accept:'application/json'},signal:AbortSignal.timeout(5000)});
+  misStatus='HTTP '+r.status;if(!r.ok||Number(r.headers.get('content-length'))>200000)throw Error('source');
   const raw=await r.text();if(raw.length>200000)throw Error('size');
-  const data=JSON.parse(raw);sourceOk=data?.rtcode==='0000'&&Array.isArray(data.msgArray);
+  const data=JSON.parse(raw);sourceOk=data?.rtcode==='0000'&&Array.isArray(data.msgArray);misStatus+=' '+(sourceOk?'valid JSON':'invalid response');
   checkedAt=clock();ticks=parse(data,checkedAt);
- }catch{}
- const body={schema:1,date,checkedAt,session:true,sourceOk,ticks};
+ }catch(e){misStatus+=' '+(e?.name||'error');}
+ const missing=codes.filter(c=>!ticks.some(t=>t.code===c));
+ for(let i=0;i<missing.length;i+=5){
+  const backup=await Promise.all(missing.slice(i,i+5).map(c=>fetchYahoo(c,fetcher,clock)));
+  ticks.push(...backup.filter(Boolean));
+ }
+ checkedAt=clock();sourceOk=sourceOk||ticks.length>0;
+ const body={schema:1,date,checkedAt,session:true,sourceOk,ticks,diagnostic:{mis:misStatus,yahoo:ticks.filter(t=>t.source==='Yahoo 延遲行情').length}};
  try{await cache?.put(key,new Response(JSON.stringify(body),{headers:{'cache-control':'public,max-age=60','content-type':'application/json'}}));}catch{}
  return result(body);
 }

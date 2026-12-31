@@ -45,10 +45,22 @@ test('browser accumulates only genuine same-day trades, rejects reference mismat
  const ui=fs.readFileSync('v40-d5-ui.js','utf8'),section=ui.slice(ui.indexOf('let lot=null'),ui.indexOf('const monthMove='));
  const ctx=vm.createContext({tdy:()=> '2026-12-31',Date,Map,Number,JSON,Math,Error});
  vm.runInContext(section+';globalThis.readDays=fixedDays;globalThis.accept=acceptFixedArchive;globalThis.live=acceptFixedTicks;',ctx);
- const q=baseline.at(-1)[1],ticks=codes.map((code,i)=>({code,price:q[i]+1,previous:q[i],at}));
+ const q=baseline.at(-1)[1],ticks=codes.map((code,i)=>({code,price:q[i]+1,previous:q[i],at,source:"TWSE MIS"}));
  const body={schema:1,date:'2026-12-31',session:true,checkedAt:now,ticks};
  ctx.live({...body,ticks:ticks.slice(0,9)},now);assert.equal(ctx.readDays().length,7);
  ctx.live({...body,ticks:ticks.slice(9)},now);assert.equal(ctx.readDays().length,8);assert.equal(ctx.readDays().at(-1).intraday,true);
  assert.throws(()=>ctx.live({...body,ticks:[{...ticks[0],previous:1}]},now));assert.equal(ctx.readDays().length,7);
  ctx.live(body,now);ctx.accept(build([...prior,journal('2026-12-31',q)],latest('2026-12-31')));assert.equal(ctx.readDays().length,8);assert.equal(ctx.readDays().at(-1).intraday,undefined);
+});
+
+test('backup data must identify Taiwan symbol, TWD and same-day regular market time',async()=>{
+ const {parseYahoo,handle}=await import('./worker.mjs');
+ const body=code=>({chart:{result:[{meta:{symbol:code+'.TW',currency:'TWD',exchangeTimezoneName:'Asia/Taipei',instrumentType:'EQUITY',regularMarketTime:at/1000,regularMarketPrice:100,chartPreviousClose:99}}],error:null}});
+ assert.equal(parseYahoo(body('7765'),'7765',now).price,100);
+ assert.equal(parseYahoo(body('1477'),'7765',now),null);
+ assert.equal(parseYahoo(body('7765'),'7765',now+86400000),null);
+ const r=await handle(new Request('https://example.workers.dev/fixed10',{headers:{Origin:'https://kasnm73791-arch.github.io'}}),async u=>{
+   if(u.includes('mis.twse'))return new Response('unavailable',{status:503});
+   const code=/chart\/(\d{4})\.TW/.exec(u)[1];return new Response(JSON.stringify(body(code)));
+ },now,null);const j=await r.json();assert.equal(j.ticks.length,10);assert.equal(j.diagnostic.yahoo,10);
 });

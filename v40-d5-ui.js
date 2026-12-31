@@ -63,14 +63,15 @@ function acceptFixedTicks(j,now){
  for(const code of fixedCodes){
   const tt=j.ticks.filter(t=>t.code===code);if(tt.length!==1)continue;
   const t=tt[0];
-  if(!fixedPositive(t.price)||!fixedPositive(t.previous)||!Number.isFinite(t.at)||t.at>now+10000||t.at>j.checkedAt+10000||taipeiTime(t.at).slice(0,10)!==day||!fixedSession(t.at))continue;
+  if(!fixedPositive(t.price)||!fixedPositive(t.previous)||!Number.isFinite(t.at)||t.at>now+10000||t.at>j.checkedAt+10000||!['TWSE MIS','Yahoo 延遲行情'].includes(t.source)||taipeiTime(t.at).slice(0,10)!==day||!fixedSession(t.at))continue;
   if(!fixedTicks.has(code)||fixedTicks.get(code).at<=t.at)fixedTicks.set(code,t);
  }
  const n=fixedTicks.size;
  if(n===10){
   const ticks=fixedCodes.map(c=>fixedTicks.get(c)),oldest=Math.min(...ticks.map(t=>t.at)),newest=Math.max(...ticks.map(t=>t.at));
-  fixedTemp={date:day,quotes:ticks.map(t=>t.price),intraday:true,oldest,newest,checkedAt:j.checkedAt};
-  return '盤中暫估 10/10｜檢查 '+taipeiTime(j.checkedAt).slice(11)+'｜最早成交 '+taipeiTime(oldest).slice(11)+'（無新成交沿用當日最近有效成交）';
+  const sources=[...new Set(ticks.map(t=>t.source))].join('、');
+  fixedTemp={date:day,quotes:ticks.map(t=>t.price),intraday:true,oldest,newest,checkedAt:j.checkedAt,sources};
+  return '盤中暫估 10/10｜'+sources+'｜檢查 '+taipeiTime(j.checkedAt).slice(11)+'｜最早成交 '+taipeiTime(oldest).slice(11)+'（無新成交沿用當日最近有效成交）';
  }
  return '待完整盤中報價 '+n+'/10，尚不填入今日盈虧';
 }
@@ -86,7 +87,7 @@ async function refreshFixed(){
    try{
     const config=await fixedGet('./data/v40-d5/fixed10-endpoint.json');
     if(config?.schema!==1||!/^https:\/\/ai-stock-fixed10-quotes\.[a-z0-9-]+\.workers\.dev\/fixed10$/.test(config.url))throw Error('報價服務未部署');
-    const r=await fetch(config.url,{cache:'no-store',signal:AbortSignal.timeout(12000)});if(!r.ok)throw Error('報價服務 HTTP '+r.status);
+    const r=await fetch(config.url,{cache:'no-store',signal:AbortSignal.timeout(25000)});if(!r.ok)throw Error('報價服務 HTTP '+r.status);
     const j=await r.json();fixedNote+='｜'+acceptFixedTicks(j,Date.now());
     if(j.sourceOk!==true)fixedNote+='｜來源暫不可用；保留最近有效成交';
    }catch(e){fixedNote+='｜'+e.message+'；不使用舊日價格冒充今日行情';}
@@ -120,7 +121,7 @@ function drawCalendar(){
  const r=byDay.get(selected);if(!r){detail.append(el('p',rows.length?'點選交易日查看成交、盈虧與本金。':'本月尚無已驗證紙上交易日；不填入虛構盈虧。'));return;}
  detail.append(el('h3',r.date+'｜'+signed(r.pnl)+' 元',tone(r.pnl)));
  const t=el('p','淨值 '+money(r.equity)+'｜新增本金 '+money(r.added)+'｜未平倉 '+r.open+' 檔');detail.append(t);
- if(fixedMode){detail.append(el('p',(r.intraday?'TWSE MIS 盤中暫估｜成交時間 '+taipeiTime(r.oldest)+' ～ '+taipeiTime(r.newest)+'｜檢查 '+taipeiTime(r.checkedAt)+'；非正式收盤。':'已封存 TWSE 日K 收盤價。')+'｜累計淨損益 '+signed(r.cumulativePnl)+' 元'));for(let i=0;i<fixedCodes.length;i++)detail.append(el('p',fixedCodes[i]+' '+fixedNames[i]+'｜成本價 '+fixedQuotes[0].quotes[i]+'｜'+(r.intraday?'盤中':'收盤')+' '+r.quotes[i]+'｜累計 '+signed(1000*(r.quotes[i]*fixedSell-fixedQuotes[0].quotes[i]*fixedBuy))+' 元'));return;}
+ if(fixedMode){detail.append(el('p',(r.intraday?r.sources+' 盤中暫估｜資料時間 '+taipeiTime(r.oldest)+' ～ '+taipeiTime(r.newest)+'｜檢查 '+taipeiTime(r.checkedAt)+'；非正式收盤。':'已封存 TWSE 日K 收盤價。')+'｜累計淨損益 '+signed(r.cumulativePnl)+' 元'));for(let i=0;i<fixedCodes.length;i++)detail.append(el('p',fixedCodes[i]+' '+fixedNames[i]+'｜成本價 '+fixedQuotes[0].quotes[i]+'｜'+(r.intraday?'盤中':'收盤')+' '+r.quotes[i]+'｜累計 '+signed(1000*(r.quotes[i]*fixedSell-fixedQuotes[0].quotes[i]*fixedBuy))+' 元'));return;}
  if(!historicalMode)detail.append(el('p','已完成交易損益變動 '+signed(r.realizedChange)+' 元｜買 '+r.buys+' 筆・賣 '+r.sells+' 筆'));else detail.append(el('p','歷史模擬｜累計投入 '+money(r.contributed)+'｜累計損益 '+signed(r.cumulativePnl)+' 元'));
  for(const o of r.orders??[])detail.append(el('p',o.id+' '+o.name+' '+o.reason+' '+o.qty+' 股 @ '+o.price.toFixed(2)));
  for(const w of r.warnings)detail.append(el('p','⚠ '+w,'note'));
