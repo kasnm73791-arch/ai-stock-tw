@@ -37,3 +37,24 @@ test('dividend marked once as claim, settlement is not a new profit',()=>{
  assert.deepEqual(p.daily.map(x=>x.pnl),[0,0,0]);assert.equal(p.daily[1].receivable,5000);assert.equal(p.daily[2].cash,5000);assert.equal(p.daily[2].receivable,0);
 });
 
+
+test('rank advice follows native D5 account, not just daily ranks; stale or mismatched data suppresses signals',()=>{
+ const vm=require('node:vm'),fs=require('node:fs'),path=require('node:path');
+ const nodes=new Map(),doc={getElementById(id){if(!nodes.has(id))nodes.set(id,{value:'',textContent:'',addEventListener(){},querySelectorAll(){return []}});return nodes.get(id)},addEventListener(){}};
+ // The actual browser script is loaded, with only startup network/timers stubbed.
+ const ctx=vm.createContext({document:doc,setInterval(){},fetch:()=>new Promise(()=>{})});
+ vm.runInContext(fs.readFileSync(path.join(__dirname,'../v40-d5-ui.js'),'utf8'),ctx);
+ const advice=vm.runInContext('rankAdvice',ctx);
+ const date='2026-12-30',start='2026-12-21',h=id=>({id:'上市:'+id,name:id,pending:null,nextExit:null}),r=id=>({...h(id),weight:.02});
+ const v={date,version:'4.0',strategyId:'D5_NATIVE',complete:true,paperOnly:true,source:{actionsThrough:date},strategy:{group:'D',horizon:5,rotationNext:false,locked:false,nextRisk:1},paper:{start,curve:[{date}],positions:[h('1234'),h('5678')]},lotPaper:{start,mode:'D5_ONE_LOT',reference:'D5_NATIVE',paperOnly:true,daily:[{date}],positions:[h('1234'),h('5678')]},ranks:[r('1234'),r('9999')]};
+ const st={strategyId:'D5_NATIVE',ok:true,date,requested:date},labels=(v,st)=>Array.from(advice(v,st).rows,x=>x.label);
+ assert.deepEqual(labels(v,st),['續抱','等待']);
+ v.strategy.rotationNext=true;v.paper.positions[1].nextExit='換股';
+ assert.deepEqual(labels(v,st),['續抱','買進候選']);
+ assert.equal(advice(v,st).exits[0].id,'上市:5678');
+ v.paper.positions[0].nextExit='組合保護';v.strategy.locked=true;v.strategy.nextRisk=0;
+ assert.deepEqual(labels(v,st),['賣出','等待']);
+ assert.deepEqual(labels(v,{...st,ok:false}),['待確認','待確認']);
+ assert.deepEqual(labels(v,{...st,requested:'2026-12-31'}),['待確認','待確認']);
+ v.lotPaper.daily[0].date='2026-12-29';assert.deepEqual(labels(v,st),['待確認','待確認']);
+});

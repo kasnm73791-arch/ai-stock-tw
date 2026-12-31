@@ -4,6 +4,32 @@ const group=g=>({E:'現金防守',PULLBACK:'抗跌回檔',M:'價格動能',BULL_
 const ev=e=>({trigger:'熔斷啟動',recover_defense:'恢復熊市保守策略',confirmed_bull:'確認牛市／恢復進攻'})[e.kind]||e.kind;
 function stats(id,rows){const a=$(id);a.replaceChildren();for(const [k,v,c] of rows){const x=el('div',null,'stat');x.append(el('span',k),el('strong',v,c));a.append(x);}}
 function table(id,heads,rows){const t=$(id);t.replaceChildren();const h=el('tr');for(const v of heads)h.append(el('th',v));const thead=el('thead');thead.append(h);t.append(thead);const b=el('tbody');for(const a of rows){const r=el('tr');for(const x of a)r.append(el('td',x));b.append(r);}t.append(b);}
+// Read-only advice from the same formal D5 account and exit state as Telegram.
+function rankAdvice(v,st){
+ const p=v?.paper,l=v?.lotPaper,s=v?.strategy,rs=Array.isArray(v?.ranks)?v.ranks:[];
+ const unique=xs=>Array.isArray(xs)&&xs.every(x=>/^上市:\d{4}$/.test(x?.id))&&new Set(xs.map(x=>x.id)).size===xs.length;
+ const ok=st?.strategyId==='D5_NATIVE'&&st.ok===true&&st.date===v?.date&&st.requested===v.date&&v.strategyId==='D5_NATIVE'&&v.complete===true&&v.paperOnly===true&&v.source?.actionsThrough===v.date&&v.date<=tdy()&&s?.group==='D'&&s.horizon===5&&[0,.5,1].includes(s.nextRisk)&&s.locked===(s.nextRisk===0)&&typeof s.rotationNext==='boolean'&&p?.start==='2026-12-21'&&p.start===l?.start&&l.mode==='D5_ONE_LOT'&&l.reference==='D5_NATIVE'&&l.paperOnly===true&&l.daily?.at(-1)?.date===v.date&&p.curve?.at(-1)?.date===v.date&&unique(p.positions)&&unique(l.positions)&&unique(rs);
+ if(!ok)return {ok:false,rows:rs.map(r=>({id:r.id,label:'待確認'})),exits:[]};
+ const refs=new Map(p.positions.map(q=>[q.id,q])),held=new Map(l.positions.map(q=>[q.id,q])),ranked=new Set(rs.map(r=>r.id));
+ const reason=q=>q.pending||refs.get(q.id)?.nextExit||refs.get(q.id)?.pending||null;
+ const potential=s.rotationNext&&!s.locked&&s.nextRisk>0&&p.positions.length-p.positions.filter(q=>q.nextExit||q.pending).length<10;
+ const rows=rs.map(r=>{
+  const h=held.get(r.id),exit=h&&reason(h);
+  return {id:r.id,label:exit?'賣出':h?'續抱':potential&&!refs.has(r.id)&&r.weight>0?'買進候選':'等待'};
+ });
+ const exits=l.positions.filter(q=>!ranked.has(q.id)&&reason(q)).map(q=>({id:q.id,name:q.name,reason:reason(q)}));
+ return {ok:true,rows,exits};
+}
+function withholdRankAdvice(){
+ for(const cell of $('ranks').querySelectorAll('tbody td:last-child')){cell.textContent='待確認';cell.className='advice-wait';}
+ $('rankExits').textContent='榜外賣出訊號：資料待確認';
+}
+function renderRankAdvice(v,st){
+ const a=rankAdvice(v,st);
+ table('ranks',['股票','收盤','動能','買賣建議'],v.ranks.map((r,i)=>[r.rank+'．'+r.id.slice(3)+' '+r.name,r.price.toFixed(2),pct(r.momentum),a.rows[i].label]));
+ for(const cell of $('ranks').querySelectorAll('tbody td:last-child'))cell.className=cell.textContent==='買進候選'?'advice-buy':cell.textContent==='賣出'?'advice-sell':cell.textContent==='續抱'?'advice-hold':'advice-wait';
+ $('rankExits').textContent='榜外賣出訊號：'+(!a.ok?'資料待確認':a.exits.map(x=>x.id.slice(3)+' '+x.name+'（'+x.reason+'）').join('、')||'無');
+}
 function render(v,st){
  if(v?.version!=='4.0'||v.strategyId!=='D5_NATIVE'||v.complete!==true||v.paperOnly!==true||v.source?.actionsThrough!==v.date||v.date>tdy()||!Array.isArray(v.ranks)||v.ranks.length>10||v.ranks.some(r=>!/^上市:\d{4}$/.test(r.id)))throw Error('D組快照未通過驗證');
  const s=v.strategy,p=v.paper,h=v.historical,matched=st?.strategyId==='D5_NATIVE'&&st.ok===true&&st.date===v.date&&st.requested===v.date,verified=matched&&v.date===tdy();
@@ -12,8 +38,8 @@ function render(v,st){
  lotRisk=v.strategy;renderLot(v.lotPaper,v.date);
  stats('market',[['股票廣度',pct(s.breadth)],['原生曝險上限',pct(s.cap)],['次日新倉乘數',pct(s.nextRisk)],['組合回撤',pct(s.drawdown)]]);
  $('reason').textContent=(s.locked?'原D組冷卻中，新增部位停止':s.rotationNext?'下一交易日為原策略換股檢查日':'下一交易日非換股檢查日')+'｜市場牛熊不切換策略';
- $('rankNote').textContent=v.date+' 正式收盤榜單｜'+(verified?'已驗證候選：':'最近有效觀察：')+v.ranks.length+' 檔｜每日盤後更新，盤中不改排名；非保證成交';
- table('ranks',['股票','收盤','動能','原配置上限'],v.ranks.map(r=>[r.rank+'．'+r.id+' '+r.name,r.price.toFixed(2),pct(r.momentum),pct(r.weight)]));
+ $('rankNote').textContent=v.date+' 正式收盤榜單｜'+(verified?'已驗證候選：':'最近有效觀察：')+v.ranks.length+' 檔｜每日盤後更新，盤中不改排名；非保證成交'+(matched&&!verified?'｜最近有效盤後建議，非今日新訊號':'');
+ renderRankAdvice(v,st);
  const c=v.rankChanges;$('changes').textContent='對比 '+c.previousDate+'｜新進榜：'+(c.added.map(x=>x.name).join('、')||'無')+'｜移出榜：'+(c.removed.map(x=>x.name).join('、')||'無');
  $('paperNote').textContent=p.start?'開始 '+p.start+'｜截至 '+v.date+'｜'+p.curve.length+' 交易日':'自2026/12/21起依原策略重播紙上帳戶；尚無已驗證交易日。';
  stats('paper',[['總盈虧',money(p.pnl),p.pnl<0?'loss':'gain'],['最大回撤',pct(p.dd)],['已平倉',p.trades+' 筆'],['未平倉',p.open+' 檔'],['最近 '+(p.last20?.sessions??0)+'/20 日盈虧',money(p.last20?.pnl)]]);
@@ -135,14 +161,14 @@ async function refreshOfficial(){
   const v=await getJSON('./data/v40-d5/latest.json?t='+Date.now());
   if(st.ok===true&&st.date!==v.date)throw Error('盤後榜單發布中');
   render(v,st);lastHeadKey=key;
- }catch(e){$('status').className='panel alert';$('status').textContent='盤後榜單暫未同步：'+e.message+'｜保留最近有效排名，不發新訊號。';}
+ }catch(e){lastHeadKey='';withholdRankAdvice();$('status').className='panel alert';$('status').textContent='盤後榜單暫未同步：'+e.message+'｜保留最近有效排名，不發新訊號。';}
  finally{headBusy=false;}
 }
 async function refresh(){
  refreshLot();
  const get=p=>fetch(p+'?t='+Date.now(),{cache:'no-store'}).then(r=>{if(!r.ok)throw Error(r.status);return r.json()});
  const [v,s,b]=await Promise.allSettled([get('./data/v40-d5/latest.json'),get('./data/v40-d5/status.json'),get('./data/v40-d5/backtest-one-lot.json')]);
- try{if(v.status!=='fulfilled')throw Error('尚無D組有效快照');render(v.value,s.status==='fulfilled'?s.value:null);lastHeadKey=headKey(s.status==='fulfilled'?s.value:null);}catch(e){$('status').className='panel alert';$('status').textContent='V4.0 D組資料暫停：'+e.message+'。不發出新訊號。';}
+ try{if(v.status!=='fulfilled')throw Error('尚無D組有效快照');render(v.value,s.status==='fulfilled'?s.value:null);lastHeadKey=headKey(s.status==='fulfilled'?s.value:null);}catch(e){lastHeadKey='';withholdRankAdvice();$('status').className='panel alert';$('status').textContent='V4.0 D組資料暫停：'+e.message+'。不發出新訊號。';}
  try{if(b.status!=='fulfilled')throw Error('尚無每張制歷史結果');renderBacktest(b.value);}catch(e){$('backtestNote').textContent='歷史回測未同步：'+e.message;$('backtestCal').disabled=true;}
 }
 // Only the owner can obtain quotes or activate a reminder in Telegram.
