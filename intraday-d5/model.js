@@ -17,6 +17,11 @@
  }
  function validFeature(f){return Array.isArray(f)&&f.length===7&&/^\d{4}$/.test(f[0])&&typeof f[1]==='string'&&[f[2],f[3],f[4],f[6]].every(positive)&&Number.isFinite(f[5]);}
  function validBaseline(b){return b?.schema===1&&b.available===true&&date(b.date)&&b.scope==='上市四碼'&&b.formula==='D5_NATIVE_INTRADAY'&&b.batchSize===BATCH&&Array.isArray(b.rows)&&b.rows.length>=500&&b.rows.length<=2000&&b.rows.every(validFeature)&&new Set(b.rows.map(f=>f[0])).size===b.rows.length&&Array.isArray(b.officialTop10)&&b.officialTop10.every(c=>/^\d{4}$/.test(c));}
+ function validWatch20(b){
+  if(!validBaseline(b)||!Array.isArray(b.officialTop20)||b.officialTop20.length>20||b.officialTop20.length<b.officialTop10.length)return false;
+  const f=new Map(b.rows.map(x=>[x[0],x])),a=b.officialTop20;
+  return new Set(a.map(r=>r?.code)).size===a.length&&a.every((r,i)=>r?.rank===i+1&&typeof r.name==='string'&&f.has(r.code)&&f.get(r.code)[1]===r.name&&Math.abs(f.get(r.code)[2]-r.price)<=1e-5&&positive(r.price)&&positive(r.momentum)&&(i===0||a[i-1].momentum>=r.momentum))&&JSON.stringify(a.slice(0,10).map(r=>r.code))===JSON.stringify(b.officialTop10);
+ }
  function observed(t){return Number.isFinite(t?.observedAt)?t.observedAt:t?.at;}
  function validTick(t,f,now){
   return t?.code===f[0]&&[t.price,t.open,t.high,t.low,t.previous,t.volume].every(positive)&&t.low<=Math.min(t.open,t.price)&&t.high>=Math.max(t.open,t.price)&&Number.isSafeInteger(t.volume)&&Number.isFinite(t.at)&&t.at<=now+2000&&observed(t)>=t.at-2000&&observed(t)<=now+2000&&now-observed(t)<=MAX_AGE&&day(observed(t))===day(now)&&session(observed(t))&&day(t.at)===day(now)&&session(t.at)&&Math.abs(t.previous-f[2])<=.00001&&Math.abs(t.price/f[2]-1)<=.2;
@@ -36,5 +41,5 @@
   picks.sort((a,b)=>b.momentum-a.momentum||a.code.localeCompare(b.code));
   return {coverage,eligible,total:b.rows.length,actionMismatch,picks:picks.slice(0,10).map((p,i)=>({...p,rank:i+1,oldRank:b.officialTop10.includes(p.code)?b.officialTop10.indexOf(p.code)+1:null}))};
  }
- return {positive,day,date,session,BATCH,MAX_AGE,observed,feature,validFeature,validBaseline,validTick,estimate,rank};
+ return {positive,day,date,session,BATCH,MAX_AGE,observed,feature,validFeature,validBaseline,validWatch20,validTick,estimate,rank};
 });

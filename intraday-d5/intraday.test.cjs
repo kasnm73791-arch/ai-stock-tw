@@ -12,7 +12,7 @@ function fixture(){
  return {dates,codes,days,quotes,act,history,archive,status,official};
 }
 test('exact official baseline parity; projecting a completed next bar reproduces original engine rank',()=>{
- const f=fixture(),b=B.build({...f,terms:{}});assert.equal(b.rows.length,505);
+ const f=fixture(),b=B.build({...f,terms:{}});assert.equal(b.rows.length,505);assert(M.validWatch20(b));assert.equal(b.officialTop20.length,20);assert.deepEqual(b.officialTop20.slice(0,10).map(r=>r.code),b.officialTop10);
  const quotes=f.days[day],ticks=new Map(quotes.map((r,i)=>[r[0],{code:r[0],open:r[3],high:r[4],low:r[5],price:r[6],volume:r[7],previous:f.days[b.date][i][6],at:now-1000}]));
  const z=M.rank(b,ticks,now),official=E.scan({dates:f.dates,quotes:f.quotes},f.act).at(-1);
  assert.equal(z.coverage,505);assert.deepEqual(z.picks.map(r=>'上市:'+r.code),official.picks.map(r=>r.id));
@@ -42,7 +42,7 @@ test('worker restricts quote symbols to verified baseline batch and refuses arbi
  assert.equal((await handle(req,fetcher,Date.parse(day+'T14:00:00+08:00'),null)).status,200);
 });
 test('separate UI and foreground minute polling; formal rank unchanged',()=>{
- const html=fs.readFileSync('v40-d5.html','utf8'),ui=fs.readFileSync('intraday-d5/ui.js','utf8');assert.match(html,/id="intradayD5Rank"/);assert.match(html,/id="ranks"/);assert.match(ui,/setInterval\(refresh,60000\)/);assert.match(ui,/正式前十名/);assert.match(ui,/top10/);
+ const html=fs.readFileSync('v40-d5.html','utf8'),ui=fs.readFileSync('intraday-d5/ui.js','utf8');assert.match(html,/id="intradayD5Rank"/);assert.match(html,/id="ranks"/);assert.match(ui,/setInterval\(refresh,60000\)/);assert.match(ui,/正式前20名/);assert.match(ui,/top20/);
 });
 test('official holdings endpoint uses published dynamic positions, rejects arbitrary symbols',async()=>{
  const {handle}=await import('./worker.mjs'),origin='https://kasnm73791-arch.github.io',baseDate='2026-12-30',url='https://example.workers.dev/holdings?date='+baseDate;
@@ -86,7 +86,7 @@ test('Yahoo fallback is held-stock-only, timestamped, delayed quotes excluded fr
  const j=await (await handle(new Request(url,{headers:{Origin:origin}}),fetcher,now,null)).json();assert.equal(j.ticks[0].code,'1234');assert.equal(j.delayedTicks[0].code,'5678');assert.equal(j.backup.recent,1);assert.equal(j.backup.delayed,1);
 });
 
-test('official Top10 keeps same ten and same order across quote failures and recovery',async()=>{
+test('official Top20 keeps all twenty and same order, extra ranks never become buy candidates',async()=>{
  const vm=require('node:vm');
  let clock=now, round=0, interval;
  class Clock extends Date{static now(){return clock;}}
@@ -101,7 +101,7 @@ test('official Top10 keeps same ten and same order across quote failures and rec
  const nodes=new Map(),$=id=>{if(!nodes.has(id))nodes.set(id,new Node());return nodes.get(id);};
  $('ranks').textContent='正式榜單不改動';
  const document={hidden:false,getElementById:$,createElement:()=>new Node(),addEventListener(){}},window={D5LiveModel:M,liveRankAdvice:(code,date)=>date==='2026-12-30'&&code==='1000'?'續抱':'等待'};
- const b={schema:1,date:'2026-12-30',available:true,scope:'上市四碼',formula:'D5_NATIVE_INTRADAY',batchSize:40,officialTop10:Array.from({length:10},(_,i)=>String(1000+i)),rows:Array.from({length:500},(_,i)=>[String(1000+i),'公司'+i,100,90,5900,.15,950000000])};
+ const b={schema:1,date:'2026-12-30',available:true,scope:'上市四碼',formula:'D5_NATIVE_INTRADAY',batchSize:40,officialTop10:Array.from({length:10},(_,i)=>String(1000+i)),officialTop20:Array.from({length:20},(_,i)=>({rank:i+1,code:String(1000+i),name:'公司'+i,price:100,momentum:.2})),rows:Array.from({length:500},(_,i)=>[String(1000+i),'公司'+i,100,90,5900,.15,950000000])};
  const endpoint='https://ai-stock-intraday-d5.example.workers.dev/batch';
  const t=(code,price)=>({code,price,open:100,high:price,low:100,previous:100,volume:1000000,at:clock-1000,observedAt:clock-1000,kind:'trade'});
  const fetcher=async url=>{
@@ -110,22 +110,22 @@ test('official Top10 keeps same ten and same order across quote failures and rec
   else if(url.includes('intraday-baseline.json'))j=b;
   else if(url.includes('status.json'))j={ok:true,date:b.date,requested:b.date};
   else if(url.includes('intraday-endpoint.json'))j={schema:1,url:endpoint};
-  else{assert.match(url,/\/top10\?date=/);j={schema:1,build:'d5-rank-2',date:day,baseDate:b.date,scope:'top10',codes:b.officialTop10,expected:10,session:true,checkedAt:clock,sourceOk:round!==2,ticks:round===2?[]:[t('1000',round===0?105:110),t('1001',round===0?110:105),t('1499',115)]};}
+  else{assert.match(url,/\/top20\?date=/);j={schema:1,build:'d5-rank-2',date:day,baseDate:b.date,scope:'top20',codes:b.officialTop20.map(r=>r.code),expected:20,session:true,checkedAt:clock,sourceOk:round!==2,ticks:round===2?[]:[t('1000',round===0?105:110),t('1001',round===0?110:105),t('1019',115),t('1499',115)]};}
   return new Response(JSON.stringify(j));
  };
  const ctx=vm.createContext({window,document,Date:Clock,fetch:fetcher,AbortSignal,setInterval(fn,ms){assert.equal(ms,60000);interval=fn;}});
  vm.runInContext(fs.readFileSync('intraday-d5/ui.js','utf8'),ctx);
  for(let i=0;i<100&&!$('intradayD5Status').textContent.includes('最後檢查');i++)await new Promise(r=>setImmediate(r));
  assert.equal($('rankLiveTab').attrs['aria-pressed'],'true');assert.equal($('officialD5Rank').hidden,true);
- assert.match($('intradayD5Status').textContent,/2\/10/);
+ assert.match($('intradayD5Status').textContent,/3\/20/);
  const rows=()=>$('intradayD5Table').children[1]?.children??[];
- assert.equal(rows().length,10);assert.match(rows()[0].children[0].textContent,/1000/);assert.equal(rows()[0].children[3].textContent,'續抱');assert.equal(rows()[0].children[1].textContent,'105.00');assert.equal(rows()[9].children[1].textContent,'—');
+ assert.equal(rows().length,20);assert.match(rows()[0].children[0].textContent,/1000/);assert.equal(rows()[0].children[3].textContent,'續抱');assert.equal(rows()[0].children[1].textContent,'105.00');assert.equal(rows()[9].children[1].textContent,'—');assert.equal(rows()[19].children[1].textContent,'115.00');assert.equal(rows()[19].children[3].textContent,'觀察');assert.equal($('watch20Official').children[1].children.length,10);
  $('rankOfficialTab').events.click();assert.equal($('officialD5Rank').hidden,false);assert.equal($('ranks').textContent,'正式榜單不改動');
  $('rankLiveTab').events.click();
  // Wait for any immediate click-triggered request before the next scheduled query.
  for(let i=0;i<10;i++)await new Promise(r=>setImmediate(r));
- round=1;clock+=60000;await interval();assert.equal(rows().length,10);assert.match(rows()[0].children[0].textContent,/1000/);assert.equal(rows()[0].children[1].textContent,'110.00');
- round=2;clock+=60000;await interval();assert.equal($('intradayD5Table').hidden,false);assert.equal(rows().length,10);assert.match($('intradayD5Status').textContent,/0\/10/);assert.equal(rows()[0].children[1].textContent,'110.00');assert.match(rows()[0].children[1].children[0].textContent,/未更新/);assert.equal(rows()[0].children[2].textContent,'—');round=3;clock+=60000;await interval();assert.match($('intradayD5Status').textContent,/2\/10/);assert.equal(rows().length,10);
+ round=1;clock+=60000;await interval();assert.equal(rows().length,20);assert.match(rows()[0].children[0].textContent,/1000/);assert.equal(rows()[0].children[1].textContent,'110.00');
+ round=2;clock+=60000;await interval();assert.equal($('intradayD5Table').hidden,false);assert.equal(rows().length,20);assert.match($('intradayD5Status').textContent,/0\/20/);assert.equal(rows()[0].children[1].textContent,'110.00');assert.match(rows()[0].children[1].children[0].textContent,/未更新/);assert.equal(rows()[0].children[2].textContent,'—');round=3;clock+=60000;await interval();assert.match($('intradayD5Status').textContent,/3\/20/);assert.equal(rows().length,20);
  clock=Date.parse(day+'T14:00:00+08:00');await interval();assert.equal($('rankOfficialTab').attrs['aria-pressed'],'true');assert.equal($('intradayD5Rank').hidden,true);
  assert.equal($('ranks').textContent,'正式榜單不改動');
 });
@@ -138,4 +138,14 @@ test('Top10 endpoint only requests the latest official codes in a single MIS bat
  assert.equal((await handle(new Request(url+'&symbol=2330',{headers}),fetcher,now,null)).status,400);
  assert.equal((await handle(new Request(url),fetcher,now,null)).status,404);
  assert.equal((await (await handle(new Request('https://example.workers.dev/health'),fetcher,now,null)).json()).top10,true);
+});
+
+test('Top20 endpoint sends only the verified twenty and rejects mismatched top ten prefix',async()=>{
+ const {handle}=await import('./worker.mjs'),f=fixture(),b=B.build({...f,terms:{}}),origin='https://kasnm73791-arch.github.io',url='https://example.workers.dev/top20?date='+b.date;
+ let mis=0,yahoo=0;const fetcher=async u=>{if(u.includes('github.io'))return new Response(JSON.stringify(b));if(u.includes('finance.yahoo.com')){yahoo++;return new Response('',{status:503});}mis++;assert.deepEqual([...u.matchAll(/tse_(\d{4})\.tw/g)].map(m=>m[1]),b.officialTop20.map(r=>r.code));return new Response(JSON.stringify({rtcode:'0000',msgArray:[]}));};
+ const headers={Origin:origin},r=await handle(new Request(url,{headers}),fetcher,now,null),j=await r.json();
+ assert.equal(r.status,200);assert.equal(mis,1);assert.equal(j.expected,20);assert.deepEqual(j.codes,b.officialTop20.map(r=>r.code));assert.equal(j.scope,'top20');assert.equal(yahoo,20);
+ assert.equal((await handle(new Request(url+'&symbol=2330',{headers}),fetcher,now,null)).status,400);
+ assert.equal((await (await handle(new Request('https://example.workers.dev/health'),fetcher,now,null)).json()).top20,true);
+ b.officialTop20[0].code=b.officialTop20[19].code;assert(!M.validWatch20(b));assert.equal((await handle(new Request(url,{headers}),fetcher,now,null)).status,503);
 });
