@@ -1,1 +1,1 @@
-{"version":"49-fixed-cohort-daily","sourceCommit":"fff2c1a6f557e6bc2ff176f729f0b50e2a9390c3","requestedThrough":"2026-12-31","checkedAt":"2026-12-31T22:09:51.084197+08:00","state":"waiting","reason":"2026 官方市場日曆無法確認","lastVerifiedThrough":"2026-12-18"}
+{"version":"49-fixed-cohort-daily","sourceCommit":"fff2c1a6f557e6bc2ff176f729f0b50e2a9390c3","requestedThrough":"2027-01-01","checkedAt":"2027-01-01T19:05:16.056939+08:00","state":"waiting","reason":"2026 官方市場日曆無法確認","lastVerifiedThrough":"2026-12-18"}
