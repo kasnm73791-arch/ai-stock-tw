@@ -186,3 +186,13 @@ test('official same-day exchange close backs up expired MIS/Yahoo, rejects stale
  const fetcher=async u=>{if(u.includes('github.io'))return new Response(JSON.stringify(b));if(u.includes('/MI_INDEX?'))return new Response(JSON.stringify(report));throw Error('full official report should avoid other providers');};
  const j=await (await handle(new Request(url,{headers:{Origin:origin}}),fetcher,after,null)).json();assert.equal(j.officialCloseCount,20);assert.equal(j.ticks.length,20);assert.equal(j.postClose,true);assert.equal(j.session,false);
 });
+
+test('TWSE 2027 scheduled holidays disable browser and Worker sessions',async()=>{
+ const {session,handle}=await import('./worker.mjs');
+ for(const d of ['2027-01-01','2027-02-02','2027-02-08','2027-03-01','2027-04-06','2027-12-31']){
+  const at=Date.parse(d+'T10:00:00+08:00');assert.equal(M.tradingDay(at),false);assert.equal(M.session(at),false);assert.equal(session(at),false);assert.equal(M.postClose(at+5*3600000),false);
+ }
+ const at=Date.parse('2027-01-04T10:00:00+08:00');assert(M.session(at));assert(session(at));
+ const run=async at=>{const r=await handle(new Request('https://example.workers.dev/top20?date=2026-12-31',{headers:{Origin:'https://kasnm73791-arch.github.io'}}),()=>{throw Error('must not query upstream on a holiday')},at,null);assert.equal(r.status,200);const b=await r.json();assert.equal(b.session,false);assert.deepEqual(b.ticks,[]);};
+ await run(Date.parse('2027-01-01T10:00:00+08:00'));await run(Date.parse('2027-01-01T15:00:00+08:00'));
+});

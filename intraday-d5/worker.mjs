@@ -5,9 +5,13 @@ const HOLDINGS=ORIGIN+'/ai-stock-tw/data/v40-d5/holdings-baseline.json';
 const local=ms=>new Date(ms+8*3600000).toISOString(),day=ms=>local(ms).slice(0,10);
 const date=s=>typeof s==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(s);
 const price=x=>/^\d{1,7}(?:\.\d{1,4})?$/.test(String(x))&&Number(x)>0;
-export const session=now=>{const d=new Date(now+8*3600000),m=d.getUTCHours()*60+d.getUTCMinutes();return d.getUTCDay()>=1&&d.getUTCDay()<=5&&m>=540&&m<810;};
-const closingSession=ms=>{const d=new Date(ms+8*3600000),m=d.getUTCHours()*60+d.getUTCMinutes();return d.getUTCDay()>=1&&d.getUTCDay()<=5&&m>=540&&m<=813;};
-const afterClose=ms=>{const d=new Date(ms+8*3600000);return d.getUTCDay()>=1&&d.getUTCDay()<=5&&d.getUTCHours()*60+d.getUTCMinutes()>=810;};
+// TWSE official 2027 scheduled non-trading weekdays (including settlement-only days).
+// https://www.twse.com.tw/zh/trading/holiday.html
+const CLOSED_2027=new Set(['2027-01-01','2027-02-02','2027-02-03','2027-02-04','2027-02-05','2027-02-08','2027-02-09','2027-02-10','2027-03-01','2027-04-05','2027-04-06','2027-04-30','2027-06-09','2027-09-15','2027-09-28','2027-10-11','2027-10-25','2027-12-24','2027-12-31']);
+const tradingDay=ms=>{const d=new Date(ms+8*3600000),w=d.getUTCDay();return w>=1&&w<=5&&!CLOSED_2027.has(day(ms));};
+export const session=now=>{const d=new Date(now+8*3600000),m=d.getUTCHours()*60+d.getUTCMinutes();return tradingDay(now)&&m>=540&&m<810;};
+const closingSession=ms=>{const d=new Date(ms+8*3600000),m=d.getUTCHours()*60+d.getUTCMinutes();return tradingDay(ms)&&m>=540&&m<=813;};
+const afterClose=ms=>{const d=new Date(ms+8*3600000);return tradingDay(ms)&&d.getUTCHours()*60+d.getUTCMinutes()>=810;};
 function response(body,status=200){return new Response(JSON.stringify(body),{status,headers:{'content-type':'application/json','access-control-allow-origin':ORIGIN,'cache-control':'no-store','x-content-type-options':'nosniff'}});}
 function validatedCodes(b,expected){
  if(b?.schema!==1||b.available!==true||b.formula!=='D5_NATIVE_INTRADAY'||b.date!==expected||b.batchSize!==BATCH||!Array.isArray(b.rows)||b.rows.length<500||b.rows.length>2000)return null;

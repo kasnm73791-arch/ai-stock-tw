@@ -4,10 +4,14 @@
  const positive=n=>Number.isFinite(n)&&n>0;
  const day=ms=>new Date(ms+8*3600000).toISOString().slice(0,10);
  const date=s=>typeof s==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(s);
- const session=ms=>{const d=new Date(ms+8*3600000),m=d.getUTCHours()*60+d.getUTCMinutes();return d.getUTCDay()>=1&&d.getUTCDay()<=5&&m>=540&&m<810;};
+// TWSE official 2027 scheduled non-trading weekdays (including settlement-only days).
+// https://www.twse.com.tw/zh/trading/holiday.html
+const CLOSED_2027=new Set(['2027-01-01','2027-02-02','2027-02-03','2027-02-04','2027-02-05','2027-02-08','2027-02-09','2027-02-10','2027-03-01','2027-04-05','2027-04-06','2027-04-30','2027-06-09','2027-09-15','2027-09-28','2027-10-11','2027-10-25','2027-12-24','2027-12-31']);
+const tradingDay=ms=>{const d=new Date(ms+8*3600000),w=d.getUTCDay();return w>=1&&w<=5&&!CLOSED_2027.has(day(ms));};
+ const session=ms=>{const d=new Date(ms+8*3600000),m=d.getUTCHours()*60+d.getUTCMinutes();return tradingDay(ms)&&m>=540&&m<810;};
  // Closing auction quotes may be timestamped through the delayed close at 13:33.
- const closingSession=ms=>{const d=new Date(ms+8*3600000),n=d.getUTCHours()*60+d.getUTCMinutes();return d.getUTCDay()>=1&&d.getUTCDay()<=5&&n>=540&&n<=813;};
- const postClose=ms=>{const d=new Date(ms+8*3600000);return d.getUTCDay()>=1&&d.getUTCDay()<=5&&d.getUTCHours()*60+d.getUTCMinutes()>=810;};
+ const closingSession=ms=>{const d=new Date(ms+8*3600000),n=d.getUTCHours()*60+d.getUTCMinutes();return tradingDay(ms)&&n>=540&&n<=813;};
+ const postClose=ms=>{const d=new Date(ms+8*3600000);return tradingDay(ms)&&d.getUTCHours()*60+d.getUTCMinutes()>=810;};
  const BATCH=40,MAX_AGE=5*60000;
  // Compact baseline from the 120 valid preceding bars (latest last); historical turnover uses raw volume in shares.
  // [code,name,previousClose,120-session comparison,59-close sum,59-day log momentum,19-turnover sum]
@@ -51,5 +55,5 @@
   picks.sort((a,b)=>b.momentum-a.momentum||a.code.localeCompare(b.code));
   return {coverage,eligible,total:b.rows.length,actionMismatch,picks:picks.slice(0,10).map((p,i)=>({...p,rank:i+1,oldRank:b.officialTop10.includes(p.code)?b.officialTop10.indexOf(p.code)+1:null}))};
  }
- return {positive,day,date,session,closingSession,postClose,displayTick,officialCloseTick,BATCH,MAX_AGE,observed,feature,validFeature,validBaseline,validWatch20,validTick,estimate,rank};
+ return {positive,day,date,tradingDay,session,closingSession,postClose,displayTick,officialCloseTick,BATCH,MAX_AGE,observed,feature,validFeature,validBaseline,validWatch20,validTick,estimate,rank};
 });

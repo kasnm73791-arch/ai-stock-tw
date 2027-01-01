@@ -80,14 +80,14 @@ let lotTemp=null,lotTicks=new Map(),lotDelay=new Map(),lotDay='',lotBusy=false,l
 const getJSON=async(p,ms=10000)=>{const r=await fetch(p,{cache:'no-store',signal:AbortSignal.timeout(ms)});if(!r.ok)throw Error('HTTP '+r.status);return r.json();};
 const observed=t=>Number.isFinite(t?.observedAt)?t.observedAt:t?.at;
 const fresh=(t,now)=>Number.isFinite(t?.at)&&Number.isFinite(observed(t))&&t.at<=now+2000&&observed(t)>=t.at-2000&&observed(t)<=now+2000&&now-observed(t)<=300000&&new Date(t.at+8*3600000).toISOString().slice(0,10)===tdy()&&new Date(observed(t)+8*3600000).toISOString().slice(0,10)===tdy();
-const session=now=>{const d=new Date(now+8*3600000),m=d.getUTCHours()*60+d.getUTCMinutes();return d.getUTCDay()>=1&&d.getUTCDay()<=5&&m>=540&&m<810;};
+const session=now=>window.D5LiveModel?.session(now)===true;
 async function refreshLot(){
  if(lotBusy||!lot||document.hidden)return;lotBusy=true;
  try{
   const day=tdy(),now=Date.now(),p=lot,asof=lotDate;lotLastCheck=now;
   if(lotDay!==day){lotDay=day;lotTicks.clear();lotDelay.clear();lotTemp=null;}
   if(asof===day){lotTemp=null;lotNote='今日正式收盤已核對';return;}
-  if(!session(now)){lotNote=lotTemp?'保留今日最後盤中暫估，等待正式收盤':'等待下一個有效盤後資料';return;}
+  if(!session(now)){lotNote=window.D5LiveModel?.tradingDay(now)===false?'市場休市，保留最近正式收盤及損益':lotTemp?'保留今日最後盤中暫估，等待正式收盤':'等待下一個有效盤後資料';return;}
   const pendingTrade=lotRisk?.rotationNext||lotRisk?.locked||p.positions.some(q=>q.pending);
   if(!p.positions.length){lotTemp=null;lotNote='目前無持股，等待正式收盤紀錄';return;}
   const c=await getJSON('./data/v40-d5/intraday-endpoint.json?t='+now);

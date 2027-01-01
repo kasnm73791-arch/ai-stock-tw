@@ -84,17 +84,17 @@
   const table=$('intradayD5Table');table.replaceChildren();
   const empty=$('intradayD5Empty');empty.hidden=!!official;table.hidden=!official;
   switchRank(now);paintFormalPrices(now);if(!official)return {recent:0,total:0,delayed:0,momentum:0};
-  const closed=M.postClose(now),todayOfficial=official.date===M.day(now);
+  const closed=M.postClose(now),off=!M.tradingDay(now),todayOfficial=official.date===M.day(now);
   const hd=document.createElement('thead'),tr=document.createElement('tr');
-  for(const x of ['股票',todayOfficial?'正式收盤':closed?'今日最後有效價／漲跌':'盤中價／漲跌','買賣建議',todayOfficial?'正式動能':'動能暫估'])tr.append(cell('th',x));hd.append(tr);table.append(hd);
+  for(const x of ['股票',todayOfficial||off?'正式收盤':closed?'今日最後有效價／漲跌':'盤中價／漲跌','買賣建議',todayOfficial||off?'正式動能':'動能暫估'])tr.append(cell('th',x));hd.append(tr);table.append(hd);
   const body=document.createElement('tbody'),features=new Map((base?.rows??[]).map(f=>[f[0],f]));let recent=0,delayed=0,momentum=0;
   for(const r of watch){
    const code=r.id.slice(3),f=features.get(code),t=ticks.get(code),fresh=!closed&&t&&confirmed.has(code)&&now-M.observed(t)<=M.MAX_AGE;
    // After close, derive only a timestamped provisional momentum from a
    // valid full observation; never infer volume from Yahoo price-only data.
    const validMomentum=t&&f&&(fresh&&M.validTick(t,f,now)||closed&&M.displayTick(t,quoteRef(r),now)&&M.validTick(t,f,M.observed(t),true));
-   const row=document.createElement('tr'),price=cell('td',todayOfficial?r.price.toFixed(2):t?t.price.toFixed(2):closed?r.price.toFixed(2):'—'),mom=cell('td',todayOfficial?percent(r.momentum):validMomentum?percent(Math.expm1(f[5]+Math.log(t.price/t.open))):'—'),advice=cell('td',adviceFor(code));
-   if(todayOfficial){annotate(price,official.date+' 正式收盤');annotate(mom,'正式盤後');}
+   const row=document.createElement('tr'),price=cell('td',todayOfficial||off?r.price.toFixed(2):t?t.price.toFixed(2):closed?r.price.toFixed(2):'—'),mom=cell('td',todayOfficial||off?percent(r.momentum):validMomentum?percent(Math.expm1(f[5]+Math.log(t.price/t.open))):'—'),advice=cell('td',adviceFor(code));
+   if(todayOfficial||off){annotate(price,official.date+' 正式收盤');annotate(mom,'正式盤後');}
    else{
     if(t){const source=M.officialCloseTick(t)?t.tradeDate+' 證交所收盤':closed?(t.source==='Yahoo 延遲行情'?'Yahoo 最後有效（非正式收盤）':'最後有效成交（非正式收盤）'):t.source==='Yahoo 延遲行情'?(fresh?'Yahoo 可能延遲':'Yahoo 最近有效（未更新）'):fresh?'成交':'最近有效（未更新）';annotate(price,percent(t.price/r.price-1)+'｜'+source+(M.officialCloseTick(t)?'':(' '+fmtTime(t.at))));
      if(fresh){recent++;if(t.source==='Yahoo 延遲行情')delayed++;}}
@@ -134,7 +134,7 @@
     if(Array.isArray(official.watch20)&&(b.officialTop20.length!==official.watch20.length||!official.watch20.every((r,i)=>r.id==='上市:'+b.officialTop20[i]?.code&&Math.abs(r.price-b.officialTop20[i].price)<1e-5&&Math.abs(r.momentum-b.officialTop20[i].momentum)<1e-8)))throw Error('前20名與正式快照不一致');
     base=b;watch=b.officialTop20.map(r=>({...r,id:'上市:'+r.code}));restore(now);paintOfficialWatch();paint(now);
    }
-   if(!open&&!closed){confirmed.clear();paint(now);status('非盤中時段｜'+official.date+' 正式盤後前20名已保留。');return;}
+   if(!open&&!closed){confirmed.clear();paint(now);status((M.tradingDay(now)?'非盤中時段':'市場休市')+'｜'+official.date+' 正式盤後前20名已保留。');return;}
    if(official.date>=today)throw Error('盤中必須以前一有效收盤為基準');
    if(!endpoint){
     const c=await get('./data/v40-d5/intraday-endpoint.json?t='+now);
